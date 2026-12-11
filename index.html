@@ -1,0 +1,2996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Selections — Ballew Designs</title>
+  <meta name="description" content="Ballew Designs selections: rooms, options and decisions for your project.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2d5b8a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Selections">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+  :root {
+    --ink: #1f2933;
+    --muted: #616e7c;
+    --line: #e4e7eb;
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --brand: #2d5b8a;
+    --brand-ink: #ffffff;
+    --needs: #f8d7da;
+    --sent: #fff3cd;
+    --picked: #d6e9f8;
+    --approved: #d4edda;
+    --done: #b8dabe;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
+    display: flex; align-items: center; gap: 8px; padding: 12px 14px; min-height: 56px; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .sub { display: block; font-size: 12px; opacity: .8; font-weight: 400; }
+  header button { background: rgba(255,255,255,.15); color: inherit; border: 0; border-radius: 10px;
+    padding: 8px 12px; font-size: 15px; cursor: pointer; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 4px 2px 12px; }
+  .banner { background: #eef4fb; border: 1px solid #c9dcf0; border-radius: var(--radius); padding: 12px; margin-bottom: 12px; font-size: 14px; }
+  .error { background: #fdecea; border: 1px solid #f5c2c7; color: #842029; border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+    display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; font: inherit; color: inherit; }
+  button.card { cursor: pointer; }
+  /* Whole house (windows, doors, trim picked once for every room) */
+  .card.house { margin-bottom: 14px; border-color: #c9dcf0; background: #f6f9fd; }
+  .houseicon { font-size: 24px; line-height: 1; }
+  .banner.done-banner { background: #eaf6ee; border-color: #b9dfc5; font-size: 15px; }
+  .banner.house { display: flex; flex-direction: column; gap: 10px; }
+  .bannerbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bannerbtns .btn { flex: 1 1 auto; }
+  button.card:active { background: #f0f4f8; }
+  .card .grow { flex: 1; min-width: 0; }
+  .card .title { font-weight: 600; }
+  .card .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .chev { color: var(--muted); font-size: 22px; }
+
+  .chip { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 9px; background: #eef1f4; color: #3e4c59; white-space: nowrap; }
+  .chip.needs { background: var(--needs); } .chip.sent { background: var(--sent); }
+  .chip.picked { background: var(--picked); } .chip.approved { background: var(--approved); }
+  .chip.done { background: var(--done); } .chip.pending { background: #e8e1f5; }
+  .count { background: var(--brand); color: #fff; border-radius: 999px; min-width: 26px; text-align: center; padding: 2px 8px; font-size: 13px; }
+
+  details.decided { margin-top: 18px; }
+  details.decided summary { color: var(--muted); cursor: pointer; padding: 6px 2px; }
+
+  .option { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; gap: 12px; }
+  .option.approved { border-color: #8fd19e; box-shadow: 0 0 0 2px #d4edda inset; }
+  .option.notchosen { opacity: .55; }
+  .thumb { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; background: #eef1f4; flex: none; }
+  .thumb.empty { display: flex; align-items: center; justify-content: center; color: #9aa5b1; font-size: 26px; }
+  .option a { color: var(--brand); }
+
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 2px 10px; }
+
+  form { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input, textarea, select { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #cbd2d9; border-radius: 10px; background: #fff; color: var(--ink); }
+  textarea { min-height: 72px; resize: vertical; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .row > .narrow { flex: 0 0 96px; }
+  .inline { display: flex; gap: 8px; }
+  .inline input { flex: 1; }
+
+  .btn { display: inline-block; border: 0; border-radius: 12px; padding: 13px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: var(--brand); color: #fff; width: 100%; margin-top: 16px; }
+  .btn.secondary { background: #e4ecf5; color: var(--brand); }
+  .btn.ghost { background: transparent; color: var(--brand); padding: 10px 4px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+
+  .fav { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; color: var(--ink); }
+  .fav input { width: auto; transform: scale(1.3); }
+  .photo-preview { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 8px; display: block; }
+
+  .center { text-align: center; padding: 40px 10px; color: var(--muted); }
+  .spinner { width: 28px; height: 28px; border: 3px solid #d9e2ec; border-top-color: var(--brand); border-radius: 50%;
+    animation: spin .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #1f2933; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: 90vw; }
+  /* progress */
+  .progress { height: 8px; background: #e4e7eb; border-radius: 999px; overflow: hidden; flex: 1; }
+  .progress > div { height: 100%; background: #3f9b5b; border-radius: 999px; transition: width .3s; }
+  .roomprog { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .roomprog .progress { max-width: 160px; height: 6px; }
+  .roomhead { margin: 2px 2px 14px; }
+  .roomhead .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  /* filter */
+  .seg { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 6px; padding-bottom: 2px; }
+  .seg button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
+    padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .seg button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .seg .n { opacity: .7; font-size: 12px; }
+
+  /* categories */
+  details.pkg { margin-top: 14px; }
+  details.pkg > summary { list-style: none; display: flex; align-items: baseline; gap: 8px; cursor: pointer; padding: 6px 2px 8px; }
+  details.pkg > summary::-webkit-details-marker { display: none; }
+  details.pkg > summary::before { content: '▸'; color: var(--muted); font-size: 12px; transition: transform .15s; display: inline-block; }
+  details.pkg[open] > summary::before { transform: rotate(90deg); }
+  .pkgname { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #3e4c59; }
+  .pkgcount { font-size: 13px; color: var(--muted); }
+  .pkgcount.ok { color: #2f7d47; }
+
+  /* item cards */
+  .card.item { padding: 12px 14px; }
+  .card.item.done { background: #fbfdfb; }
+  .card .picked { color: #2f7d47; font-size: 14px; margin-top: 2px; font-weight: 500; }
+  .thumb.sm { width: 44px; height: 44px; border-radius: 8px; }
+  .thumb.loading { background: linear-gradient(90deg, #eef1f4 0%, #f7f9fa 50%, #eef1f4 100%); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+  @media (prefers-reduced-motion: reduce) { .thumb.loading { animation: none; } }
+  .thumb.failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #6b7785; cursor: pointer; border: 1px dashed #c3ccd5; text-align: center; }
+  .thumb.failed .again { font-size: 20px; line-height: 1; }
+  .thumb.sm.failed .again { font-size: 16px; }
+  .thumb.failed small { font-size: 10px; line-height: 1.15; padding: 0 4px; }
+  .meta.retry { cursor: pointer; text-decoration: underline; padding: 6px; text-align: center; }
+  label.card.pick { cursor: pointer; margin: 0; font-size: 16px; color: var(--ink); }
+  label.card.pick input { width: 22px; height: 22px; flex: none; accent-color: var(--brand); }
+  label.card.pick.on { border-color: var(--brand); box-shadow: 0 0 0 2px #c9dcf0 inset; }
+  .selbar { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; background: var(--bg);
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 14px; border-top: 1px solid var(--line); }
+  .selbar .btn.primary { margin-top: 0; flex: 1; }
+  ul.targets { margin: 6px 0 0; padding-left: 20px; }
+  .meta.waitnote { color: #7a5d00; }
+  .selbar .btn.secondary { margin-top: 0; flex: 0 0 auto; }
+  /* floors and plans */
+  .floorhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 2px 10px; }
+  .seg.floors { padding: 2px 0 4px; margin-bottom: 4px; }
+  .seg.floors { scrollbar-width: none; }
+  .seg.floors::-webkit-scrollbar { display: none; }
+  .seg.floors button { font-size: 15px; padding: 8px 14px; }
+  .floorhead h2 { margin-bottom: 10px; }
+  .btn.ghost.planbtn { padding: 4px 2px; font-size: 14px; font-weight: 600; }
+  .roomhead .btn.ghost.planbtn { margin-left: 8px; }
+  .planwrap { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; max-height: calc(100vh - 150px);
+    -webkit-overflow-scrolling: touch; }
+  .planstage { position: relative; width: 100%; }
+  .planstage img.plan { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .planwrap.zoomed .planstage img.plan { cursor: zoom-out; }
+  svg.planrooms { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  svg.planrooms .room { pointer-events: visiblePainted; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; fill-opacity: .18; stroke-opacity: .7; }
+  svg.planrooms .room.done { fill: #2e8b57; stroke: #2e8b57; }
+  svg.planrooms .room.waiting { fill: #e0a100; stroke: #c08a00; }
+  svg.planrooms .room.pick { fill: #2c5d8f; stroke: #2c5d8f; fill-opacity: .1; }
+  svg.planrooms .room.here { fill: #e4572e; stroke: #e4572e; fill-opacity: .3; stroke-opacity: 1; stroke-width: 4; animation: herepulse 1.6s ease-in-out 3; }
+  svg.planrooms .room.here.soft { fill-opacity: .1; stroke-width: 3; animation: none; }
+  @keyframes herepulse { 50% { fill-opacity: .55; } }
+  .planstage .spot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    background: #e4572e; border: 3px solid #fff; box-shadow: 0 0 0 2px #e4572e, 0 2px 6px rgba(0,0,0,.35);
+    color: #fff; font: 700 11px/16px system-ui, sans-serif; text-align: center; pointer-events: none; animation: spotpulse 1.4s ease-in-out 3; }
+  @keyframes spotpulse { 50% { box-shadow: 0 0 0 8px rgba(228,87,46,.35), 0 2px 6px rgba(0,0,0,.35); } }
+  /* interior elevations strip */
+  .elevhead { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 2px 6px; }
+  .elevhead .n { margin-left: 6px; font-weight: 600; opacity: .7; }
+  .elevstrip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 6px; scroll-snap-type: x proximity; }
+  .elevcard { flex: none; width: 150px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+    overflow: hidden; text-align: left; cursor: pointer; scroll-snap-align: start; font: inherit; color: inherit; }
+  .elevpic { height: 96px; display: flex; align-items: center; justify-content: center; background: #fff; border-bottom: 1px solid var(--line); }
+  .elevpic img { width: 100%; height: 100%; object-fit: contain; }
+  .elevpic .spinner { width: 18px; height: 18px; }
+  .elevname { font-size: 13px; font-weight: 600; padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .planctl { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .planctl .btn.ghost { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; min-width: 40px; }
+  .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .legend .key { width: 14px; height: 14px; border-radius: 3px; margin-left: 8px; }
+  .legend .key:first-child { margin-left: 0; }
+  .legend .key.done { background: rgba(46,139,87,.35); border: 1px solid #2e8b57; }
+  .legend .key.waiting { background: rgba(224,161,0,.35); border: 1px solid #c08a00; }
+  .legend .key.pick { background: rgba(44,93,143,.2); border: 1px solid #2c5d8f; }
+
+  .btn.ghost.edit { padding: 2px 6px; font-size: 14px; margin-left: auto; }
+
+  .linkbox { word-break: break-all; background: #f5f7fa; border: 1px dashed #cbd2d9; border-radius: 10px; padding: 10px; font-size: 13px; margin: 8px 0; }
+
+  /* priority */
+  .priorow { margin-top: 5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .prio { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .prio.first { background: #fde2e1; color: #a61b1b; }
+  .prio.late { background: #b42318; color: #fff; }
+  .prio.normal { background: #e6eef8; color: #2d5b8a; }
+  .prio.later { background: #eef1f4; color: #52606d; }
+  .meta.urgent, .card .meta.urgent { color: #a61b1b; font-weight: 600; }
+  .card.sched { margin-bottom: 10px; }
+  .prio-box { display: flex; flex-direction: column; gap: 6px; }
+  .prio-box .seg { margin: 4px 0 0; }
+  .btn.danger { color: #a61b1b; width: 100%; }
+
+  /* schedule (Gantt) */
+  .gantt { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 4px; }
+  .gscale { position: relative; height: 18px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 2px; overflow: hidden; }
+  .gscale span { position: absolute; top: 0; padding-left: 3px; border-left: 1px solid var(--line); white-space: nowrap; }
+  .gt-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #f0f2f4; padding: 8px 0; font: inherit; color: inherit; }
+  .gt-row:last-child { border-bottom: 0; }
+  button.gt-row { cursor: pointer; }
+  button.gt-row:active { background: #f5f8fb; }
+  .ghead { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .gname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gdates { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .gtrack { position: relative; height: 12px; margin-top: 5px; background: #f3f5f7; border-radius: 6px; }
+  .gbar { position: absolute; top: 0; bottom: 0; background: #8fb3d9; border-radius: 6px; min-width: 6px; }
+  .gt-row.now .gbar { background: var(--brand); }
+  .gt-row.done .gbar { background: #c5ccd3; }
+  .gt-row.done .gname { color: var(--muted); font-weight: 500; }
+  .gtoday { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #d64545; z-index: 1; }
+  .gdue { position: absolute; top: 50%; width: 10px; height: 10px; background: #e8a33d; border: 1px solid #fff; transform: translate(-50%, -50%) rotate(45deg); z-index: 2; }
+  .gdue.late { background: #b42318; }
+  .gnote { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .gnote.late { color: #a61b1b; font-weight: 600; }
+  .glegend { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 14px; margin: 6px 2px 0; flex-wrap: wrap; }
+  .glegend i { display: inline-block; vertical-align: middle; }
+  .lg-today { width: 2px; height: 12px; background: #d64545; }
+  .lg-due { width: 8px; height: 8px; background: #e8a33d; transform: rotate(45deg); }
+  .glegend .btn { margin-left: auto; padding: 4px; font-size: 13px; }
+  .leadrow { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .leadrow:first-child { padding-top: 0; }
+  .leadrow label { margin-top: 6px; }
+  .ptable { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; background: var(--card); }
+  .ptable th, .ptable td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .ptable th { color: var(--muted); font-weight: 600; }
+</style>
+
+  <style>
+    .app-update { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50;
+      display: flex; align-items: center; gap: 10px; background: #1f2a37; color: #fff; border-radius: 12px;
+      padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 15px; max-width: 520px; margin: 0 auto; }
+    .app-update span { flex: 1; }
+    .app-update button { border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600;
+      background: #fff; color: #1f2a37; cursor: pointer; }
+    .app-update button.later { background: transparent; color: #cbd5e1; font-weight: 400; padding: 8px 6px; }
+  </style>
+</head>
+<body>
+  <header id="header"><h1>Selections</h1></header>
+  <main id="main"></main>
+  <script>
+  /*
+   * The Selections app's start-up: the link (kept on this device after the first visit), any product
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-dd9f6f8ea0.
+   */
+  (function () {
+    var LINK_KEY = 'bdSelectionsLink';
+    var q = new URLSearchParams(location.search);
+    var token = (q.get('t') || '').trim();
+    try {
+      if (token) localStorage.setItem(LINK_KEY, token);
+      else token = localStorage.getItem(LINK_KEY) || '';
+    } catch (e) { /* storage blocked: the link in the address works for this visit */ }
+
+    var clip = function (v, n) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, n); };
+    var safe = function (v) { v = clip(v, 1500); return /^https?:\/\//i.test(v) ? v : ''; };
+    // Android's Share menu often puts the link inside the text.
+    var text = q.get('text') || '', url = q.get('url') || '';
+    if (!url) {
+      var m = text.match(/https?:\/\/\S+/);
+      if (m) { url = m[0]; text = text.replace(m[0], ''); }
+    }
+
+    window.BOOT = {
+      token: clip(token, 100),
+      url: location.origin + location.pathname,
+      api: 'https://script.google.com/macros/s/AKfycbwY585EmBOUeytcvFM07htZRuvIkvv3MAX2X6M5JIHQsL9jHD74v-I_q0xltchL8iMa/exec',
+      appVersion: 1,
+      capture: {
+        url: safe(url), title: clip(q.get('title'), 300), image: safe(q.get('image')), price: clip(q.get('price'), 40),
+        brand: clip(q.get('brand'), 120), sku: clip(q.get('sku'), 120), finish: clip(q.get('finish'), 120), text: clip(text, 500)
+      }
+    };
+    // Keep the link and product out of the address bar (and out of a reload).
+    if (location.search) history.replaceState(null, '', location.pathname);
+
+    // Install prompt (Chrome, Edge, Android): kept for the page's "Add Selections" card.
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.bdInstallPrompt = e; });
+
+    // "A new version is ready" bar. needed = the Google script no longer works with this version.
+    var bar = null;
+    window.bdAppUpdate = function (needed) {
+      if (bar) return;
+      bar = document.createElement('div');
+      bar.className = 'app-update';
+      var label = document.createElement('span');
+      label.textContent = needed ? 'Selections needs updating to keep working.' : 'A new version of Selections is ready.';
+      var go = document.createElement('button');
+      go.textContent = 'Update';
+      go.onclick = function () { go.disabled = true; go.textContent = 'Updating…'; (window.bdApplyUpdate || function () { location.reload(); })(); };
+      bar.appendChild(label);
+      bar.appendChild(go);
+      if (!needed) {
+        var later = document.createElement('button');
+        later.className = 'later';
+        later.textContent = 'Later';
+        later.onclick = function () { bar.remove(); bar = null; };
+        bar.appendChild(later);
+      }
+      document.body.appendChild(bar);
+    };
+
+    if ('serviceWorker' in navigator) {
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (hadController) location.reload();
+        hadController = true;
+      });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        var offer = function () { if (reg.waiting && navigator.serviceWorker.controller) window.bdAppUpdate(false); };
+        offer();
+        reg.addEventListener('updatefound', function () {
+          var w = reg.installing;
+          if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') offer(); });
+        });
+        // An app left open for days still hears about updates when it comes back to the front.
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') reg.update().catch(function () {});
+        });
+        window.bdApplyUpdate = function () {
+          var finish = function () { if (reg.waiting) reg.waiting.postMessage('skipWaiting'); else location.reload(); };
+          if (reg.waiting) return finish();
+          reg.update().then(function () {
+            var w = reg.installing;
+            if (!w) return finish();
+            w.addEventListener('statechange', function () { if (w.state === 'installed') finish(); });
+          }).catch(finish);
+        };
+      }).catch(function () { /* no offline start, everything else works */ });
+    }
+  })();
+  </script>
+  <script>
+/**
+ * The "Send to Selections" browser button (a bookmarklet). It runs on the product page you're looking
+ * at, in your own browser — so it works on stores that block automated reading (Ferguson, Build.com) —
+ * and opens this page with the product's details filled in. It reads the page's product data
+ * (schema.org JSON-LD, which most stores publish for Google Shopping), falling back to Open Graph /
+ * microdata tags, plus any text you highlighted. Self-contained: it's turned into the button's code
+ * with toString(), so it must not use anything outside itself.
+ */
+function bdSendToSelections(base, token) {
+  var d = document;
+  var pick = function (selector) {
+    var e = d.querySelector(selector);
+    return e ? (e.getAttribute('content') || e.getAttribute('value') || e.getAttribute('src') || e.textContent || '').trim() : '';
+  };
+  var product = null;
+  var walk = function (node, depth) {
+    if (!node || depth > 6 || product) return;
+    if (Array.isArray(node)) { node.forEach(function (x) { walk(x, depth + 1); }); return; }
+    if (typeof node !== 'object') return;
+    var type = [].concat(node['@type'] || []).join(' ');
+    if (/\bProduct(Group)?\b/.test(type)) { product = node; return; }
+    walk(node['@graph'], depth + 1);
+    walk(node.mainEntity, depth + 1);
+  };
+  d.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+    try { walk(JSON.parse(s.textContent), 0); } catch (e) { /* not JSON */ }
+  });
+  var p = product || {};
+  var offer = [].concat(p.offers || (p.hasVariant && p.hasVariant[0] && p.hasVariant[0].offers) || [])[0] || {};
+  if (offer.offers) offer = [].concat(offer.offers)[0] || offer;
+  var image = p.image;
+  if (Array.isArray(image)) image = image[0];
+  if (image && typeof image === 'object') image = image.url || image.contentUrl;
+  image = image || pick('meta[property="og:image"]') || pick('[itemtype*="schema.org/Product"] [itemprop=image]') || pick('[itemprop=image]');
+  try { image = image ? new URL(image, location.href).href : ''; } catch (e) { image = ''; }
+  var brand = p.brand;
+  if (Array.isArray(brand)) brand = brand[0];
+  if (brand && typeof brand === 'object') brand = brand.name;
+  var data = {
+    url: location.href,
+    title: p.name || pick('meta[property="og:title"]') || pick('[itemtype*="schema.org/Product"] [itemprop=name]') || d.title,
+    brand: brand || pick('meta[property="product:brand"]') || pick('[itemprop=brand] [itemprop=name]') || pick('[itemprop=brand]'),
+    sku: (typeof p.model === 'string' ? p.model : '') || p.mpn || p.sku || pick('[itemprop=mpn]') || pick('[itemprop=sku]'),
+    price: offer.price || offer.lowPrice || (offer.priceSpecification && offer.priceSpecification.price) ||
+      pick('meta[property="product:price:amount"]') || pick('[itemprop=price]'),
+    image: image,
+    finish: typeof p.color === 'string' ? p.color : '',
+    text: String(window.getSelection ? window.getSelection() : '')
+  };
+  var url = base + '?t=' + encodeURIComponent(token);
+  Object.keys(data).forEach(function (key) {
+    var limit = key === 'url' || key === 'image' ? 1500 : 300;
+    var value = String(data[key] || '').replace(/\s+/g, ' ').trim().slice(0, limit);
+    if (value) url += '&' + key + '=' + encodeURIComponent(value);
+  });
+  // A small window over the right side of the store page (reused by the next click), so you stay on
+  // the store; a phone or a blocked pop-up opens it as a tab or in this one instead.
+  var w = 520, h = Math.min(860, (screen.availHeight || 900) - 40);
+  var left = Math.max(0, (window.screenX || 0) + (window.outerWidth || w) - w - 24);
+  var y = Math.max(0, (window.screenY || 0) + 70);
+  var opened = window.open(url, 'bdSendToSelections', 'popup=yes,width=' + w + ',height=' + h + ',left=' + left + ',top=' + y);
+  if (!opened) opened = window.open(url, '_blank');
+  if (!opened) location.href = url;
+  else try { opened.focus(); } catch (e) { /* fine */ }
+}
+
+(function () {
+  'use strict';
+
+  const BOOT = window.BOOT || {};
+  const NAME_KEY = 'bdSelectionsName';
+  const UNITS = ['EA', 'SF', 'LF', 'SY', 'Box', 'Set'];
+
+  const state = {
+    role: null,          // 'team' | 'owner'
+    projects: [],
+    project: null,
+    stack: [],           // views: {view, ...}
+    capture: hasCapture(BOOT.capture) ? Object.assign({}, BOOT.capture) : null,
+    photoCache: {},
+    picCache: {},
+    filter: 'all',       // room screen: 'all' | 'pick' | 'waiting' | 'done'
+    picking: null        // "select several": { room, ids: Set of selection ids } or null
+  };
+
+  // ───────────── helpers ─────────────
+
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (v == null || v === false) return;
+      if (k === 'class') node.className = v;
+      else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+      else if (k === 'value') node.value = v;
+      else node.setAttribute(k, v === true ? '' : v);
+    });
+    children.flat().forEach(c => {
+      if (c == null || c === false) return;
+      node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    });
+    return node;
+  }
+
+  /**
+   * A request to the Google script. Inside the script's own page that's google.script.run; in the
+   * Selections app (its own web address, BOOT.api set) it's a POST of {fn, args} as plain text, which
+   * needs no CORS preflight. The answer also says which app versions the script still works with.
+   */
+  function call(fn, ...args) {
+    if (!BOOT.api) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+      });
+    }
+    return fetch(BOOT.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args }),
+      redirect: 'follow'
+    }).then(r => {
+      if (!r.ok) throw new Error('The server didn\'t answer (' + r.status + '). Check your connection and try again.');
+      return r.json();
+    }, () => { throw new Error('No connection — check your signal and try again.'); })
+      .then(out => {
+        if (out.minApp && BOOT.appVersion && BOOT.appVersion < out.minApp && window.bdAppUpdate) window.bdAppUpdate(true);
+        if (!out.ok) throw new Error(out.error || 'Something went wrong.');
+        return out.result;
+      });
+  }
+
+  function errorText(err) {
+    const text = (err && (err.message || err)) || 'Something went wrong.';
+    return String(text).replace(/^Exception:\s*/, '');
+  }
+
+  function hasCapture(c) { return !!(c && (c.url || c.title || c.image)); }
+
+  // ───────────── the browser button and your other Selections tabs ─────────────
+  // Every Selections tab remembers the project and item you last opened (in this browser only). When
+  // the "Send to Selections" button opens a page, it goes straight to that item instead of starting at
+  // the project list, and once sent it tells your other Selections tab, which shows the new option
+  // without reloading — so the button's window can close and you carry on where you were.
+
+  const HERE_HOURS = 12;
+  /** Per link (team vs an owner's), without keeping the link itself. */
+  const HERE_KEY = 'bdSelectionsHere-' + (function (s) {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  })(String(BOOT.token || ''));
+
+  function rememberHere(spot) {
+    if (!state.project) return;
+    try {
+      localStorage.setItem(HERE_KEY, JSON.stringify(Object.assign({
+        folderId: state.project.folderId, project: state.project.name, at: Date.now()
+      }, spot)));
+    } catch (e) { /* storage blocked */ }
+  }
+
+  function recallHere() {
+    try {
+      const here = JSON.parse(localStorage.getItem(HERE_KEY) || 'null');
+      return here && here.folderId && Date.now() - (here.at || 0) < HERE_HOURS * 3600 * 1000 ? here : null;
+    } catch (e) { return null; }
+  }
+
+  const tabs = (function () {
+    let channel = null;
+    try { channel = new BroadcastChannel('bdSelections'); } catch (e) { /* old browser */ }
+    const me = Math.random().toString(36).slice(2);
+    let others = false;
+    const post = msg => { try { if (channel) channel.postMessage(Object.assign({ from: me }, msg)); } catch (e) { /* closed */ } };
+    if (channel) {
+      channel.onmessage = e => {
+        const m = e.data || {};
+        if (m.from === me) return;
+        if (m.type === 'hello') { others = true; post({ type: 'here' }); }
+        else if (m.type === 'here') others = true;
+        else if (m.type === 'sent') optionSentElsewhere(m);
+      };
+    }
+    return {
+      hello() { post({ type: 'hello' }); },
+      get othersOpen() { return others; },
+      sent(folderId, option, target) { post({ type: 'sent', folderId: folderId, option: option, target: target }); }
+    };
+  })();
+
+  /** Another tab (the browser button's window) sent an option for the project open here. */
+  function optionSentElsewhere(m) {
+    const p = state.project;
+    if (!p || !m.option || p.folderId !== m.folderId) return;
+    p.pending = (p.pending || []).filter(x => x.edit || x.id !== m.option.id).concat([m.option]);
+    toast('Added from your browser' + (m.target ? ' — ' + m.target : '') + '.');
+    const v = current();
+    if (v && v.view !== 'form' && v.view !== 'combine') render();   // never wipe a form being filled in
+  }
+
+  function toast(text) {
+    const t = el('div', { class: 'toast' }, text);
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  function statusClass(status) {
+    switch (status) {
+      case 'Needs Selection': return 'needs';
+      case 'Options Sent': return 'sent';
+      case 'Client Selected': return 'picked';
+      case 'Approved': return 'approved';
+      case 'Ordered': case 'Installed': return 'done';
+      case 'Waiting for review': return 'pending';
+      default: return '';
+    }
+  }
+
+  /** Plain words for the workbook statuses. */
+  function statusLabel(status) {
+    switch (status) {
+      case 'Needs Selection': return 'To pick';
+      case 'Options Sent': return 'Options to look at';
+      case 'Client Selected': return 'Waiting for approval';
+      case 'Approved': return 'Selected ✓';
+      case 'Proposed': return 'Option';
+      default: return status;
+    }
+  }
+
+  function chip(status) { return el('span', { class: 'chip ' + statusClass(status) }, statusLabel(status)); }
+
+  /** Where a selection stands, for grouping and filtering: decided, waiting on Ballew Designs, or still to pick. */
+  function stage(s) {
+    if (!(s.open || s.status === 'Client Selected')) return 'done';
+    if (s.status === 'Client Selected' || pendingFor(s).length > 0) return 'waiting';
+    return 'pick';
+  }
+
+  /** Options for a selection, best first: approved, the owner's favorites, then newest. */
+  function optionsFor(s) {
+    const rank = o => (o.status === 'Approved' ? 0 : o.status === 'Not Chosen' ? 3 : o.favorite ? 1 : 2);
+    return (s.options || []).map(withEdit).concat(pendingFor(s))
+      .slice()
+      .sort((a, b) => rank(a) - rank(b) ||
+        String(b.submittedAt || b.submittedDate || '').localeCompare(String(a.submittedAt || a.submittedDate || '')));
+  }
+
+  /** What was picked, in one line: the workbook's pick, else the approved option. */
+  function selectedText(s) {
+    const approved = (s.options || []).find(o => o.status === 'Approved');
+    return s.selected || (approved && approved.summary) || '';
+  }
+
+  function progressBar(done, total) {
+    const pct = total ? Math.round(done * 100 / total) : 0;
+    return el('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done },
+      el('div', { style: 'width:' + pct + '%' }));
+  }
+
+  function qty(s) {
+    if (!s.quantity) return '';
+    const q = s.unit === 'EA' ? Math.round(s.quantity) : s.quantity;
+    return q + ' ' + s.unit;
+  }
+
+  function friendlyDate(iso) {
+    if (!iso) return '';
+    // A bare "2026-12-07" (from the workbook) is a calendar date, not UTC midnight.
+    const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    const d = ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  /** The whole-house pick a room's item belongs to (windows, doors, trim, casing), or null. */
+  function houseOf(s) {
+    return s && s.house ? ((state.project && state.project.house) || []).find(h => h.id === s.house) || null : null;
+  }
+
+  /** The room's item follows the whole-house pick (not picked separately). */
+  function followsHouse(s) { return !!(s && s.house && !s.separate && houseOf(s)); }
+
+  /** A "pick separately" / "use the whole-house pick" request for this item waiting for the next sync. */
+  function scopePending(s) {
+    const keys = new Set((s && s.keys) || []);
+    return ((state.project && state.project.scopes) || []).slice().reverse().find(c => (c.keys || []).some(k => keys.has(k))) || null;
+  }
+
+  /** A "combine" / "separate" request touching this item, waiting for the next sync (newest), or null. */
+  function combinePending(s) {
+    const keys = new Set((s && s.keys) || []);
+    return ((state.project && state.project.combines) || []).slice().reverse().find(c => (c.keys || []).some(k => keys.has(k))) || null;
+  }
+
+  /** "Vanity Base, Vanity Top, Faucet Widespread" — what's in a combined selection. */
+  function partsText(s) { return (s.parts || []).map(p => p.label).join(', '); }
+
+  /** Rooms plus the "Whole house" list, for lookups by name / id. */
+  function allRooms() {
+    const p = state.project;
+    return p.houseRoom ? [p.houseRoom].concat(p.rooms) : p.rooms;
+  }
+
+  /** Whole-house picks shown as their own list, like a room. */
+  function setProject(project) {
+    project.house = project.house || [];
+    project.scopes = project.scopes || [];
+    project.combines = project.combines || [];
+    project.houseRoom = project.house.length
+      ? { name: '(Whole house)', title: 'Whole house', level: '', house: true, elevations: [], selections: project.house }
+      : null;
+    state.project = project;
+    if (!state.pruned) { state.pruned = true; setTimeout(() => picStore.prune(800), 5000); }
+  }
+
+  /** Options sent for a selection and not reviewed yet (corrections to reviewed options aren't counted).
+   *  A room's item following the whole-house pick counts what was sent for the whole house. */
+  function pendingFor(selection) {
+    const keys = new Set((selection.keys || []).concat(followsHouse(selection) ? houseOf(selection).keys || [] : []));
+    return (state.project.pending || []).filter(p => !p.edit && (p.selectionKeys || []).some(k => keys.has(k)));
+  }
+
+  function newItemsPending(roomName) {
+    return (state.project.pending || []).filter(p => !p.edit && (!p.selectionKeys || p.selectionKeys.length === 0) && p.room === roomName);
+  }
+
+  /** A reviewed option with any correction waiting for review laid over it. */
+  function withEdit(o) {
+    const edit = (state.project.pending || []).find(p => p.edit && p.id === o.id);
+    if (!edit) return o;
+    const shown = Object.assign({}, o);
+    ['summary', 'manufacturer', 'product', 'finish', 'size', 'supplier', 'link', 'image', 'notes', 'favorite']
+      .forEach(k => { if (edit[k] !== undefined) shown[k] = edit[k]; });
+    if (edit.price !== '' && edit.price != null) { shown.price = edit.price; shown.priceUnit = edit.priceUnit; }
+    shown.editPending = edit;
+    return shown;
+  }
+
+  /** The team can fix any option; an owner link only the owners' own. Not ones turned down. */
+  function canEdit(o) {
+    if (!(state.role === 'team' || o.role === 'owner')) return false;
+    return (o.pending && !o.edit) || o.status === 'Proposed' || o.status === 'Approved';
+  }
+
+  /** An option by id: reviewed ones (with any waiting correction) or ones still waiting. */
+  function findOption(id) {
+    for (const room of allRooms()) {
+      for (const s of room.selections || []) {
+        const o = (s.options || []).find(x => x.id === id);
+        if (o) return { option: withEdit(o), selection: s, room };
+      }
+    }
+    const p = (state.project.pending || []).find(x => !x.edit && x.id === id);
+    if (!p) return null;
+    const found = (p.selectionKeys || []).length ? allRooms().map(r => ({ r, s: (r.selections || []).find(s => (s.keys || []).some(k => p.selectionKeys.includes(k))) })).find(x => x.s) : null;
+    return { option: p, selection: found ? found.s : null, room: found ? found.r : allRooms().find(r => r.name === p.room) };
+  }
+
+  /** A room as people say it — "Primary Bath", not "204 Primary Bath" (the number stays only when two
+   *  rooms on a floor share a name). Room names are still the keys underneath. */
+  function roomTitle(name) {
+    const room = state.project && allRooms().find(r => r.name === name);
+    return (room && room.title) || name || '';
+  }
+
+  /** The plan picture file for a floor, if Selections Sync saved one. */
+  function planFor(level) {
+    const l = ((state.project && state.project.levels) || []).find(x => x.name === level);
+    return l && l.plan ? l.plan : '';
+  }
+
+  function findSelection(id) {
+    for (const room of allRooms()) {
+      const s = (room.selections || []).find(x => x.id === id);
+      if (s) return { room, selection: s };
+    }
+    return null;
+  }
+
+  // ───────────── navigation ─────────────
+
+  function go(view) { state.stack.push(view); render(); window.scrollTo(0, 0); }
+  function back() {
+    if (state.stack.length <= 1) return;
+    if (current().view === 'room') state.picking = null; // leaving the room ends "Select several"
+    state.stack.pop();
+    render();
+    window.scrollTo(0, 0);
+  }
+  function current() { return state.stack[state.stack.length - 1]; }
+
+  function setHeader(title, sub, actions) {
+    const header = document.getElementById('header');
+    header.replaceChildren(...[
+      state.stack.length > 1 ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
+      el('h1', null, title, sub ? el('span', { class: 'sub' }, sub) : null),
+      ...(actions || [])
+    ].filter(Boolean));
+  }
+
+  function render() {
+    const main = document.getElementById('main');
+    main.replaceChildren();
+    const v = current();
+    if (!v) return;
+
+    if (state.capture && v.view !== 'form') {
+      main.appendChild(el('div', { class: 'banner' },
+        el('strong', null, 'Adding: '), state.capture.title || state.capture.url,
+        el('div', { class: 'hint' }, 'Pick the room, then the item this is for.'),
+        el('button', { class: 'btn ghost', onclick: () => { state.capture = null; render(); } }, 'Cancel')));
+    }
+
+    switch (v.view) {
+      case 'loading': return renderLoading(main, v.text);
+      case 'error': return renderError(main, v.text);
+      case 'projects': return renderProjects(main);
+      case 'rooms': return renderRooms(main);
+      case 'room': return renderRoom(main, v.room);
+      case 'item': return renderItem(main, v.id);
+      case 'form': return renderForm(main, v);
+      case 'share': return renderShare(main);
+      case 'install': return renderInstall(main);
+      case 'plan': return renderPlan(main, v);
+      case 'elev': return renderElevation(main, v);
+      case 'schedule': return renderSchedule(main, v);
+      case 'phase': return renderPhase(main, v);
+      case 'leads': return renderLeads(main);
+      case 'import': return renderImport(main);
+      case 'combine': return renderCombine(main, v);
+      case 'sent': return renderSent(main, v);
+      case 'appinstall': return renderAppInstall(main);
+    }
+  }
+
+  /** After the browser button's window sends something while another Selections tab is open. */
+  function renderSent(main, v) {
+    setHeader('Sent ✓');
+    main.appendChild(el('div', { class: 'banner done-banner' },
+      el('strong', null, v.summary || 'Your option'),
+      el('div', null, 'went to ' + v.where + '.'),
+      el('div', { class: 'hint', style: 'margin:6px 0 0' }, 'It\'s already showing in your other Selections tab. Ballew Designs reviews it at the next update.')));
+    const closeNote = el('p', { class: 'hint' });
+    main.appendChild(el('button', { class: 'btn primary', onclick: () => closeWindow(closeNote) }, 'Close this window'));
+    main.appendChild(closeNote);
+    if (!v.tried) { v.tried = true; setTimeout(() => closeWindow(null), 1200); }
+  }
+
+  /** Windows the button opened can close themselves; if the browser won't, say how. */
+  function closeWindow(note) {
+    try { window.top.close(); } catch (e) { /* not allowed */ }
+    if (note) setTimeout(() => { note.textContent = 'Your browser kept this window open — close it with Ctrl+W (⌘W on a Mac).'; }, 400);
+  }
+
+  /** A floor's plan picture (from Revit) with the rooms drawn over it: colored by progress, tap one
+   *  to open it. Opened from a room, it zooms in on that room and highlights it. */
+  function renderPlan(main, v) {
+    const outlines = outlinesFor(v.level);
+    const here = v.room && outlines[v.room] ? v.room : '';
+    const item = v.item ? findSelection(v.item) : null;
+    const spots = item ? spotsFor(v.level, item.selection.keys) : [];
+    setHeader(v.level, item ? 'Where ' + item.selection.label + ' goes' : v.room ? 'Find ' + roomTitle(v.room) : state.project.name);
+    main.appendChild(el('p', { class: 'hint' },
+      spots.length ? (spots.length === 1 ? 'The marked spot is' : 'The ' + spots.length + ' marked spots are') + ' where ' +
+          item.selection.label + (spots.length === 1 ? ' goes' : ' go') + (v.room ? ' in ' + roomTitle(v.room) : '') + '.'
+      : here ? roomTitle(here) + ' is highlighted. Tap another room to open it; use − / + to zoom.'
+        : Object.keys(outlines).length ? 'Tap a room to open it. The colors show how far along each room is.'
+          : v.room ? 'Look for ' + roomTitle(v.room) + ' on the ' + v.level + ' plan. Tap the plan to zoom in.'
+            : 'Tap the plan to zoom in; drag to move around.'));
+
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the plan…'));
+    const controls = el('div', { class: 'planctl' });
+    main.appendChild(controls);
+    main.appendChild(holder);
+    if (Object.keys(outlines).length && !spots.length) main.appendChild(el('div', { class: 'legend' },
+      el('span', { class: 'key done' }), 'All decided', el('span', { class: 'key waiting' }), 'Waiting', el('span', { class: 'key pick' }), 'To pick'));
+
+    const file = planFor(v.level);
+    const show = src => {
+      const stage = el('div', { class: 'planstage' });
+      const img = el('img', { class: 'plan', src: src, alt: 'Floor plan of ' + v.level });
+      stage.appendChild(img);
+      let zoom = 1;
+
+      const setZoom = (z, fx, fy) => {
+        zoom = Math.max(1, Math.min(8, z));
+        stage.style.width = (zoom * 100) + '%';
+        holder.classList.toggle('zoomed', zoom > 1);
+        requestAnimationFrame(() => {
+          holder.scrollLeft = fx * stage.offsetWidth - holder.clientWidth / 2;
+          holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2;
+        });
+      };
+      const centre = () => {
+        const fx = (holder.scrollLeft + holder.clientWidth / 2) / stage.offsetWidth;
+        const fy = (holder.scrollTop + holder.clientHeight / 2) / stage.offsetHeight;
+        return [fx, fy];
+      };
+      const focusRoom = name => focusBox(bounds(outlines[name]));
+      const focusBox = b => {
+        const aspect = img.naturalHeight / img.naturalWidth || 0.6;
+        const w = holder.clientWidth, viewH = Math.max(240, window.innerHeight - 190);
+        const z = Math.min(0.6 / Math.max(b.w, 0.01), 0.6 * viewH / Math.max(b.h * w * aspect, 1));
+        setZoom(z, b.x + b.w / 2, b.y + b.h / 2);
+      };
+
+      img.addEventListener('click', e => {
+        const r = img.getBoundingClientRect();
+        if (zoom > 1) setZoom(1, 0.5, 0.5);
+        else setZoom(2.5, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      });
+
+      // Rooms over the picture.
+      const names = Object.keys(outlines).filter(n => state.project.rooms.some(r => r.name === n));
+      if (names.length) {
+        const overlay = svgEl('svg', { class: 'planrooms', viewBox: '0 0 1 1', preserveAspectRatio: 'none' });
+        names.forEach(name => {
+          const pts = outlines[name];
+          const points = [];
+          for (let i = 0; i + 1 < pts.length; i += 2) points.push(pts[i] + ',' + pts[i + 1]);
+          const shape = svgEl('polygon', { points: points.join(' '), class: 'room ' + roomStage(name) + (name === here ? ' here' + (spots.length ? ' soft' : '') : '') });
+          shape.appendChild(svgEl('title', {}, roomTitle(name)));
+          shape.addEventListener('click', e => {
+            e.stopPropagation();
+            if (name === here) focusRoom(name);
+            else { state.filter = 'all'; go({ view: 'room', room: name }); }
+          });
+          overlay.appendChild(shape);
+        });
+        stage.appendChild(overlay);
+      }
+
+      // The item's spots, numbered when there are several.
+      spots.forEach(([x, y], i) => stage.appendChild(el('div', {
+        class: 'spot', style: 'left:' + (x * 100) + '%;top:' + (y * 100) + '%'
+      }, spots.length > 1 ? String(i + 1) : '')));
+      const focusItem = () => {
+        const pts = spots.flat().concat(here ? outlines[here] : []);
+        const b = bounds(pts);
+        const pad = 0.04;
+        focusBox({ x: b.x - pad, y: b.y - pad, w: Math.max(b.w + 2 * pad, 0.12), h: Math.max(b.h + 2 * pad, 0.12) });
+      };
+
+      controls.replaceChildren(
+        el('button', { class: 'btn ghost', onclick: () => setZoom(zoom / 1.6, ...centre()) }, '−'),
+        el('button', { class: 'btn ghost', onclick: () => setZoom(zoom * 1.6, ...centre()) }, '+'),
+        el('button', { class: 'btn ghost', onclick: () => setZoom(1, 0.5, 0.5) }, 'Whole floor'),
+        spots.length ? el('button', { class: 'btn ghost', onclick: focusItem }, spots.length > 1 ? 'Show the spots' : 'Show the spot')
+          : here ? el('button', { class: 'btn ghost', onclick: () => focusRoom(here) }, roomTitle(here)) : null);
+
+      holder.replaceChildren(stage);
+      const start = () => { if (spots.length) focusItem(); else if (here) focusRoom(here); };
+      if (img.complete && img.naturalWidth) start(); else img.addEventListener('load', start, { once: true });
+    };
+
+    loadPicture('apiPlan', file).then(src => {
+      if (current() !== v) return;
+      if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No plan picture for this floor yet.')); return; }
+      show(src);
+    }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The plan didn't load. " + errorText(err))); });
+  }
+
+  /** A picture from _Web (plans / elevations) as a data URL. Kept on the phone until Selections Sync
+   *  saves a new one (the project lists when each changed), so it's fetched once, not every visit. */
+  function loadPicture(fn, file) {
+    const sub = fn === 'apiPlan' ? 'plans' : 'elevations';
+    const stamp = (state.project.pictures || {})[sub + '/' + file] || 0;
+    const key = 'pic:' + state.project.folderId + ':' + sub + '/' + file + ':' + stamp;
+    if (!state.picCache[key]) {
+      state.picCache[key] = (stamp ? picStore.get(key) : Promise.resolve(null))
+        .then(hit => hit || picCall(fn, BOOT.token, state.project.folderId, file).then(src => {
+          if (src && stamp) picStore.put(key, src);
+          return src;
+        }))
+        .catch(err => { delete state.picCache[key]; throw err; });
+    }
+    return state.picCache[key];
+  }
+
+  /** "Didn't load" with a Try again button that redraws the screen. */
+  function retryBox(text) {
+    return el('div', { class: 'center' }, el('div', { class: 'error' }, text),
+      el('button', { class: 'btn ghost', onclick: () => render() }, 'Try again'));
+  }
+
+  /** One interior elevation, full width: − / + to zoom, ‹ › to step through the room's walls. */
+  function renderElevation(main, v) {
+    const room = state.project.rooms.find(r => r.name === v.room);
+    const elevs = (room && room.elevations) || [];
+    const e = elevs[v.index];
+    if (!e) { back(); return; }
+    setHeader(e.name, roomTitle(room.name) + ' · ' + (v.index + 1) + ' of ' + elevs.length);
+
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the elevation…'));
+    const stage = el('div', { class: 'planstage' });
+    let zoom = 1;
+    const setZoom = z => {
+      const fx = (holder.scrollLeft + holder.clientWidth / 2) / (stage.offsetWidth || 1);
+      const fy = (holder.scrollTop + holder.clientHeight / 2) / (stage.offsetHeight || 1);
+      zoom = Math.max(1, Math.min(6, z));
+      stage.style.width = (zoom * 100) + '%';
+      holder.classList.toggle('zoomed', zoom > 1);
+      requestAnimationFrame(() => {
+        holder.scrollLeft = fx * stage.offsetWidth - holder.clientWidth / 2;
+        holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2;
+      });
+    };
+    // Stepping swaps this screen (Back still returns to the room).
+    const step = d => { state.stack[state.stack.length - 1] = { view: 'elev', room: v.room, index: (v.index + d + elevs.length) % elevs.length }; render(); };
+
+    main.appendChild(el('div', { class: 'planctl' },
+      elevs.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(-1) }, '‹ Prev') : null,
+      elevs.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(1) }, 'Next ›') : null,
+      el('button', { class: 'btn ghost', onclick: () => setZoom(zoom / 1.6) }, '−'),
+      el('button', { class: 'btn ghost', onclick: () => setZoom(zoom * 1.6) }, '+')));
+    main.appendChild(holder);
+
+    loadPicture('apiElevation', e.file).then(src => {
+      if (current() !== v) return;
+      if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No picture for this elevation yet.')); return; }
+      const img = el('img', { class: 'plan', src: src, alt: e.name });
+      img.addEventListener('click', () => setZoom(zoom > 1 ? 1 : 2.5));
+      stage.replaceChildren(img);
+      holder.replaceChildren(stage);
+    }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The elevation didn't load. " + errorText(err))); });
+  }
+
+  /** Where each room sits on a floor's plan picture: { roomName: [x0, y0, x1, y1, …] } as fractions. */
+  function outlinesFor(level) {
+    const l = ((state.project && state.project.levels) || []).find(x => x.name === level);
+    return (l && l.outlines) || {};
+  }
+
+  /** Where a selection's items are on a floor's plan picture: [[x, y], …] as fractions. */
+  function spotsFor(level, keys) {
+    const l = ((state.project && state.project.levels) || []).find(x => x.name === level);
+    const all = (l && l.spots) || {};
+    const out = [];
+    (keys || []).forEach(k => { const p = all[k] || []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); });
+    return out;
+  }
+
+  function bounds(pts) {
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (let i = 0; i + 1 < pts.length; i += 2) {
+      x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]);
+      y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]);
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  /** 'done' when everything in the room is decided, 'waiting' when something awaits approval, else 'pick'. */
+  function roomStage(name) {
+    const room = state.project.rooms.find(r => r.name === name);
+    const sels = (room && room.selections) || [];
+    if (sels.length && sels.every(s => stage(s) === 'done')) return 'done';
+    if (sels.some(s => stage(s) === 'waiting') || newItemsPending(name).length) return 'waiting';
+    return 'pick';
+  }
+
+  function svgEl(tag, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs || {}).forEach(([k, val]) => node.setAttribute(k, val));
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  /** Card that leads to the browser-button setup. */
+  function installCard() {
+    return el('button', { class: 'card', style: 'margin-top:18px', onclick: () => go({ view: 'install' }) },
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, '📌 Send products from any website'),
+        el('div', { class: 'meta' }, 'Add a button to your browser that sends the product you\'re looking at here.')),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  /** The Selections app (not Google's page), opened in a browser tab rather than installed. */
+  function canInstallApp() {
+    if (!BOOT.api) return false;
+    const installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    return !installed;
+  }
+
+  function appCard() {
+    return el('button', { class: 'card', style: 'margin-top:12px', onclick: installApp },
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, '📲 Add Selections to this ' + (isPhone() ? 'phone' : 'computer')),
+        el('div', { class: 'meta' }, 'Opens like an app, with its own icon, and starts faster.')),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  function isPhone() { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); }
+
+  /** Chrome, Edge and Android offer an install prompt; iPhones and others get the steps. */
+  function installApp() {
+    const prompt = window.bdInstallPrompt;
+    if (prompt) {
+      window.bdInstallPrompt = null;
+      prompt.prompt();
+      prompt.userChoice.then(() => render()).catch(() => render());
+      return;
+    }
+    go({ view: 'appinstall' });
+  }
+
+  function renderAppInstall(main) {
+    setHeader('Add Selections', 'to your phone or computer');
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const steps = (title, ...items) => [el('h2', null, title), el('ol', { class: 'hint' }, items.map(t => el('li', null, t)))];
+    if (ios) {
+      main.append(...steps('iPhone or iPad (Safari)',
+        'Tap the Share button (the square with the arrow) at the bottom of the screen.',
+        'Scroll down and tap Add to Home Screen, then Add.',
+        'Open Selections from the new icon. Your link is remembered.'));
+    } else if (/Android/i.test(navigator.userAgent)) {
+      main.append(...steps('Android (Chrome)',
+        'Tap the ⋮ menu at the top right.',
+        'Tap Install app (or Add to Home screen), then Install.',
+        'Open Selections from the new icon. To send a product from any store\'s app or website, tap Share ▸ Selections.'));
+    } else {
+      main.append(...steps('Computer (Chrome or Edge)',
+        'Click the install icon at the right end of the address bar (a screen with a down arrow).',
+        'Or open the ⋮ menu ▸ Cast, save and share ▸ Install page as app (Edge: ⋯ ▸ Apps ▸ Install this site as an app).',
+        'Selections then opens in its own window and from the Start menu or Dock.'));
+    }
+    main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' },
+      'Your link is kept on this device, so you won\'t need it again here. Keep it private — anyone with it can see the project.'));
+  }
+
+  function renderLoading(main, text) {
+    setHeader('Selections');
+    main.appendChild(el('div', { class: 'center' }, el('div', { class: 'spinner' }), text || 'Loading…'));
+  }
+
+  function renderError(main, text) {
+    setHeader('Selections');
+    main.appendChild(el('div', { class: 'error' }, text));
+  }
+
+  // ───────────── views ─────────────
+
+  function renderProjects(main) {
+    setHeader('Projects', 'Ballew Designs', [
+      el('button', { onclick: refreshProjects }, '↻')
+    ]);
+    if (state.projects.length === 0) {
+      main.appendChild(el('div', { class: 'center' }, 'No projects yet. Run Selections Sync in Revit and the project shows up here.'));
+      return;
+    }
+    main.appendChild(el('div', { class: 'list' }, state.projects.map(p =>
+      el('button', { class: 'card', onclick: () => openProject(p.folderId) },
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, p.name),
+          el('div', { class: 'meta' }, 'Synced ' + friendlyDate(p.updated))),
+        p.openCount ? el('span', { class: 'count', title: 'Still to pick' }, p.openCount) : el('span', { class: 'chip approved' }, 'All picked'),
+        el('span', { class: 'chev' }, '›')))));
+    if (!state.capture && canInstallApp()) main.appendChild(appCard());
+    if (!state.capture && !isPhone()) main.appendChild(installCard());
+  }
+
+  function renderRooms(main) {
+    const project = state.project;
+    setHeader(project.name, 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Owner link')] : []);
+    main.appendChild(el('p', { class: 'hint' }, state.role === 'owner'
+      ? 'Pick a room to see what still needs choosing. Add products you like — Ballew Designs will review them.'
+      : 'Pick a room to see its selections and add options.'));
+
+    main.appendChild(scheduleCard());
+
+    // Whole house: windows, doors, trim and casing picked once for every room.
+    if (project.houseRoom) {
+      const hs = project.houseRoom.selections;
+      const done = hs.filter(s => stage(s) === 'done').length;
+      const toPick = hs.filter(s => stage(s) === 'pick').length;
+      const waiting = hs.filter(s => stage(s) === 'waiting').length;
+      const meta = [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
+      const urgent = countFirst(hs);
+      main.appendChild(el('button', { class: 'card house', onclick: () => { state.filter = 'all'; go({ view: 'room', room: project.houseRoom.name }); } },
+        el('span', { class: 'houseicon', 'aria-hidden': 'true' }, '🏠'),
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, 'Whole house'),
+          el('div', { class: 'meta' }, 'Windows, doors and trim — picked once for every room'),
+          meta ? el('div', { class: 'meta' }, meta) : null,
+          urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
+          el('div', { class: 'roomprog' }, progressBar(done, hs.length), el('span', null, done + ' of ' + hs.length + ' decided'))),
+        done === hs.length ? el('span', { class: 'chip approved' }, 'All decided') : null,
+        el('span', { class: 'chev' }, '›')));
+    }
+
+    // By floor (bottom up, as Selections Sync ordered them), then room name.
+    const floors = [];
+    project.rooms.forEach(room => {
+      const name = room.level || 'Other';
+      let floor = floors.find(f => f.name === name);
+      if (!floor) floors.push(floor = { name, rooms: [] });
+      floor.rooms.push(room);
+    });
+    const levelOrder = (project.levels || []).map(l => l.name);
+    const rank = name => { const i = levelOrder.indexOf(name); return i < 0 ? 999 : i; };
+    floors.sort((a, b) => rank(a.name) - rank(b.name));
+
+    // One floor at a time, picked with tabs; each phone remembers the last floor per project.
+    const counts = floor => {
+      const sels = floor.rooms.flatMap(r => r.selections || []);
+      return { toPick: sels.filter(s => stage(s) !== 'done').length, all: sels.length };
+    };
+    const floorKey = 'bd-floor:' + project.folderId;
+    let saved = '';
+    try { saved = localStorage.getItem(floorKey) || ''; } catch (e) { /* private mode */ }
+    const shown = floors.find(f => f.name === saved) || floors.find(f => counts(f).toPick > 0) || floors[0];
+
+    if (floors.length > 1) {
+      main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, floors.map(floor => {
+        const c = counts(floor);
+        return el('button', {
+          class: floor === shown ? 'on' : '', role: 'tab', 'aria-selected': String(floor === shown),
+          onclick: () => { try { localStorage.setItem(floorKey, floor.name); } catch (e) { /* private mode */ } render(); }
+        }, floor.name, ' ', el('span', { class: 'n' }, c.all && !c.toPick ? '✓' : String(c.toPick)));
+      })));
+      // Keep the chosen tab in view when there are more floors than fit.
+      requestAnimationFrame(() => { const on = main.querySelector('.seg.floors .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    }
+
+    if (shown) {
+      const plan = planFor(shown.name);
+      const c = counts(shown);
+      main.appendChild(el('div', { class: 'floorhead' },
+        el('div', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + ' · ' +
+          (c.toPick ? c.toPick + ' still open' : 'all decided')),
+        plan ? el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, '🗺 Floor plan') : null));
+
+      main.appendChild(el('div', { class: 'list' }, shown.rooms.map(room => {
+        const sels = room.selections || [];
+        const done = sels.filter(s => stage(s) === 'done').length;
+        const toPick = sels.filter(s => stage(s) === 'pick').length;
+        const waiting = sels.filter(s => stage(s) === 'waiting').length + newItemsPending(room.name).length;
+        const meta = [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
+        const urgent = countFirst(sels);
+        return el('button', { class: 'card', onclick: () => { state.filter = 'all'; go({ view: 'room', room: room.name }); } },
+          el('div', { class: 'grow' },
+            el('div', { class: 'title' }, roomTitle(room.name)),
+            meta ? el('div', { class: 'meta' }, meta) : null,
+            urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
+            el('div', { class: 'roomprog' }, progressBar(done, sels.length), el('span', null, done + ' of ' + sels.length + ' decided'))),
+          done === sels.length && sels.length ? el('span', { class: 'chip approved' }, 'All decided') : null,
+          el('span', { class: 'chev' }, '›'));
+      })));
+    }
+    if (state.role === 'owner' && !state.capture && canInstallApp()) main.appendChild(appCard());
+    if (state.role === 'owner' && !state.capture && !isPhone()) main.appendChild(installCard());
+  }
+
+  // ───────────── browser button ─────────────
+
+  /** The button's code, tied to this link (an owner's button only reaches their project). */
+  function bookmarkletCode() {
+    const base = BOOT.url || '';
+    const code = '(' + bdSendToSelections.toString() + ')(' + JSON.stringify(base) + ',' + JSON.stringify(BOOT.token) + ');void 0';
+    return 'javascript:' + encodeURIComponent(code);
+  }
+
+  function renderInstall(main) {
+    setHeader('Browser button', 'Send to Selections');
+    if (!BOOT.url) {
+      main.appendChild(el('div', { class: 'error' }, 'The page address isn\'t known yet — open this page from its link and try again.'));
+      return;
+    }
+
+    const code = bookmarkletCode();
+    const button = el('a', {
+      class: 'btn primary', href: code, draggable: 'true', title: 'Drag me to your bookmarks bar',
+      style: 'display:block;text-align:center;text-decoration:none;cursor:grab',
+      onclick: e => { e.preventDefault(); toast('Drag this button up to your bookmarks bar.'); }
+    }, '📌 Send to Selections');
+
+    main.appendChild(el('p', { class: 'hint' },
+      'On any product page — Ferguson, Virginia Tile, a lighting store — click this button in your browser. ' +
+      'A small window opens beside the store with the product filled in, already pointed at the item you last had ' +
+      'open in Selections. Send it and the window closes; your Selections tab shows the new option straight away.'));
+    main.appendChild(el('p', { class: 'hint' },
+      'Added the button before December 2026? Drag it again (and delete the old one) to get the small window. ' +
+      'The old one still works — it just opens a full tab.'));
+
+    main.appendChild(el('h2', null, 'On a computer (Chrome, Edge, Safari, Firefox)'));
+    main.appendChild(el('ol', { class: 'hint' },
+      el('li', null, 'Show your bookmarks bar: Ctrl+Shift+B (Windows) or ⌘+Shift+B (Mac).'),
+      el('li', null, 'Drag the blue button below up onto the bookmarks bar.')));
+    main.appendChild(button);
+
+    main.appendChild(el('details', { class: 'decided' },
+      el('summary', null, 'Dragging doesn\'t work? Add it by hand'),
+      el('ol', { class: 'hint' },
+        el('li', null, 'Copy the button code below.'),
+        el('li', null, 'Right-click the bookmarks bar ▸ Add page… (Chrome/Edge) — or bookmark any page and edit it.'),
+        el('li', null, 'Name it "Send to Selections" and paste the code into the URL / address box. Save.')),
+      el('button', { class: 'btn secondary', onclick: () => copyText(code) }, 'Copy button code')));
+
+    main.appendChild(el('h2', null, 'On a phone'));
+    main.appendChild(el('p', { class: 'hint' },
+      'Phones make bookmark buttons awkward. Instead: in the store\'s page tap Share ▸ Copy link, open this page ' +
+      '(from your home screen), pick the room and item, paste the link and tap Fill in. Or just take a photo.'));
+
+    main.appendChild(el('p', { class: 'hint', style: 'margin-top:18px' },
+      state.role === 'owner'
+        ? 'This button is tied to your project\'s link — keep it to yourself.'
+        : 'This button is tied to the team link — it shows the project list first. Keep it to yourselves.'));
+  }
+
+  /**
+   * One room: a progress bar, a filter (All / To pick / Waiting / Decided), then the items grouped by
+   * category. Items stay where they are when decided and show what was picked, so nothing "falls off".
+   * Categories that are all decided start folded up. "Select several" sends one option to several
+   * items at once (two sinks, two faucets).
+   */
+  function renderRoom(main, roomName) {
+    const room = allRooms().find(r => r.name === roomName);
+    if (!room) { back(); return; }
+    rememberHere({ room: room.name });
+    const sels = room.selections || [];
+    const picking = state.picking && state.picking.room === room.name ? state.picking : null;
+    const openSels = sels.filter(s => stage(s) !== 'done');
+
+    setHeader(roomTitle(room.name), [room.level, state.project.name].filter(Boolean).join(' · '), picking ? [] : openSels.length >= 2 ? [
+      el('button', { onclick: () => { state.picking = { room: room.name, ids: new Set() }; render(); } }, 'Select several')
+    ] : []);
+
+    const counts = { all: sels.length, first: countFirst(sels), pick: 0, waiting: 0, done: 0 };
+    sels.forEach(s => { counts[stage(s)]++; });
+    if (state.filter === 'first' && !counts.first) state.filter = 'all';
+    const isFirst = s => { const p = priorityOf(s); return !!p && p.level === 'first'; };
+
+    // Progress
+    main.appendChild(el('div', { class: 'roomhead' },
+      progressBar(counts.done, counts.all),
+      el('div', { class: 'meta' }, counts.done + ' of ' + counts.all + ' decided' +
+        (counts.waiting ? ' · ' + counts.waiting + ' waiting for approval' : ''),
+        planFor(room.level) && !picking ? el('button', {
+          class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: room.level, room: room.name })
+        }, '🗺 Where is this?') : null)));
+
+    if (room.house && !picking) {
+      main.appendChild(el('p', { class: 'hint' }, 'Each of these is picked once and used in every room. ' +
+        (state.role === 'team' ? 'A room that needs something different (a decorative wall) can be picked separately from that room\'s item.'
+          : 'If a room needs something different, Ballew Designs can pick it separately.')));
+    }
+
+    // Interior elevations of this room, as a strip of small pictures (tap one to open it).
+    const elevs = room.elevations || [];
+    if (elevs.length && !picking) {
+      main.appendChild(el('div', { class: 'elevhead' }, 'Elevations', el('span', { class: 'n' }, String(elevs.length))));
+      main.appendChild(el('div', { class: 'elevstrip' }, elevs.map((e, i) => {
+        const pic = el('div', { class: 'elevpic' });
+        const load = () => {
+          pic.replaceChildren(el('div', { class: 'spinner' }));
+          loadPicture('apiElevation', e.file).then(src => {
+            pic.replaceChildren(src ? el('img', { src: src, alt: e.name, loading: 'lazy' }) : el('span', { class: 'meta' }, 'No picture'));
+          }).catch(() => pic.replaceChildren(el('span', { class: 'meta retry', onclick: ev => { ev.stopPropagation(); load(); } }, "↻ Didn't load — tap to retry")));
+        };
+        load();
+        return el('button', { class: 'elevcard', onclick: () => go({ view: 'elev', room: room.name, index: i }) },
+          pic, el('div', { class: 'elevname' }, e.name));
+      })));
+    }
+
+    if (picking) {
+      main.appendChild(el('div', { class: 'banner' },
+        el('strong', null, 'Tick the items that will all be the same — or that are ordered as one'),
+        el('div', { class: 'hint', style: 'margin:4px 0 0' }, 'Both sinks or the faucets: add one option for all of them. ' +
+          'A vanity, its top and faucet: combine them into one selection with one pick and one price.')));
+    } else {
+      // Filter
+      const filters = [['all', 'All']].concat(counts.first ? [['first', 'Decide first']] : [], [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
+      main.appendChild(el('div', { class: 'seg', role: 'tablist' }, filters.map(([key, text]) =>
+        el('button', {
+          role: 'tab', 'aria-selected': String(state.filter === key), class: state.filter === key ? 'on' : '',
+          onclick: () => { state.filter = key; render(); }
+        }, text + ' ', el('span', { class: 'n' }, counts[key])))));
+    }
+
+    const visible = picking ? openSels : sels.filter(s => state.filter === 'all' || (state.filter === 'first' ? isFirst(s) : stage(s) === state.filter));
+    if (visible.length === 0) {
+      main.appendChild(el('div', { class: 'center' }, state.filter === 'pick' ? 'Nothing left to pick here.'
+        : state.filter === 'waiting' ? 'Nothing waiting for approval.' : 'Nothing decided yet.'));
+    }
+
+    // Grouped by category, in the workbook's package order.
+    const order = state.project.packages || [];
+    const byPackage = {};
+    visible.forEach(s => { (byPackage[s.package || 'Other'] = byPackage[s.package || 'Other'] || []).push(s); });
+    const packages = Object.keys(byPackage).sort((a, b) =>
+      ((order.indexOf(a) + 1) || 999) - ((order.indexOf(b) + 1) || 999) || a.localeCompare(b));
+
+    packages.forEach(pkg => {
+      // Most urgent first (priority, then decide-by date), decided last.
+      const rank = s => { const p = priorityOf(s); return p ? PRIORITY_RANK[p.level] : 9; };
+      const dueOf = s => { const p = priorityOf(s); return (p && p.due) || '9999'; };
+      const items = byPackage[pkg].slice().sort((a, b) => rank(a) - rank(b) || dueOf(a).localeCompare(dueOf(b)) || a.label.localeCompare(b.label));
+      const left = items.filter(s => stage(s) !== 'done').length;
+      const allDone = left === 0;
+      const section = el('details', { class: 'pkg', open: picking || !allDone || state.filter !== 'all' || packages.length === 1 },
+        el('summary', null,
+          el('span', { class: 'pkgname' }, pkg),
+          el('span', { class: 'pkgcount' + (allDone ? ' ok' : '') }, allDone ? '✓ all decided' : left + ' of ' + items.length + ' open')),
+        el('div', { class: 'list' }, items.map(s => picking ? pickCard(s, picking) : selectionCard(s))));
+      main.appendChild(section);
+    });
+
+    if (picking) {
+      const n = picking.ids.size;
+      const ticked = Array.from(picking.ids).map(id => sels.find(s => s.id === id)).filter(Boolean);
+      const houseTicked = ticked.some(followsHouse);
+      main.appendChild(el('div', { class: 'selbar' },
+        el('button', { class: 'btn ghost', onclick: () => { state.picking = null; render(); } }, 'Cancel'),
+        n >= 2 ? el('button', {
+          class: 'btn secondary', title: houseTicked ? 'Whole-house items (windows, doors, trim) are picked for every room and can\'t be combined.' : '',
+          onclick: () => houseTicked ? toast('Whole-house items (windows, doors, trim) can\'t be combined — untick them first.')
+            : go({ view: 'combine', ids: Array.from(picking.ids), room: room.name })
+        }, 'Combine…') : null,
+        el('button', {
+          class: 'btn primary', disabled: n < 1,
+          onclick: () => go({ view: 'form', ids: Array.from(picking.ids), room: room.name })
+        }, n < 1 ? 'Tick at least one' : 'Add one option for ' + n + ' item' + (n === 1 ? '' : 's') + ' ›')));
+      return;
+    }
+
+    if (room.house) return; // new items belong to a room
+
+    const suggestions = newItemsPending(room.name);
+    if (suggestions.length) {
+      main.appendChild(el('h2', null, 'New items waiting for approval'));
+      main.appendChild(el('div', { class: 'list' }, suggestions.map(o => optionCard(o))));
+    }
+
+    main.appendChild(el('button', {
+      class: 'btn secondary', style: 'margin-top:18px;width:100%',
+      onclick: () => go({ view: 'form', room: room.name, newItem: true })
+    }, '+ Something not on the list'));
+  }
+
+  /** An item in a room: what it is, and what was picked or how many options it has. */
+  function selectionCard(s) {
+    const st = stage(s);
+    const opts = optionsFor(s);
+    const live = opts.filter(o => o.status !== 'Not Chosen');
+    // Waiting: lead with what was just sent (not reviewed yet), else the owner's pick.
+    const sent = pendingFor(s);
+    const lead = st === 'done' ? (s.options || []).find(o => o.status === 'Approved')
+      : st === 'waiting' ? (sent[sent.length - 1] || live.find(o => o.role === 'owner' && o.favorite) || live.find(o => o.role === 'owner') || live[0])
+        : null;
+
+    let line;
+    if (st === 'done') {
+      line = el('div', { class: 'picked' }, '✓ ', selectedText(s) || 'Decided');
+    } else if (st === 'waiting') {
+      const word = lead && lead.pending ? 'Sent: ' : lead && lead.role === 'owner' ? 'Picked: ' : 'Suggested: ';
+      line = el('div', { class: 'meta' },
+        lead ? el('span', null, word, el('strong', null, lead.summary || optionTitle(lead))) : 'Waiting for approval',
+        live.length > 1 ? ' · ' + live.length + ' options' : '');
+    } else if (followsHouse(s)) {
+      const h = houseOf(s);
+      const hl = optionsFor(h).filter(o => o.status !== 'Not Chosen').length;
+      line = el('div', { class: 'meta' }, '🏠 Whole-house pick · ' + (hl ? hl + ' option' + (hl === 1 ? '' : 's') : 'no options yet'));
+    } else {
+      line = el('div', { class: 'meta' }, [s.parts ? '🔗 ' + partsText(s) : s.spread || qty(s), live.length ? live.length + ' option' + (live.length === 1 ? '' : 's') + ' to look at' : 'No options yet',
+        s.separate === true ? 'picked for this room' : ''].filter(Boolean).join(' · '));
+    }
+    const waitingCombine = combinePending(s);
+    const combineNote = waitingCombine ? el('div', { class: 'meta waitnote' }, waitingCombine.name
+      ? '🔗 Combining into “' + waitingCombine.name + '” at the next update' : 'Separating at the next update') : null;
+
+    const thumb = lead && lead.image ? el('div', { class: 'thumb sm loading' }) : null;
+    if (thumb) loadThumb(lead.image, thumb, 'thumb sm');
+
+    // Short chips so names have room on a phone; decided items say it with the green ✓ line instead.
+    const short = st === 'done' ? null
+      : st === 'waiting' ? el('span', { class: 'chip ' + (s.status === 'Client Selected' ? 'picked' : 'pending') }, 'Waiting')
+        : s.status === 'Options Sent' ? el('span', { class: 'chip sent' }, 'Options')
+          : el('span', { class: 'chip needs' }, 'To pick');
+
+    const prio = st === 'done' ? null : priorityBadge(priorityOf(s));
+
+    return el('button', { class: 'card item ' + st, onclick: () => go({ view: 'item', id: s.id }) },
+      thumb,
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null),
+      short,
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  /** The same item as a tick box, in "Select several". */
+  function pickCard(s, picking) {
+    const box = el('input', { type: 'checkbox', checked: picking.ids.has(s.id) || null });
+    box.addEventListener('change', () => {
+      if (box.checked) picking.ids.add(s.id); else picking.ids.delete(s.id);
+      render();
+    });
+    return el('label', { class: 'card item pick' + (picking.ids.has(s.id) ? ' on' : '') },
+      box,
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, s.label),
+        el('div', { class: 'meta' }, [qty(s), statusLabel(s.status)].filter(Boolean).join(' · '))));
+  }
+
+  function renderItem(main, id) {
+    const found = findSelection(id);
+    if (!found) { back(); return; }
+    const { room, selection } = found;
+    rememberHere({ room: room.name, id: selection.id });
+    setHeader(selection.label, roomTitle(room.name));
+    const st = stage(selection);
+
+    main.appendChild(el('div', { class: 'hint' }, [selection.package, selection.parts ? selection.parts.length + ' items in one selection' : selection.spread || qty(selection)].filter(Boolean).join(' · '), ' ', chip(selection.status)));
+    const waitingCombine = combinePending(selection);
+    if (selection.parts || waitingCombine) {
+      main.appendChild(el('div', { class: 'banner house' },
+        selection.parts ? el('div', null, el('strong', null, 'Ordered as one: '), partsText(selection),
+          el('div', { class: 'hint', style: 'margin:4px 0 0' }, 'Options and the pick cover all of these, with one price.')) : null,
+        waitingCombine ? el('div', null, waitingCombine.name
+          ? 'Will be combined into “' + waitingCombine.name + '” after the next update' + (waitingCombine.role === 'owner' && state.role === 'team' ? ' (asked by ' + (waitingCombine.by || 'the owners') + ' — reviewed at Selections Sync).' : '.')
+          : 'Will be separated into its items after the next update.') : null,
+        selection.parts && !waitingCombine && !room.house ? el('div', { class: 'bannerbtns' }, el('button', {
+          class: 'btn ghost', onclick: ev => sendCombine(selection.keys || [], '', ev.currentTarget)
+        }, 'Separate into its items')) : null));
+    }
+    if (planFor(room.level) && spotsFor(room.level, selection.keys).length) {
+      main.appendChild(el('button', {
+        class: 'btn ghost planbtn', style: 'margin:-6px 0 10px',
+        onclick: () => go({ view: 'plan', level: room.level, room: room.name, item: selection.id })
+      }, '🗺 Where does this go?'));
+    }
+
+    const prio = priorityOf(selection);
+    if (prio) main.appendChild(priorityBox(selection, prio, state.role === 'team' && !followsHouse(selection)));
+
+    const house = houseOf(selection);
+    const waitingScope = scopePending(selection);
+    if (followsHouse(selection) || (selection.separate && house)) {
+      const separate = waitingScope ? waitingScope.scope === 'room' : selection.separate;
+      main.appendChild(el('div', { class: 'banner house' },
+        el('div', null, separate
+          ? (waitingScope ? 'Will be picked separately for this room after the next Selections Sync.' : 'Picked separately for this room — not the whole-house ' + house.label + '.')
+          : (waitingScope ? 'Will go back to the whole-house pick after the next Selections Sync.' : 'Uses the whole-house pick for ' + house.label + ' (' + house.spread + ').')),
+        el('div', { class: 'bannerbtns' },
+          !separate ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'item', id: house.id }) }, 'Open the whole-house pick ›') : null,
+          state.role === 'team' && !waitingScope ? el('button', {
+            class: 'btn ghost', onclick: ev => setScope(selection, separate ? 'house' : 'room', ev.currentTarget)
+          }, separate ? 'Use the whole-house pick' : 'Pick separately for this room') : null)));
+      if (!separate && st !== 'done') return; // options and picks happen on the whole-house item
+    }
+
+    if (room.house) {
+      main.appendChild(el('div', { class: 'meta', style: 'margin:-4px 0 10px' },
+        'Used in: ' + (selection.rooms || []).map(r => roomTitle(r.name) + (r.count > 1 ? ' (' + r.count + ')' : '')).join(', ')));
+      if ((selection.separate || []).length) {
+        main.appendChild(el('div', { class: 'meta', style: 'margin:-6px 0 10px' },
+          'Picked separately: ' + selection.separate.map(r => roomTitle(r.name)).join(', ')));
+      }
+    }
+
+    const options = optionsFor(selection);
+    const approved = options.find(o => o.status === 'Approved');
+
+    if (st === 'done') {
+      main.appendChild(el('h2', null, 'Selected'));
+      if (approved) main.appendChild(optionCard(approved, selection));
+      else main.appendChild(el('div', { class: 'option approved' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, '✓ ' + (selectedText(selection) || 'Decided')))));
+      const others = options.filter(o => o !== approved);
+      if (others.length) {
+        main.appendChild(el('details', { class: 'decided' },
+          el('summary', null, 'Other options looked at (' + others.length + ')'),
+          el('div', { class: 'list', style: 'margin-top:10px' }, others.map(o => optionCard(o, selection)))));
+      }
+    } else {
+      main.appendChild(el('h2', null, options.length ? 'Options' : 'No options yet'));
+      if (options.length) main.appendChild(el('div', { class: 'list' }, options.map(o => optionCard(o, selection))));
+    }
+
+    const open = st !== 'done';
+    if (state.capture && open) {
+      go({ view: 'form', id: selection.id, replace: true });
+      return;
+    }
+
+    if (open || state.role === 'team') {
+      main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'form', id: selection.id }) },
+        options.length ? '+ Add another option' : '+ Add an option'));
+    } else {
+      main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' }, 'This one is decided. To change it, contact Ballew Designs.'));
+    }
+  }
+
+  /**
+   * Combine ticked items in a room into one selection (ordered as one): a name, the items, and what it means.
+   * Sent to the inbox; the team's are applied at the next Selections Sync, the owners' reviewed there.
+   */
+  function renderCombine(main, v) {
+    const targets = (v.ids || []).map(findSelection).filter(Boolean).map(x => x.selection);
+    if (targets.length < 2) { back(); return; }
+    setHeader('Combine ' + targets.length + ' items', roomTitle(v.room));
+    main.appendChild(el('div', { class: 'banner' },
+      el('strong', null, 'These become one selection:'),
+      el('ul', { class: 'targets' }, targets.map(t => el('li', null, t.label + (t.parts ? ' (' + partsText(t) + ')' : '')))),
+      el('div', { class: 'hint', style: 'margin:4px 0 0' }, 'One set of options, one pick and one price for all of them — for things ordered together, like a vanity, its top and faucet.')));
+
+    const guess = (targets.some(t => /cabinet/i.test(t.package)) && targets.some(t => /plumb|counter/i.test(t.package)) ? 'Vanity' : targets[0].label) + ' – ' + roomTitle(v.room);
+    const input = el('input', { type: 'text', id: 'combineName', maxlength: 60, value: guess, placeholder: 'e.g. Vanity – Bath 74' });
+    main.appendChild(fieldRow('Name', input));
+    main.appendChild(el('p', { class: 'hint' }, state.role === 'team'
+      ? 'It\'s combined at the next Selections Sync.'
+      : 'Ballew Designs looks it over at the next update.'));
+    const button = el('button', { class: 'btn primary' }, 'Combine');
+    button.addEventListener('click', () => {
+      const name = input.value.trim();
+      if (!name) { toast('Give it a name, like “Vanity – Bath 74”.'); input.focus(); return; }
+      const keys = [].concat(...targets.map(t => t.keys || []));
+      sendCombine(keys, name, button, () => { state.picking = null; state.stack.pop(); });
+    });
+    main.appendChild(button);
+  }
+
+  /** Sends a combine (name) or separate (blank name) request, then shows it as waiting. */
+  function sendCombine(keys, name, button, after) {
+    if (button) button.disabled = true;
+    call('apiCombine', BOOT.token, state.project.folderId, keys, name, myName()).then(saved => {
+      state.project.combines = (state.project.combines || []).concat([saved]);
+      toast(name ? 'Combined at the next update.' : 'Separated at the next update.');
+      if (after) after();
+      render();
+    }).catch(err => { if (button) button.disabled = false; toast(errorText(err)); });
+  }
+
+  /** Team: this room's item picks its own, or goes back to the whole-house pick (applied at the next sync). */
+  function setScope(selection, scope, button) {
+    if (button) button.disabled = true;
+    call('apiScope', BOOT.token, state.project.folderId, selection.keys || [], scope, localStorage.getItem(NAME_KEY) || '').then(saved => {
+      state.project.scopes = (state.project.scopes || []).concat([saved]);
+      toast(scope === 'room' ? 'This room will be picked separately after the next sync.' : 'Back to the whole-house pick after the next sync.');
+      render();
+    }).catch(err => { if (button) button.disabled = false; toast(errorText(err)); });
+  }
+
+  /** Other items in the room an option was also sent for ("Also for: Faucet"). */
+  function alsoFor(o, selection) {
+    const keys = o.keys || o.selectionKeys || [];
+    if (!selection || keys.length <= (selection.keys || []).length) return [];
+    const mine = new Set(selection.keys || []);
+    const others = [];
+    allRooms().forEach(r => (r.selections || []).forEach(s => {
+      if (s.id !== selection.id && (s.keys || []).some(k => keys.includes(k) && !mine.has(k))) others.push(s.label);
+    }));
+    return others;
+  }
+
+  function optionCard(o, selection) {
+    const thumb = el('div', { class: 'thumb empty' }, '🖼');
+    if (o.image) loadThumb(o.image, thumb);
+    const by = [o.submittedBy, o.role === 'owner' ? '(owner)' : ''].filter(Boolean).join(' ');
+    const cls = 'option' + (o.status === 'Approved' ? ' approved' : o.status === 'Not Chosen' ? ' notchosen' : '');
+    const also = alsoFor(o, selection);
+    return el('div', { class: cls },
+      thumb,
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, (o.favorite ? '★ ' : '') + optionTitle(o)),
+        el('div', { class: 'meta' }, [o.supplier, by, friendlyDate(o.submittedAt || o.submittedDate)].filter(Boolean).join(' · ')),
+        also.length ? el('div', { class: 'meta' }, 'Also for: ' + also.join(', ')) : null,
+        o.notes && o.notes !== o.summary ? el('div', { class: 'meta' }, o.notes) : null,
+        o.editPending ? el('div', { class: 'meta' }, 'Changed by ' + (o.editPending.editedBy || 'someone') + ' — Ballew Designs will review the change.') : null,
+        el('div', { style: 'margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+          chip(o.status),
+          o.editPending ? el('span', { class: 'chip pending' }, 'Edited') : null,
+          o.link ? el('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer' }, 'View product ↗') : null,
+          canEdit(o) ? el('button', {
+            class: 'btn ghost edit', type: 'button', 'aria-label': 'Edit this option',
+            onclick: () => go({ view: 'form', editId: o.id })
+          }, '✎ Edit') : null)));
+  }
+
+  /** "Towel warmer: Amba Q-2033" for a suggested new item; just the product otherwise. */
+  function optionTitle(o) {
+    const isNewItem = o.pending && (!o.selectionKeys || o.selectionKeys.length === 0) && o.item;
+    if (isNewItem) return o.summary ? o.item + ': ' + o.summary : o.item;
+    return o.summary || o.item || 'Option';
+  }
+
+  // ───────────── schedule & priority ─────────────
+  // Every open item gets a priority: Decide first / Normal / Later. With the build schedule in place it
+  // comes from dates: decide by = the start of the phase the item is needed for, less the weeks it
+  // takes to order. Within 3 weeks (or late) is Decide first, within 8 weeks Normal, after that Later.
+  // Without a schedule it follows build order (windows first, paint last). The team can set any item
+  // by hand. The schedule is kept in _Web\schedule.json and changed only here, by the team.
+
+  const PRIORITY_TEXT = { first: 'Decide first', normal: 'Normal', later: 'Later' };
+  const PRIORITY_RANK = { first: 0, normal: 1, later: 2 };
+  const FIRST_DAYS = 21;
+  const NORMAL_DAYS = 56;
+  const DAY = 864e5;
+
+  // Kinds of items (first match wins): the phase each is needed for, found by name in the builder's
+  // schedule (best guess first), weeks to order, and the build-order priority when there's no schedule.
+  const ph = (re, not) => ({ re: re, not: not });
+  const NOT_TREATMENT = /treat|blind|shade|clean/i;
+  const ROUGH_PLUMB = ph(/rough.*plumb|plumb.*rough/i);
+  const ROUGH_ELEC = ph(/rough.*elec|elec.*rough/i);
+  const TRIM_CARP = ph(/trim|finish carp|millwork/i, /plumb|elec|hvac|mech/i);
+  const PUNCH = ph(/punch|final|clean/i);
+  const GROUPS = [
+    { id: 'windows', label: 'Windows', pkg: /^windows$/i, phases: [ph(/window/i, NOT_TREATMENT), ph(/dry.?in/i), ph(/fram/i)], lead: 10, base: 'first' },
+    { id: 'extdoors', label: 'Exterior doors', pkg: /door/i, item: /entry|entrance|exterior|gliding|patio|garage|storm|front door|marvin|andersen|pella|therma.?tru/i,
+      phases: [ph(/ext.*door|door.*ext/i), ph(/window/i, NOT_TREATMENT), ph(/dry.?in/i), ph(/fram/i)], lead: 8, base: 'first' },
+    { id: 'fireplace', label: 'Fireplace', pkg: /fireplace/i, phases: [ph(/fireplace/i), ph(/fram/i)], lead: 6, base: 'first' },
+    { id: 'mechanical', label: 'Mechanical & equipment', pkg: /mechanical|equipment/i, phases: [ph(/rough.*(hvac|mech)|(hvac|mech).*rough/i), ph(/rough/i)], lead: 6, base: 'first' },
+    { id: 'exterior', label: 'Exterior', pkg: /exterior/i, phases: [ph(/roof/i), ph(/siding|exterior|masonry|stone|brick/i, /door|window|paint|clean/i)], lead: 6, base: 'first' },
+    { id: 'roughplumbing', label: 'Tubs, showers & valves', pkg: /plumb/i, item: /tub|shower|valve|drain|pot filler|\bpan\b|\bbase\b/i, phases: [ROUGH_PLUMB, ph(/rough/i)], lead: 4, base: 'first' },
+    { id: 'roughelectric', label: 'Recessed lights & fans', pkg: /light|electric/i, item: /recessed|\bcan\b|exhaust|\bfan\b|under.?cab/i, phases: [ROUGH_ELEC, ph(/rough/i)], lead: 3, base: 'normal' },
+    { id: 'cabinets', label: 'Cabinets', pkg: /cabinet/i, phases: [ph(/cabinet/i)], lead: 10, base: 'normal' },
+    { id: 'appliances', label: 'Appliances', pkg: /appliance/i, phases: [ph(/cabinet/i), ph(/appliance/i)], lead: 10, base: 'normal' },
+    { id: 'countertops', label: 'Countertops', pkg: /counter/i, phases: [ph(/counter|template|granite|quartz/i), ph(/cabinet/i)], lead: 3, base: 'normal' },
+    { id: 'tile', label: 'Tile', pkg: /tile/i, phases: [ph(/tile/i)], lead: 4, base: 'normal' },
+    { id: 'flooring', label: 'Flooring', pkg: /floor/i, phases: [ph(/floor|hardwood|carpet|lvp/i)], lead: 4, base: 'normal' },
+    { id: 'doorhardware', label: 'Door hardware', pkg: /door|hardware/i, item: /\b(knob|lever|hinge|pull|handle|lock|deadbolt|hardware|stop)s?\b/i, phases: [ph(/hardware/i), TRIM_CARP], lead: 3, base: 'later' },
+    { id: 'interiordoors', label: 'Interior doors', pkg: /door/i, phases: [ph(/int.*door|door.*int/i), TRIM_CARP], lead: 6, base: 'normal' },
+    { id: 'stairs', label: 'Stairs & railings', pkg: /stair|rail/i, phases: [ph(/stair|rail/i), TRIM_CARP], lead: 6, base: 'normal' },
+    { id: 'trim', label: 'Trim & millwork', pkg: /trim|millwork/i, phases: [TRIM_CARP], lead: 3, base: 'normal' },
+    { id: 'plumbing', label: 'Plumbing fixtures', pkg: /plumb/i, phases: [ph(/plumb.*(trim|final|finish|fixture)|(trim|final|finish).*plumb/i), ph(/counter|template/i)], lead: 4, base: 'normal' },
+    { id: 'lighting', label: 'Light fixtures', pkg: /light|electric/i, phases: [ph(/elec.*(trim|final|finish)|(trim|final|finish).*elec|light fixture/i)], lead: 4, base: 'normal' },
+    { id: 'paint', label: 'Paint', pkg: /paint/i, phases: [ph(/paint/i)], lead: 2, base: 'later' },
+    { id: 'accessories', label: 'Mirrors & accessories', pkg: /mirror|accessor/i, phases: [ph(/accessor|mirror|hardware/i), PUNCH], lead: 3, base: 'later' },
+    { id: 'treatments', label: 'Window treatments', pkg: /treatment/i, phases: [ph(/treatment|blind|shade/i), PUNCH], lead: 4, base: 'later' },
+    { id: 'furniture', label: 'Furniture', pkg: /furniture/i, phases: [ph(/move|closing/i), PUNCH], lead: 8, base: 'later' },
+    { id: 'other', label: 'Everything else', pkg: /[\s\S]*/, phases: [], lead: 4, base: 'normal' }
+  ];
+
+  // Calendar days as 'YYYY-MM-DD' (no time zones involved).
+  function dayMs(ymd) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+  function msDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function addDays(ymd, n) { return msDay(dayMs(ymd) + n * DAY); }
+  function todayDay() { const d = new Date(); return msDay(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); }
+  function daysFrom(a, b) { return Math.round((dayMs(b) - dayMs(a)) / DAY); }
+  function addWorkdays(ymd, n) {
+    let ms = dayMs(ymd);
+    while (n > 0) { ms += DAY; const wd = new Date(ms).getUTCDay(); if (wd !== 0 && wd !== 6) n--; }
+    return msDay(ms);
+  }
+  function daysText(n) {
+    if (n === 0) return 'today';
+    if (n === 1) return 'tomorrow';
+    if (n < 14) return 'in ' + n + ' days';
+    return 'in ' + Math.round(n / 7) + ' weeks';
+  }
+  function dayWithYear(ymd) { return friendlyDate(ymd) + (ymd.slice(0, 4) !== todayDay().slice(0, 4) ? ', ' + ymd.slice(0, 4) : ''); }
+  function weeksText(w) { return w === 1 ? '1 week' : w + ' weeks'; }
+  function myName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } }
+
+  function sched() { return (state.project && state.project.schedule) || null; }
+  function phases() { const s = sched(); return (s && s.phases) || []; }
+
+  function groupOf(s) {
+    const pkg = String((s && s.package) || ''), label = String((s && s.label) || '');
+    return GROUPS.find(g => g.pkg.test(pkg) && (!g.item || g.item.test(label)));
+  }
+
+  /** The schedule phase a kind of item is needed for, found by name. */
+  function autoPhase(g) {
+    const list = phases();
+    for (const m of g.phases) {
+      const hits = list.filter(p => m.re.test(p.name) && !(m.not && m.not.test(p.name)));
+      if (hits.length) return hits[0]; // phases are kept in start order
+    }
+    return null;
+  }
+
+  // Phase and lead time per kind of item, worked out once per schedule.
+  let settingCache = { of: undefined, map: {} };
+  function groupSetting(g) {
+    const s = sched();
+    if (settingCache.of !== s) settingCache = { of: s, map: {} };
+    if (!settingCache.map[g.id]) {
+      const saved = (s && s.groups && s.groups[g.id]) || {};
+      const chosen = saved.phase && saved.phase !== 'none' ? phases().find(p => p.id === saved.phase) : null;
+      settingCache.map[g.id] = {
+        phase: saved.phase === 'none' ? null : chosen || autoPhase(g),
+        lead: saved.leadWeeks != null ? saved.leadWeeks : g.lead
+      };
+    }
+    return settingCache.map[g.id];
+  }
+
+  function overrideFor(s) {
+    const o = (sched() && sched().overrides) || {};
+    if (o[s.id]) return o[s.id];
+    const keys = new Set(s.keys || []);
+    return Object.keys(o).map(k => o[k]).find(x => (x.keys || []).some(k => keys.has(k))) || null;
+  }
+
+  /** { level, due, daysLeft, overdue, phase, lead, group, override } for an open item, null when decided.
+   *  A room's item that follows the whole-house pick goes with the whole-house item. */
+  function priorityOf(s) {
+    if (!s || stage(s) === 'done') return null;
+    const src = followsHouse(s) ? houseOf(s) : s;
+    // A combined selection is due when its earliest item is (the cabinet's lead time, not the faucet's).
+    let best = null;
+    ((src.parts && src.parts.length) ? src.parts : [src]).forEach(part => {
+      const pg = groupOf(part);
+      const ps = groupSetting(pg);
+      const pdue = ps.phase ? addDays(ps.phase.start, -Math.round(ps.lead * 7)) : '';
+      if (!best || (pdue && (!best.due || pdue < best.due)) || (!pdue && !best.due && PRIORITY_RANK[pg.base] < PRIORITY_RANK[best.g.base])) {
+        best = { g: pg, set: ps, due: pdue };
+      }
+    });
+    const g = best.g;
+    const set = best.set;
+    const due = best.due;
+    const daysLeft = due ? daysFrom(todayDay(), due) : null;
+    const override = overrideFor(src);
+    const level = override ? override.priority
+      : daysLeft == null ? g.base
+        : daysLeft <= FIRST_DAYS ? 'first' : daysLeft <= NORMAL_DAYS ? 'normal' : 'later';
+    return { level, due, daysLeft, overdue: daysLeft != null && daysLeft < 0, phase: set.phase, lead: set.lead, group: g, override };
+  }
+
+  function priorityBadge(p) {
+    if (!p) return null;
+    let text;
+    const when = p.due ? friendlyDate(p.due) : '';
+    if (p.override) text = PRIORITY_TEXT[p.level] + (when ? ' · by ' + when : '');
+    else if (p.overdue) text = 'Late — was due ' + when;
+    else if (when) text = (p.level === 'first' ? 'Decide by ' : p.level === 'later' ? 'Later · by ' : 'By ') + when;
+    else if (p.level === 'normal') return null;
+    else text = PRIORITY_TEXT[p.level];
+    return el('span', { class: 'prio ' + p.level + (p.overdue ? ' late' : ''), title: PRIORITY_TEXT[p.level] }, text);
+  }
+
+  /** Open items across the house, most urgent first (owners: only what's theirs to pick). */
+  function nextDecisions() {
+    const out = [];
+    const seen = new Set();
+    allRooms().forEach(room => (room.selections || []).forEach(s => {
+      if (seen.has(s.id) || followsHouse(s)) return; // decided on the whole-house item
+      seen.add(s.id);
+      const st = stage(s);
+      if (st === 'done' || (state.role === 'owner' && st !== 'pick')) return;
+      const p = priorityOf(s);
+      if (p) out.push({ s, room, p });
+    }));
+    return out.sort((a, b) => PRIORITY_RANK[a.p.level] - PRIORITY_RANK[b.p.level] ||
+      (a.p.due || '9999').localeCompare(b.p.due || '9999') || a.s.label.localeCompare(b.s.label));
+  }
+
+  function countFirst(sels) { return sels.filter(s => { const p = priorityOf(s); return p && p.level === 'first'; }).length; }
+
+  /** The Rooms screen's link to the schedule, with what's due next. */
+  function scheduleCard() {
+    const due = nextDecisions();
+    const first = due.filter(x => x.p.level === 'first').length;
+    const next = due.find(x => x.p.due);
+    const parts = [];
+    if (first) parts.push(first + ' to decide first');
+    if (next) parts.push(next.p.overdue ? 'late: ' + next.s.label + ' (was due ' + friendlyDate(next.p.due) + ')' : 'next: ' + next.s.label + ' by ' + friendlyDate(next.p.due));
+    const sub = parts.join(' · ') || (phases().length ? 'Nothing due soon'
+      : state.role === 'team' ? 'Add the builder\'s schedule to get decide-by dates' : 'Your next decisions');
+    return el('button', { class: 'card sched', onclick: () => go({ view: 'schedule' }) },
+      el('span', { class: 'houseicon', 'aria-hidden': 'true' }, '📅'),
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, 'Schedule & deadlines'),
+        el('div', { class: 'meta' + (first ? ' urgent' : '') }, sub)),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  /** An item's priority: what it's needed for, when to decide, and (team) a way to set it by hand. */
+  function priorityBox(s, p, canSet) {
+    const box = el('div', { class: 'banner prio-box' },
+      el('div', { class: 'priorow' },
+        priorityBadge(p) || el('span', { class: 'prio normal' }, 'Normal'),
+        p.override ? el('span', { class: 'meta' }, 'set by ' + (p.override.by || 'Ballew Designs')) : null));
+    if (p.phase) {
+      box.appendChild(el('div', null, 'Needed for ', el('strong', null, p.phase.name),
+        ' (starts ' + friendlyDate(p.phase.start) + ') · about ' + weeksText(p.lead) + ' to order'));
+    }
+    if (p.due) {
+      box.appendChild(el('div', null, p.overdue
+        ? 'Should have been decided by ' + friendlyDate(p.due) + ' (' + Math.abs(p.daysLeft) + ' days ago).'
+        : 'Decide by ' + friendlyDate(p.due) + ' — ' + daysText(p.daysLeft) + '.'));
+    } else if (!phases().length) {
+      box.appendChild(el('div', { class: 'meta' }, 'Ordered by when the build needs it — there\'s no schedule yet.'));
+    }
+    if (canSet) {
+      const cur = p.override ? p.override.priority : '';
+      box.appendChild(el('div', { class: 'seg', role: 'group', 'aria-label': 'Priority' },
+        [['', 'Auto'], ['first', 'Decide first'], ['normal', 'Normal'], ['later', 'Later']].map(([val, text]) =>
+          el('button', { class: cur === val ? 'on' : '', 'aria-pressed': String(cur === val), onclick: ev => setPriority(s, val, ev.currentTarget) }, text))));
+    }
+    return box;
+  }
+
+  function setPriority(s, level, button) {
+    if (button) button.disabled = true;
+    call('apiSetPriority', BOOT.token, state.project.folderId, s.id, level, myName()).then(r => {
+      const cur = sched() || { phases: [], groups: {}, overrides: {}, phasesStamp: '' };
+      const overrides = Object.assign({}, cur.overrides || {});
+      if (r.override) overrides[r.id] = r.override; else delete overrides[r.id];
+      state.project.schedule = Object.assign({}, cur, { overrides });
+      toast(level ? 'Priority set.' : 'Priority back to automatic.');
+      render();
+    }).catch(err => { if (button) button.disabled = false; toast(errorText(err)); });
+  }
+
+  /** Saves phases (and the item links) for the team; the newest schedule replaces the page's copy. */
+  function saveSchedule(list, groups) {
+    const s = sched();
+    return call('apiSaveSchedule', BOOT.token, state.project.folderId,
+      { phases: list, groups: groups || (s && s.groups) || {} }, myName(), (s && s.phasesStamp) || '')
+      .then(saved => { state.project.schedule = saved; return saved; })
+      .catch(err => { refreshSchedule(); throw err; });
+  }
+
+  /** Picks up changes someone else made; redraws if anything changed. */
+  function refreshSchedule() {
+    const folderId = state.project.folderId;
+    return call('apiSchedule', BOOT.token, folderId).then(fresh => {
+      if (!state.project || state.project.folderId !== folderId) return;
+      if (JSON.stringify(fresh || null) !== JSON.stringify(sched())) { state.project.schedule = fresh; render(); }
+    }).catch(() => {});
+  }
+
+  function newPhaseId() { return 'p' + Math.random().toString(36).slice(2, 10); }
+
+  function fieldRow(text, control) {
+    control.id = control.id || 'fld-' + Math.random().toString(36).slice(2, 8);
+    return el('div', null, el('label', { for: control.id }, text), control);
+  }
+
+  function renderSchedule(main, v) {
+    const team = state.role === 'team';
+    const list = phases();
+    const s = sched();
+    setHeader('Schedule', state.project.name, team ? [el('button', { onclick: () => go({ view: 'import' }) }, 'Import')] : []);
+    if (!v.fresh) { v.fresh = true; refreshSchedule(); }
+
+    main.appendChild(el('p', { class: 'hint' }, list.length
+      ? 'Each decide-by date is the start of the work an item is needed for, less the time it takes to order. ' +
+        (team ? 'Tap a phase to change its dates.' : 'Ballew Designs keeps the dates in step with the builder.')
+      : team ? 'Import the builder\'s schedule from Buildertrend, or add phases by hand. Decide-by dates for every item follow from it.'
+        : 'The build schedule isn\'t in yet. Until then, items are listed in the order the build needs them.'));
+
+    const due = nextDecisions();
+    main.appendChild(el('h2', null, state.role === 'owner' ? 'Your next decisions' : 'Next decisions'));
+    if (!due.length) {
+      main.appendChild(el('div', { class: 'center' }, 'Nothing waiting on a decision.'));
+    } else {
+      const shown = state.showAllDue ? due : due.slice(0, 8);
+      main.appendChild(el('div', { class: 'list' }, shown.map(x => el('button', { class: 'card item', onclick: () => go({ view: 'item', id: x.s.id }) },
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, x.s.label),
+          el('div', { class: 'meta' }, [roomTitle(x.room.name), x.p.phase ? 'for ' + x.p.phase.name : ''].filter(Boolean).join(' · ')),
+          el('div', { class: 'priorow' }, priorityBadge(x.p) || el('span', { class: 'prio normal' }, 'Normal'))),
+        el('span', { class: 'chev' }, '›')))));
+      if (due.length > shown.length) {
+        main.appendChild(el('button', { class: 'btn ghost', onclick: () => { state.showAllDue = true; render(); } }, 'Show all ' + due.length));
+      }
+    }
+
+    if (list.length) {
+      main.appendChild(el('h2', null, 'Build schedule'));
+      main.appendChild(gantt(list, due, team));
+    }
+    if (team) {
+      main.appendChild(el('div', { class: 'bannerbtns', style: 'margin-top:12px' },
+        el('button', { class: 'btn secondary', onclick: () => go({ view: 'phase' }) }, '+ Add a phase'),
+        el('button', { class: 'btn secondary', onclick: () => go({ view: 'leads' }) }, 'Lead times & links')));
+    }
+    if (s && s.updatedAt) {
+      main.appendChild(el('p', { class: 'hint', style: 'margin-top:14px' },
+        'Schedule changed ' + friendlyDate(s.updatedAt) + (s.updatedBy ? ' by ' + s.updatedBy : '') + '.'));
+    }
+  }
+
+  /** The phases as bars on one time line (fits a phone, no sideways scrolling): today in red, and a
+   *  diamond where the first decision for that phase is due. */
+  function gantt(list, due, team) {
+    const today = todayDay();
+    const tied = {};
+    due.forEach(x => {
+      if (!x.p.phase || !x.p.due) return;
+      const t = tied[x.p.phase.id] = tied[x.p.phase.id] || { n: 0, due: x.p.due, late: 0 };
+      t.n++;
+      if (x.p.due < t.due) t.due = x.p.due;
+      if (x.p.overdue) t.late++;
+    });
+    const linked = new Set(GROUPS.map(g => groupSetting(g).phase).filter(Boolean).map(p => p.id));
+    const canTrim = list.length > 12 && linked.size > 0;
+    const rows = canTrim && !state.ganttAll ? list.filter(p => linked.has(p.id) || tied[p.id]) : list;
+
+    let lo = Math.min(...rows.map(p => dayMs(p.start)));
+    let hi = Math.max(...rows.map(p => dayMs(p.end) + DAY));
+    Object.keys(tied).forEach(id => { lo = Math.min(lo, dayMs(tied[id].due)); });
+    const t = dayMs(today);
+    if (t >= lo - 90 * DAY && t <= hi + 90 * DAY) { lo = Math.min(lo, t); hi = Math.max(hi, t + DAY); }
+    lo -= 2 * DAY; hi += 2 * DAY;
+    const span = Math.max(hi - lo, DAY);
+    const pos = ms => Math.max(0, Math.min(100, (ms - lo) / span * 100));
+
+    const ticks = [];
+    const first = new Date(lo);
+    let m = Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1);
+    while (m < hi) { ticks.push(m); const d = new Date(m); m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); }
+    const step = Math.max(1, Math.ceil(ticks.length / 8));
+    const scale = el('div', { class: 'gscale' }, ticks.filter((_, i) => i % step === 0).map((ms, i) => {
+      const d = new Date(ms);
+      const label = d.toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }) +
+        (i === 0 || d.getUTCMonth() < step ? ' ’' + String(d.getUTCFullYear()).slice(2) : '');
+      return el('span', { style: 'left:' + pos(ms).toFixed(2) + '%' }, label);
+    }));
+    const todayAt = t >= lo && t <= hi ? pos(t).toFixed(2) + '%' : null;
+
+    const box = el('div', { class: 'gantt' }, scale, rows.map(p => {
+      const info = tied[p.id];
+      const now = !p.done && p.start <= today && today <= p.end;
+      const left = pos(dayMs(p.start));
+      const width = Math.max(1, pos(dayMs(p.end) + DAY) - left);
+      const track = el('div', { class: 'gtrack' },
+        todayAt ? el('div', { class: 'gtoday', style: 'left:' + todayAt }) : null,
+        el('div', { class: 'gbar', style: 'left:' + left.toFixed(2) + '%;width:' + width.toFixed(2) + '%' }),
+        info ? el('div', { class: 'gdue' + (info.late ? ' late' : ''), style: 'left:' + pos(dayMs(info.due)).toFixed(2) + '%',
+          title: 'First decision due ' + friendlyDate(info.due) }) : null);
+      return el(team ? 'button' : 'div', {
+        class: 'gt-row' + (p.done ? ' done' : now ? ' now' : ''),
+        onclick: team ? () => go({ view: 'phase', id: p.id }) : null
+      },
+        el('div', { class: 'ghead' },
+          el('span', { class: 'gname' }, (p.done ? '✓ ' : '') + p.name),
+          el('span', { class: 'gdates' }, friendlyDate(p.start) + (p.end !== p.start ? ' – ' + friendlyDate(p.end) : ''))),
+        track,
+        info ? el('div', { class: 'gnote' + (info.late ? ' late' : '') }, info.n + ' decision' + (info.n === 1 ? '' : 's') + ' for this · ' +
+          (info.late ? info.late + ' late' : 'first due ' + friendlyDate(info.due))) : null);
+    }));
+
+    const wrap = el('div', null, box, el('div', { class: 'glegend' },
+      el('span', null, el('i', { class: 'lg-today' }), ' Today'),
+      el('span', null, el('i', { class: 'lg-due' }), ' Decide by'),
+      canTrim ? el('button', { class: 'btn ghost', onclick: () => { state.ganttAll = !state.ganttAll; render(); } },
+        state.ganttAll ? 'Only phases tied to selections' : 'Show all ' + list.length + ' tasks') : null));
+    return wrap;
+  }
+
+  /** Team: change (or add) one phase. Moving it can move the phases after it too. */
+  function renderPhase(main, v) {
+    if (state.role !== 'team') { back(); return; }
+    const list = phases();
+    const phase = v.id ? list.find(p => p.id === v.id) : null;
+    if (v.id && !phase) { back(); return; }
+    setHeader(phase ? 'Change phase' : 'Add a phase', state.project.name);
+
+    const name = el('input', { value: phase ? phase.name : '', required: true, maxlength: 120, autocomplete: 'off' });
+    const start = el('input', { type: 'date', value: phase ? phase.start : todayDay(), required: true });
+    const end = el('input', { type: 'date', value: phase ? phase.end : addDays(todayDay(), 6), required: true });
+    const done = el('input', { type: 'checkbox', checked: (phase && phase.done) || null });
+    const shift = el('input', { type: 'checkbox', checked: true });
+    const later = phase ? list.filter(p => p.id !== phase.id && !p.done && p.start >= phase.start) : [];
+    const shiftRow = later.length ? el('label', { class: 'fav' }, shift,
+      'Also move the ' + later.length + ' phase' + (later.length === 1 ? '' : 's') + ' after this by the same amount') : null;
+    const moved = el('div', { class: 'meta', style: 'margin-top:8px' });
+    const errorBox = el('div');
+    let lastStart = start.value;
+
+    const update = () => {
+      const d = phase && start.value ? daysFrom(phase.start, start.value) : 0;
+      moved.textContent = d ? 'Moves ' + Math.abs(d) + ' day' + (Math.abs(d) === 1 ? '' : 's') + ' ' + (d > 0 ? 'later' : 'earlier') + '.' : '';
+      if (shiftRow) shiftRow.style.display = d ? '' : 'none';
+    };
+    // Changing the start keeps the length; the end can't come before the start.
+    start.addEventListener('change', () => {
+      if (dayMs(start.value) && dayMs(lastStart) && dayMs(end.value)) end.value = addDays(end.value, daysFrom(lastStart, start.value));
+      lastStart = start.value;
+      update();
+    });
+    end.addEventListener('change', () => { if (end.value && start.value && end.value < start.value) end.value = start.value; });
+    const nudge = days => {
+      if (!dayMs(start.value)) return;
+      start.value = addDays(start.value, days);
+      end.value = addDays(dayMs(end.value) ? end.value : lastStart, days);
+      lastStart = start.value;
+      update();
+    };
+
+    const saveBtn = el('button', { type: 'submit', class: 'btn primary' }, phase ? 'Save' : 'Add to the schedule');
+    const fail = err => {
+      errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err)));
+      saveBtn.disabled = false;
+    };
+    const save = () => {
+      const n = name.value.trim();
+      const s0 = start.value;
+      let e0 = end.value || s0;
+      if (!n) { fail('Give the phase a name.'); return; }
+      if (!dayMs(s0)) { fail('Pick a start date.'); return; }
+      if (e0 < s0) e0 = s0;
+      const delta = phase ? daysFrom(phase.start, s0) : 0;
+      const next = list.map(p => {
+        if (phase && p.id === phase.id) return Object.assign({}, p, { name: n, start: s0, end: e0, done: done.checked });
+        if (phase && delta && shiftRow && shift.checked && !p.done && p.start >= phase.start) {
+          return Object.assign({}, p, { start: addDays(p.start, delta), end: addDays(p.end, delta) });
+        }
+        return p;
+      });
+      if (!phase) next.push({ id: newPhaseId(), name: n, start: s0, end: e0, done: done.checked, from: '' });
+      saveBtn.disabled = true;
+      saveSchedule(next).then(() => { toast('Schedule saved.'); back(); }).catch(fail);
+    };
+    const remove = () => {
+      if (!confirm('Take "' + phase.name + '" off the schedule?')) return;
+      saveSchedule(list.filter(p => p.id !== phase.id)).then(() => { toast('Phase removed.'); back(); }).catch(fail);
+    };
+
+    const form = el('form', { onsubmit: ev => { ev.preventDefault(); save(); } },
+      fieldRow('What', name),
+      el('div', { class: 'row' }, fieldRow('Starts', start), fieldRow('Ends', end)),
+      el('div', { class: 'bannerbtns', style: 'margin-top:12px' },
+        el('button', { type: 'button', class: 'btn secondary', onclick: () => nudge(-7) }, '‹ 1 week earlier'),
+        el('button', { type: 'button', class: 'btn secondary', onclick: () => nudge(7) }, '1 week later ›')),
+      moved, shiftRow,
+      el('label', { class: 'fav' }, done, 'Done'),
+      saveBtn,
+      phase ? el('button', { type: 'button', class: 'btn ghost danger', style: 'margin-top:8px', onclick: remove }, 'Take this phase off the schedule') : null);
+    main.appendChild(errorBox);
+    main.appendChild(form);
+    update();
+  }
+
+  /** Team: for each kind of item, the phase it must be decided before and the weeks it takes to order. */
+  function renderLeads(main) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader('Lead times & links', state.project.name);
+    main.appendChild(el('p', { class: 'hint' }, 'For each kind of item: the phase it must be decided before, and about how many weeks it takes to order. ' +
+      '"Auto" finds the phase by its name in the schedule. Leave weeks blank for the usual time (shown in grey).'));
+    const open = {};
+    allRooms().forEach(room => (room.selections || []).forEach(s => {
+      if (followsHouse(s) || stage(s) === 'done') return;
+      const g = groupOf(s);
+      open[g.id] = (open[g.id] || 0) + 1;
+    }));
+    const saved = (sched() && sched().groups) || {};
+    const rows = GROUPS.map(g => {
+      const auto = autoPhase(g);
+      const select = el('select', null,
+        el('option', { value: '' }, 'Auto — ' + (auto ? auto.name : 'no match in the schedule')),
+        el('option', { value: 'none' }, 'Not tied to the schedule'),
+        phases().map(p => el('option', { value: p.id }, p.name + ' (' + friendlyDate(p.start) + ')')));
+      select.value = (saved[g.id] && saved[g.id].phase) || '';
+      const lead = el('input', { type: 'number', min: 0, max: 52, step: 0.5, inputmode: 'decimal', placeholder: String(g.lead),
+        value: saved[g.id] && saved[g.id].leadWeeks != null ? saved[g.id].leadWeeks : '' });
+      return { g, select, lead, node: el('div', { class: 'leadrow' },
+        el('div', { class: 'title' }, g.label, open[g.id] ? el('span', { class: 'meta' }, ' · ' + open[g.id] + ' open') : null),
+        el('div', { class: 'row' }, fieldRow('Needed before', select), el('div', { class: 'narrow' }, fieldRow('Weeks', lead)))) };
+    });
+    const errorBox = el('div');
+    const saveBtn = el('button', { type: 'submit', class: 'btn primary' }, 'Save');
+    const form = el('form', { onsubmit: ev => {
+      ev.preventDefault();
+      const groups = {};
+      rows.forEach(r => {
+        const e = {};
+        if (r.select.value) e.phase = r.select.value;
+        if (r.lead.value !== '' && isFinite(+r.lead.value)) e.leadWeeks = +r.lead.value;
+        if (Object.keys(e).length) groups[r.g.id] = e;
+      });
+      saveBtn.disabled = true;
+      saveSchedule(phases(), groups).then(() => { toast('Saved.'); back(); }).catch(err => {
+        errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err)));
+        saveBtn.disabled = false;
+      });
+    } }, rows.map(r => r.node), saveBtn);
+    main.appendChild(errorBox);
+    main.appendChild(form);
+  }
+
+  // ── import from Buildertrend (Excel export, CSV, or rows pasted from Excel) ──
+
+  function renderImport(main) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader('Import schedule', state.project.name);
+    main.appendChild(el('p', { class: 'hint' }, 'In Buildertrend, open the job\'s Schedule, switch to the list view and export it to Excel. ' +
+      'Choose that file here — or open it, copy the rows (with the header row) and paste them below.'));
+    const file = el('input', { type: 'file', accept: '.xlsx,.xls,.csv,.tsv,.txt' });
+    const paste = el('textarea', { rows: 5, placeholder: 'Or paste rows copied from Excel here' });
+    const out = el('div');
+    const show = rows => importPreview(out, rows);
+    const failed = err => out.replaceChildren(el('div', { class: 'error' }, errorText(err)));
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      out.replaceChildren(el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Reading ' + f.name + '…'));
+      readScheduleFile(f).then(show).catch(failed);
+    });
+    main.appendChild(el('form', { onsubmit: ev => { ev.preventDefault(); if (paste.value.trim()) show(parseDelimited(paste.value)); } },
+      fieldRow('Buildertrend export (.xlsx or .csv)', file),
+      fieldRow('Pasted rows', paste),
+      el('button', { type: 'submit', class: 'btn secondary', style: 'margin-top:10px' }, 'Read the pasted rows')));
+    main.appendChild(out);
+  }
+
+  function importPreview(out, rows) {
+    const parsed = tasksFromRows(rows);
+    if (!parsed.tasks.length) {
+      out.replaceChildren(el('div', { class: 'error' }, 'No tasks with a start date were found. The file needs a column for the task name and one for its start date.'));
+      return;
+    }
+    const old = phases();
+    let mode = 'task'; // Buildertrend's phases are broad ("Rough-Ins"); tasks name the work items are needed for
+    const removeBox = el('input', { type: 'checkbox' });
+    const body = el('div');
+    const draw = () => {
+      const incoming = mode === 'phase' ? byPhase(parsed.tasks) : parsed.tasks;
+      const merged = mergePhases(old, incoming, removeBox.checked);
+      const span = incoming.reduce((a, t) => [a[0] < t.start ? a[0] : t.start, a[1] > t.end ? a[1] : t.end], ['9999', '0000']);
+      const saveBtn = el('button', { class: 'btn primary' }, old.length ? 'Update the schedule' : 'Use this schedule');
+      const err = el('div');
+      saveBtn.addEventListener('click', () => {
+        saveBtn.disabled = true;
+        saveSchedule(merged.phases).then(() => { toast('Schedule imported — ' + merged.phases.length + ' phases.'); back(); })
+          .catch(e => { err.replaceChildren(el('div', { class: 'error' }, errorText(e))); saveBtn.disabled = false; });
+      });
+      body.replaceChildren(
+        el('div', { class: 'banner' },
+          el('strong', null, incoming.length + (mode === 'phase' ? ' phases' : ' tasks')),
+          ' from ' + dayWithYear(span[0]) + ' to ' + dayWithYear(span[1]) + '.',
+          old.length ? el('div', { class: 'meta', style: 'margin-top:4px' },
+            merged.updated + ' already on the schedule (dates updated) · ' + merged.added + ' new' +
+            (merged.missing ? ' · ' + merged.missing + ' not in this file (' + (removeBox.checked ? 'taken off' : 'kept') + ')' : '')) : null),
+        el('table', { class: 'ptable' },
+          el('tr', null, el('th', null, 'Phase'), el('th', null, 'Starts'), el('th', null, 'Ends')),
+          incoming.slice(0, 15).map(t => el('tr', null, el('td', null, (t.done ? '✓ ' : '') + t.name), el('td', null, friendlyDate(t.start)), el('td', null, friendlyDate(t.end))))),
+        incoming.length > 15 ? el('div', { class: 'meta', style: 'margin-top:6px' }, '… and ' + (incoming.length - 15) + ' more') : null,
+        err, saveBtn);
+    };
+    const modeSeg = parsed.hasPhase ? el('div', { class: 'seg', role: 'group', style: 'margin-top:12px' },
+      [['task', 'Every task (best for decide-by dates)'], ['phase', 'One bar per Buildertrend phase']].map(([val, text]) =>
+        el('button', { class: mode === val ? 'on' : '', onclick: ev => {
+          mode = val;
+          [...ev.currentTarget.parentNode.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget));
+          draw();
+        } }, text))) : null;
+    removeBox.addEventListener('change', draw);
+    out.replaceChildren(el('h2', null, 'What was found'), modeSeg,
+      old.length ? el('label', { class: 'fav' }, removeBox, 'Take off phases that aren\'t in this file') : null, body);
+    draw();
+  }
+
+  /** Tasks from a table: finds the header row (a name column and a start column), then reads dates. */
+  function tasksFromRows(rows) {
+    const text = v => String(v == null ? '' : v).trim();
+    const find = (cells, tests) => { for (const t of tests) { const i = cells.findIndex(c => t.test(c)); if (i >= 0) return i; } return -1; };
+    let h = -1;
+    let cols = { name: 0, start: 1, end: 2, dur: -1, phase: -1, status: -1 };
+    for (let i = 0; i < Math.min(rows.length, 25); i++) {
+      const cells = rows[i].map(c => text(c).toLowerCase());
+      const start = find(cells, [/^start( date)?$/, /start/]);
+      const name = find(cells, [/^(title|task|task name|name|activity|item|description|schedule item)$/, /title|task|name|activity|description/]);
+      if (start >= 0 && name >= 0 && start !== name) {
+        h = i;
+        cols = {
+          name, start,
+          end: find(cells, [/^(end|finish|end date|finish date)$/, /^(?!.*start).*(end|finish)/]),
+          dur: find(cells, [/duration|work ?days|^days$/]),
+          phase: find(cells, [/^phase$/, /phase/]),
+          status: find(cells, [/status|complete|% ?done|progress/])
+        };
+        break;
+      }
+    }
+    const tasks = [];
+    rows.slice(h + 1).forEach(r => {
+      const name = text(r[cols.name]);
+      const start = parseDay(r[cols.start]);
+      if (!name || !start) return;
+      let end = cols.end >= 0 ? parseDay(r[cols.end]) : '';
+      if (!end && cols.dur >= 0) { const n = parseFloat(text(r[cols.dur])); if (n > 0) end = addWorkdays(start, Math.ceil(n) - 1); }
+      if (!end || end < start) end = start;
+      const status = cols.status >= 0 ? text(r[cols.status]).toLowerCase() : '';
+      tasks.push({
+        name: name.slice(0, 120), start, end,
+        phase: cols.phase >= 0 ? text(r[cols.phase]).slice(0, 120) : '',
+        done: /complete|done|finished|^100/.test(status) || status === '1'
+      });
+    });
+    return { tasks, hasPhase: cols.phase >= 0 && tasks.some(t => t.phase) };
+  }
+
+  /** One bar per phase: from its first task's start to its last task's end. */
+  function byPhase(tasks) {
+    const map = new Map();
+    tasks.forEach(t => {
+      const key = t.phase || t.name;
+      const p = map.get(key);
+      if (!p) map.set(key, { name: key, start: t.start, end: t.end, done: t.done });
+      else { if (t.start < p.start) p.start = t.start; if (t.end > p.end) p.end = t.end; p.done = p.done && t.done; }
+    });
+    return Array.from(map.values()).sort((a, b) => a.start.localeCompare(b.start));
+  }
+
+  /** Same names update the dates (links and "done" are kept), new names are added. */
+  function mergePhases(old, incoming, removeMissing) {
+    const key = n => String(n).toLowerCase().replace(/\s+/g, ' ').trim();
+    const byName = new Map();
+    old.forEach(p => { if (!byName.has(key(p.name))) byName.set(key(p.name), p); });
+    const used = new Set();
+    const out = [];
+    incoming.forEach(t => {
+      const p = byName.get(key(t.name));
+      if (p && !used.has(p.id)) {
+        used.add(p.id);
+        out.push(Object.assign({}, p, { start: t.start, end: t.end, done: t.done || p.done, from: 'buildertrend' }));
+      } else {
+        out.push({ id: newPhaseId(), name: t.name, start: t.start, end: t.end, done: t.done, from: 'buildertrend' });
+      }
+    });
+    const kept = old.filter(p => !used.has(p.id));
+    if (!removeMissing) out.push(...kept);
+    out.sort((a, b) => a.start.localeCompare(b.start));
+    return { phases: out, updated: used.size, added: incoming.length - used.size, missing: kept.length };
+  }
+
+  /** A date from a spreadsheet cell: an Excel day number, 2027-03-15, 3/15/2027, "Mon, Mar 15, 2027"… */
+  function parseDay(v) {
+    if (v == null || v === '') return '';
+    const serial = n => msDay(Date.UTC(1899, 11, 30) + Math.floor(n) * DAY);
+    if (typeof v === 'number') return v > 20000 && v < 80000 ? serial(v) : '';
+    let t = String(v).trim();
+    if (/^\d{5}(\.\d+)?$/.test(t) && +t > 20000 && +t < 80000) return serial(+t);
+    const ymd = (y, mo, d) => (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : '');
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+    if (m) return ymd(+m[1], +m[2], +m[3]);
+    m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/.exec(t);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return ymd(y, +m[1], +m[2]); }
+    t = t.replace(/^([A-Za-z]{3,9})\.?,?\s+/, (all, w) => (/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(w) ? all : ''));
+    const d = new Date(t);
+    return isNaN(d) ? '' : ymd(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  }
+
+  /** CSV / tab-separated text (what Excel copies) as rows of cells. */
+  function parseDelimited(text) {
+    const firstLine = text.split(/\r?\n/, 1)[0] || '';
+    const sep = firstLine.includes('\t') ? '\t' : firstLine.split(';').length > firstLine.split(',').length ? ';' : ',';
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c).trim()));
+  }
+
+  function readScheduleFile(file) {
+    const name = String(file.name || '').toLowerCase();
+    if (/\.xlsx$/.test(name)) return file.arrayBuffer().then(readXlsx);
+    return file.text().then(text => {
+      if (/<table/i.test(text)) return htmlTableRows(text);       // some ".xls" exports are web pages
+      if (/\.xls$/.test(name)) throw new Error('That\'s an older .xls file. Open it in Excel and save it as .xlsx or CSV — or copy the rows and paste them below.');
+      return parseDelimited(text);
+    });
+  }
+
+  function htmlTableRows(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return [...doc.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.textContent.trim())).filter(r => r.some(Boolean));
+  }
+
+  /** The first sheet of an .xlsx file as rows of cells (an .xlsx is a zip of XML files). */
+  async function readXlsx(buffer) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('This browser can\'t open .xlsx files. Save the file as CSV, or copy the rows and paste them below.');
+    }
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    let end = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 66000); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    }
+    if (end < 0) throw new Error('That file isn\'t a readable .xlsx. Save it as CSV, or copy the rows and paste them below.');
+    const entries = {};
+    let p = view.getUint32(end + 16, true);
+    const count = view.getUint16(end + 10, true);
+    const utf8 = new TextDecoder();
+    for (let i = 0; i < count && view.getUint32(p, true) === 0x02014b50; i++) {
+      const nameLen = view.getUint16(p + 28, true), extraLen = view.getUint16(p + 30, true), commentLen = view.getUint16(p + 32, true);
+      entries[utf8.decode(bytes.subarray(p + 46, p + 46 + nameLen))] = {
+        method: view.getUint16(p + 10, true), size: view.getUint32(p + 20, true), offset: view.getUint32(p + 42, true)
+      };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    const read = async name => {
+      const e = entries[name];
+      if (!e) return null;
+      const start = e.offset + 30 + view.getUint16(e.offset + 26, true) + view.getUint16(e.offset + 28, true);
+      const data = bytes.subarray(start, start + e.size);
+      if (e.method === 0) return utf8.decode(data);
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    };
+    const xml = text => new DOMParser().parseFromString(text, 'application/xml');
+
+    // Which file is the first sheet.
+    let sheetPath = '';
+    const workbook = await read('xl/workbook.xml');
+    const rels = await read('xl/_rels/workbook.xml.rels');
+    if (workbook && rels) {
+      const first = xml(workbook).getElementsByTagName('sheet')[0];
+      const rid = first && (first.getAttribute('r:id') || first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+      const rel = [...xml(rels).getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+      if (rel) sheetPath = rel.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/');
+    }
+    if (!entries[sheetPath]) sheetPath = Object.keys(entries).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0] || '';
+    if (!sheetPath) throw new Error('No sheet was found in that file.');
+
+    const strings = [];
+    const shared = await read('xl/sharedStrings.xml');
+    if (shared) {
+      [...xml(shared).getElementsByTagName('si')].forEach(si => {
+        strings.push([...si.getElementsByTagName('t')].filter(t => t.parentNode.nodeName !== 'rPh').map(t => t.textContent).join(''));
+      });
+    }
+    const colIndex = ref => { let n = 0; for (const ch of String(ref).replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    const rows = [];
+    [...xml(await read(sheetPath)).getElementsByTagName('row')].forEach(r => {
+      const row = [];
+      [...r.getElementsByTagName('c')].forEach((c, i) => {
+        const ref = c.getAttribute('r');
+        const at = ref ? colIndex(ref) : i;
+        const type = c.getAttribute('t');
+        const v = c.getElementsByTagName('v')[0];
+        let value = '';
+        if (type === 's') value = v ? strings[+v.textContent] || '' : '';
+        else if (type === 'inlineStr') value = [...c.getElementsByTagName('t')].map(t => t.textContent).join('');
+        else if (type === 'str' || type === 'b' || type === 'e') value = v ? v.textContent : '';
+        else value = v && v.textContent !== '' ? Number(v.textContent) : '';
+        row[at] = value;
+      });
+      for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = '';
+      rows.push(row);
+    });
+    return rows.filter(r => r.some(c => String(c).trim()));
+  }
+
+  // ───────────── pictures ─────────────
+  // Option pictures come from the server in batches (apiThumbs: our own copies, small), a few calls
+  // at a time with one quiet retry, and are kept on the phone so the next visit shows them at once.
+
+  const THUMB_PX = 240;        // long side of a kept thumbnail (76px tiles on 3× screens)
+  const THUMB_BATCH = 12;      // pictures per apiThumbs call (the server's limit too)
+  const PICTURE_CALLS = 3;     // picture calls running at once
+
+  /** Pictures kept on this phone (IndexedDB). Every call quietly does nothing if storage isn't allowed. */
+  const picStore = (() => {
+    let db = null;
+    const open = () => db || (db = new Promise(resolve => {
+      try {
+        const req = indexedDB.open('bd-selections-pictures', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('pics');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = req.onblocked = () => resolve(null);
+      } catch (e) { resolve(null); }
+    }));
+    const run = (mode, fn) => open().then(d => d ? new Promise(resolve => {
+      try {
+        const tx = d.transaction('pics', mode);
+        const req = fn(tx.objectStore('pics'));
+        tx.oncomplete = () => resolve(req ? req.result : null);
+        tx.onerror = tx.onabort = () => resolve(null);
+      } catch (e) { resolve(null); }
+    }) : null);
+    return {
+      get: key => run('readonly', st => st.get(key)).then(v => (v && v.src) || null),
+      put: (key, src) => run('readwrite', st => st.put({ src: src, at: Date.now() }, key)),
+      remove: key => run('readwrite', st => st.delete(key)),
+      /** Keeps the newest `max` pictures. */
+      prune: max => run('readwrite', st => {
+        const all = [];
+        const cur = st.openCursor();
+        cur.onsuccess = () => {
+          const c = cur.result;
+          if (c) { all.push([c.key, (c.value && c.value.at) || 0]); c.continue(); return; }
+          all.sort((a, b) => b[1] - a[1]).slice(max).forEach(([k]) => st.delete(k));
+        };
+        return null;
+      })
+    };
+  })();
+
+  /** google.script.run for pictures: at most PICTURE_CALLS at once, one retry after a short wait. */
+  let picActive = 0;
+  const picWaiting = [];
+  function picCall(fn, ...args) {
+    return new Promise((resolve, reject) => {
+      const attempt = triesLeft => {
+        picActive++;
+        call(fn, ...args).then(value => { picActive--; pump(); resolve(value); }, err => {
+          picActive--; pump();
+          if (triesLeft > 0) setTimeout(() => { picWaiting.push(() => attempt(triesLeft - 1)); pump(); }, 1500);
+          else reject(err);
+        });
+      };
+      picWaiting.push(() => attempt(1));
+      pump();
+    });
+  }
+  function pump() { while (picActive < PICTURE_CALLS && picWaiting.length) picWaiting.shift()(); }
+
+  const thumbs = {};           // phone key → Promise<{ src } | { remote: url } | null>
+  let thumbBatch = [];
+  let thumbTimer = 0;
+
+  function thumbKey(image) { return 'th:' + state.project.folderId + ':' + image; }
+
+  /** An option's small picture: { src } (our copy), { remote } (only the store's link), null (none). */
+  function thumbFor(image) {
+    const key = thumbKey(image);
+    if (!thumbs[key]) {
+      thumbs[key] = picStore.get(key)
+        .then(hit => hit ? { src: hit } : fetchThumb(image).then(r => { if (r && r.src) picStore.put(key, r.src); return r; }))
+        .catch(err => { delete thumbs[key]; throw err; });
+    }
+    return thumbs[key];
+  }
+
+  function forgetThumb(image) {
+    const key = thumbKey(image);
+    delete thumbs[key];
+    picStore.remove(key);
+  }
+
+  /** Remembers a picture the page already has (a photo just sent) so it shows without a download. */
+  function keepThumb(image, dataUrl) {
+    if (!image || !dataUrl || /^https?:/i.test(image)) return;
+    const key = thumbKey(image);
+    thumbs[key] = shrink(dataUrl).then(src => { picStore.put(key, src); return { src: src }; });
+  }
+
+  /** Collects the pictures a screen asks for and sends them in batches. */
+  function fetchThumb(image) {
+    return new Promise((resolve, reject) => {
+      thumbBatch.push({ image, resolve, reject });
+      clearTimeout(thumbTimer);
+      thumbTimer = setTimeout(sendThumbs, 30);
+    });
+  }
+
+  function sendThumbs() {
+    const all = thumbBatch;
+    thumbBatch = [];
+    for (let i = 0; i < all.length; i += THUMB_BATCH) {
+      const part = all.slice(i, i + THUMB_BATCH);
+      picCall('apiThumbs', BOOT.token, state.project.folderId, part.map(p => p.image)).then(found => {
+        part.forEach(p => {
+          const src = found && found[p.image];
+          if (src) shrink(src).then(small => p.resolve({ src: small }));
+          else p.resolve(/^https?:\/\//i.test(p.image) ? { remote: p.image } : null);
+        });
+      }, err => part.forEach(p => p.reject(err)));
+    }
+  }
+
+  /** A picture made small (THUMB_PX on the long side, JPEG on white) for keeping on the phone. */
+  function shrink(src) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth, h = img.naturalHeight;
+          const scale = Math.min(1, THUMB_PX / Math.max(w, h, 1));
+          if (scale === 1 && src.length < 60000) { resolve(src); return; }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(w * scale));
+          canvas.height = Math.max(1, Math.round(h * scale));
+          const g = canvas.getContext('2d');
+          g.fillStyle = '#fff';
+          g.fillRect(0, 0, canvas.width, canvas.height);
+          g.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch (e) { resolve(src); }
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    });
+  }
+
+  /** Fills `holder` (a .thumb tile) with an option's picture: grey while loading, "tap to retry" if it fails. */
+  function loadThumb(image, holder, cls) {
+    if (!image) return;
+    cls = cls || 'thumb';
+    holder.className = cls + ' loading';
+    holder.replaceChildren();
+    holder.removeAttribute('title');
+    holder.onclick = null;
+
+    const failed = () => {
+      holder.className = cls + ' failed';
+      holder.title = "The picture didn't load — tap to try again";
+      holder.replaceChildren(el('span', { class: 'again' }, '↻'));
+      if (!/\bsm\b/.test(cls)) holder.appendChild(el('small', {}, 'Tap to retry'));
+      holder.onclick = ev => { ev.stopPropagation(); ev.preventDefault(); forgetThumb(image); loadThumb(image, holder, cls); };
+    };
+    const show = src => {
+      const img = el('img', { class: cls, src: src, alt: '', referrerpolicy: 'no-referrer' });
+      img.addEventListener('error', () => { if (img.parentNode) img.replaceWith(holder); failed(); }, { once: true });
+      if (holder.parentNode) holder.replaceWith(img);
+    };
+
+    thumbFor(image).then(r => {
+      if (r && r.src) show(r.src);
+      else if (r && r.remote) show(r.remote);
+      else {
+        holder.className = cls + ' empty';
+        holder.title = 'No picture';
+        holder.replaceChildren(/\bsm\b/.test(cls) ? '' : '🖼');
+      }
+    }).catch(failed);
+  }
+
+  /** The form's larger preview of a picture sent earlier: the whole photo, or the store's picture with
+   *  our copy as the fallback. */
+  function previewPicture(image, preview) {
+    const failed = () => preview.replaceChildren(el('button', { type: 'button', class: 'btn ghost', onclick: () => previewPicture(image, preview) },
+      "↻ The picture didn't load — try again"));
+    if (/^https?:\/\//i.test(image)) {
+      const img = el('img', { class: 'photo-preview', src: image, alt: '', referrerpolicy: 'no-referrer' });
+      img.addEventListener('error', () => {
+        thumbFor(image).then(r => {
+          if (r && r.src) preview.replaceChildren(el('img', { class: 'photo-preview', src: r.src, alt: '' }));
+          else failed();
+        }).catch(failed);
+      }, { once: true });
+      preview.replaceChildren(img);
+      return;
+    }
+    preview.replaceChildren(el('div', { class: 'thumb loading' }));
+    const got = state.photoCache[image]
+      ? Promise.resolve(state.photoCache[image])
+      : picCall('apiPhoto', BOOT.token, state.project.folderId, image);
+    got.then(src => {
+      if (!src) { preview.replaceChildren(); return; }
+      state.photoCache[image] = src;
+      preview.replaceChildren(el('img', { class: 'photo-preview', src: src, alt: '' }));
+    }).catch(failed);
+  }
+
+  // ───────────── add-option form ─────────────
+
+  function renderForm(main, v) {
+    if (v.replace) { state.stack.splice(state.stack.length - 2, 1); v.replace = false; }
+    // Fixing an option already sent (v.editId), one item (v.id), several ticked in "Select several"
+    // (v.ids), or something new (v.newItem).
+    const editing = v.editId ? findOption(v.editId) : null;
+    if (v.editId && !editing) { back(); return; }
+    const targets = editing ? [editing.selection].filter(Boolean)
+      : (v.ids || (v.id ? [v.id] : [])).map(findSelection).filter(Boolean).map(x => x.selection);
+    if (!v.newItem && !editing && targets.length === 0) { back(); return; }
+    const selection = targets[0] || null;
+    const roomName = v.room || (editing ? (editing.room && editing.room.name) || editing.option.room : v.id ? findSelection(v.id).room.name : '');
+    setHeader(editing ? 'Edit option' : v.newItem ? 'Something new' : targets.length > 1 ? targets.length + ' items' : selection.label,
+      editing ? (selection ? selection.label : editing.option.item || roomTitle(roomName)) : roomTitle(roomName));
+    if (editing) {
+      const o = editing.option;
+      main.appendChild(el('div', { class: 'banner' },
+        el('strong', null, 'Fixing: '), optionTitle(o),
+        el('div', { class: 'hint', style: 'margin:4px 0 0' }, o.pending && !o.edit
+          ? 'It hasn\'t been reviewed yet, so the change is made right away.'
+          : o.status === 'Approved'
+            ? 'This is the approved pick. Ballew Designs reviews the change; once kept, the selection is updated too.'
+            : 'Ballew Designs reviews the change at the next update.')));
+    }
+    if (targets.length > 1) {
+      main.appendChild(el('div', { class: 'banner' },
+        el('strong', null, 'This option goes to all of these:'),
+        el('ul', { class: 'targets' }, targets.map(t => el('li', null, t.label)))));
+    }
+
+    if (!editing && state.capture) {
+      let site = '';
+      try { site = new URL(state.capture.url).hostname.replace(/^www\./, ''); } catch (e) { /* no link */ }
+      const remembered = state.captureTo && selection && state.captureTo === selection.id && targets.length === 1;
+      main.appendChild(el('div', { class: 'banner' },
+        el('strong', null, remembered ? 'Adding to the item you had open' : 'Adding from your browser'),
+        el('div', { class: 'hint', style: 'margin:4px 0 0' },
+          [site ? 'From ' + site : '', remembered ? selection.label + ' · ' + roomTitle(roomName) : ''].filter(Boolean).join(' → ')),
+        el('button', { class: 'btn ghost', onclick: chooseOther }, 'Choose a different item')));
+    }
+    /** Back to the rooms (or the room) with the product still in hand. */
+    function chooseOther() {
+      state.captureTo = null;
+      const at = state.stack.map(x => x.view).lastIndexOf('rooms');
+      state.stack = state.stack.slice(0, at >= 0 ? at + 1 : 1);
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    // Pre-filled from the option being fixed, or from the browser button's capture.
+    const eo = editing ? editing.option : null;
+    const c = eo ? {
+      url: eo.link, brand: eo.manufacturer, title: eo.product || (eo.manufacturer ? '' : eo.summary), finish: eo.finish,
+      price: eo.price != null ? String(eo.price) : '', image: eo.image, text: eo.notes
+    } : state.capture || {};
+    const f = {};
+    let idSeq = 0;
+    /** A label tied to its control (so screen readers and taps on the label work). */
+    const labelled = (text, control, ...shown) => {
+      control.id = control.id || 'fld-' + (++idSeq);
+      return el('div', null, el('label', { for: control.id }, text), shown.length ? shown : control);
+    };
+    const field = (name, label, attrs) => {
+      f[name] = el('input', Object.assign({ name: name, autocomplete: 'off' }, attrs || {}));
+      return labelled(label, f[name]);
+    };
+
+    const form = el('form', { onsubmit: e => { e.preventDefault(); submit(); } });
+    const errorBox = el('div');
+    const lookupNote = el('div', { class: 'hint' });
+
+    if (v.newItem) {
+      form.appendChild(field('item', 'What is it?', { placeholder: 'e.g. Towel warmer, Vanity mirror', required: true }));
+      f.package = el('select', { name: 'package' }, (state.project.packages || []).map(p => el('option', { value: p }, p)));
+      f.package.value = 'Miscellaneous';
+      form.appendChild(labelled('Category', f.package));
+    }
+
+    f.link = el('input', { name: 'link', type: 'url', inputmode: 'url', placeholder: 'Paste a product link', value: c.url || '' });
+    const lookupButton = el('button', { type: 'button', class: 'btn secondary', onclick: () => lookup(false) }, 'Fill in');
+    form.appendChild(labelled('Product link', f.link, el('div', { class: 'inline' }, f.link, lookupButton), lookupNote));
+
+    form.appendChild(field('manufacturer', 'Brand / manufacturer', { value: c.brand || '' }));
+    form.appendChild(field('product', 'Product / model', { value: c.sku ? [c.sku, c.title].filter(Boolean).join(' — ') : c.title || '' }));
+    form.appendChild(el('div', { class: 'row' },
+      field('finish', 'Color / finish', { value: c.finish || '' }),
+      field('size', 'Size', { placeholder: 'e.g. 12x24', value: eo ? eo.size || '' : '' })));
+
+    f.priceUnit = el('select', { name: 'priceUnit' }, UNITS.map(u => el('option', { value: u }, u === 'EA' ? 'each' : 'per ' + u)));
+    f.priceUnit.value = eo && UNITS.includes(eo.priceUnit) ? eo.priceUnit
+      : selection && UNITS.includes(selection.unit) && targets.every(t => t.unit === selection.unit) ? selection.unit : 'EA';
+    form.appendChild(el('div', { class: 'row' },
+      field('price', 'Price', { inputmode: 'decimal', placeholder: eo && !c.price ? '$ (unchanged)' : '$', value: c.price || '' }),
+      el('div', { class: 'narrow' }, labelled('Per', f.priceUnit))));
+    form.appendChild(field('supplier', 'Where from', { placeholder: 'Store or showroom', value: eo ? eo.supplier || '' : '' }));
+
+    // Photo: camera or library on a phone.
+    f.photo = el('input', { type: 'file', accept: 'image/*' });
+    const preview = el('div');
+    let photo = null;
+    f.photo.addEventListener('change', () => {
+      const file = f.photo.files && f.photo.files[0];
+      photo = null;
+      preview.replaceChildren();
+      if (!file) return;
+      resizeImage(file).then(result => {
+        photo = result;
+        preview.replaceChildren(el('img', { class: 'photo-preview', src: result.dataUrl, alt: 'Photo preview' }));
+      }).catch(() => { preview.replaceChildren(el('div', { class: 'error' }, 'That photo couldn\'t be read.')); });
+    });
+    form.appendChild(labelled('Photo (optional) — a showroom sample, a tag, a screenshot', f.photo, f.photo, preview));
+
+    f.notes = el('textarea', { name: 'notes', placeholder: 'Anything Ballew Designs should know' });
+    if (c.text) f.notes.value = c.text;
+    form.appendChild(labelled('Notes', f.notes));
+
+    f.favorite = el('input', { type: 'checkbox', checked: eo && eo.favorite ? true : null });
+    form.appendChild(el('label', { class: 'fav' }, f.favorite, ' This is my favorite'));
+
+    form.appendChild(field('submittedBy', 'Your name', { value: localStorage.getItem(NAME_KEY) || '', required: true, autocomplete: 'name' }));
+
+    const sendLabel = editing ? 'Save changes' : 'Send to Ballew Designs';
+    const sendButton = el('button', { type: 'submit', class: 'btn primary' }, sendLabel);
+    form.appendChild(sendButton);
+
+    main.appendChild(errorBox);
+    main.appendChild(form);
+
+    if (c.image) {
+      f.image = c.image;
+      previewPicture(c.image, preview);   // a store's picture or a photo sent earlier (Photos folder)
+    }
+
+    // Came from the browser button: fill whatever it couldn't capture (store name at least), quietly
+    // when it already brought the product details.
+    if (c.url && !editing) lookup(!!(c.title || c.brand));
+
+    function lookup(quiet) {
+      const url = f.link.value.trim();
+      if (!url) { lookupNote.textContent = 'Paste a link first.'; return; }
+      lookupButton.disabled = true;
+      lookupNote.textContent = quiet ? '' : 'Reading the page…';
+      call('apiLookup', BOOT.token, url).then(r => {
+        const fill = (name, value) => { if (value && !f[name].value) f[name].value = value; };
+        fill('manufacturer', r.manufacturer);
+        fill('product', r.product);
+        fill('finish', r.finish);
+        fill('price', r.price);
+        fill('supplier', r.supplier);
+        if (r.image && !photo) {
+          f.image = r.image;
+          preview.replaceChildren(el('img', { class: 'photo-preview', src: r.image, alt: '', referrerpolicy: 'no-referrer' }));
+        }
+        lookupNote.textContent = quiet ? 'From the page you were on — check it over.'
+          : r.blocked
+            ? 'This store doesn\'t let the page be read automatically — please fill in the rest (or add a screenshot).'
+            : 'Filled in from the page — check it over.';
+      }).catch(err => { if (!quiet) lookupNote.textContent = errorText(err); })
+        .finally(() => { lookupButton.disabled = false; });
+    }
+
+    function submit() {
+      errorBox.replaceChildren();
+      const name = f.submittedBy.value.trim();
+      if (!name) { errorBox.appendChild(el('div', { class: 'error' }, 'Please enter your name.')); return; }
+      localStorage.setItem(NAME_KEY, name);
+
+      const payload = {
+        selectionKeys: Array.from(new Set([].concat(...targets.map(t => t.keys || [])))),
+        room: roomName,
+        item: v.newItem ? f.item.value : '',
+        package: v.newItem ? f.package.value : '',
+        manufacturer: f.manufacturer.value,
+        product: f.product.value,
+        finish: f.finish.value,
+        size: f.size.value,
+        price: f.price.value,
+        priceUnit: f.priceUnit.value,
+        supplier: f.supplier.value,
+        link: f.link.value.trim(),
+        image: photo ? '' : (f.image || ''),
+        notes: f.notes.value,
+        favorite: f.favorite.checked,
+        submittedBy: name,
+        photo: photo ? { mime: 'image/jpeg', data: photo.dataUrl.split(',')[1] } : null
+      };
+
+      sendButton.disabled = true;
+      sendButton.textContent = editing ? 'Saving…' : 'Sending…';
+
+      if (editing) {
+        call('apiEdit', BOOT.token, state.project.folderId, editing.option.id, payload).then(result => {
+          const saved = result.option;
+          if (photo) keepThumb(saved.image, photo.dataUrl);
+          const same = p => p.id === saved.id && !!p.edit === !!saved.edit;
+          const before = (state.project.pending || []).find(same) || (saved.edit ? null : editing.option);
+          if (before && !(saved.selectionKeys || []).length) saved.selectionKeys = before.selectionKeys || before.keys || [];
+          if (before && !saved.room) saved.room = before.room || '';
+          // Replace the waiting option (changed in place) or the waiting correction for this id.
+          state.project.pending = (state.project.pending || [])
+            .filter(p => !(p.id === saved.id && !!p.edit === !!saved.edit))
+            .concat([saved]);
+          toast(saved.edit ? 'Change sent — Ballew Designs will review it.' : 'Saved.');
+          back();
+        }).catch(err => {
+          errorBox.appendChild(el('div', { class: 'error' }, errorText(err)));
+          sendButton.disabled = false;
+          sendButton.textContent = sendLabel;
+          window.scrollTo(0, 0);
+        });
+        return;
+      }
+
+      call('apiSubmit', BOOT.token, state.project.folderId, payload).then(result => {
+        if (photo) keepThumb(result.option.image, photo.dataUrl);
+        state.project.pending = (state.project.pending || []).concat([result.option]);
+        const fromButton = !!state.capture;
+        const where = targets.length > 1 ? targets.length + ' items in ' + roomTitle(roomName)
+          : [selection ? selection.label : f.item.value, roomTitle(roomName)].filter(Boolean).join(' · ');
+        state.capture = null;
+        state.captureTo = null;
+        state.picking = null;
+        if (fromButton) tabs.sent(state.project.folderId, result.option, where);
+        if (fromButton && tabs.othersOpen) {
+          // Your Selections tab already shows it: this window has done its job.
+          state.stack = [{ view: 'sent', where: where, summary: result.option.summary || payload.product || payload.link }];
+          render();
+          return;
+        }
+        toast(targets.length > 1 ? 'Sent for ' + targets.length + ' items — Ballew Designs will review it.' : 'Sent — Ballew Designs will review it.');
+        if (fromButton && targets.length === 1 && selection) {
+          // Stay on the item, so the next product from the button goes to it too.
+          state.stack[state.stack.length - 1] = { view: 'item', id: selection.id };
+          render();
+          return;
+        }
+        back();
+      }).catch(err => {
+        errorBox.appendChild(el('div', { class: 'error' }, errorText(err)));
+        sendButton.disabled = false;
+        sendButton.textContent = 'Send to Ballew Designs';
+        window.scrollTo(0, 0);
+      });
+    }
+  }
+
+  /** Shrinks a photo to 1600px on the long side as JPEG before upload. */
+  function resizeImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const max = 1600;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.82) });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ───────────── owner link (team) ─────────────
+
+  function renderShare(main) {
+    setHeader('Owner link', state.project.name);
+    main.appendChild(el('p', { class: 'hint' },
+      'Send this link to the owners of ' + state.project.name + '. It shows only this project — rooms, what still needs picking, and the options sent in. No costs or allowances.'));
+    const box = el('div', { class: 'linkbox' }, 'Getting the link…');
+    const copy = el('button', { class: 'btn secondary', disabled: true }, 'Copy link');
+    const replace = el('button', { class: 'btn ghost' }, 'Replace link (turns the old one off)');
+    main.appendChild(box);
+    main.appendChild(el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, copy, replace));
+
+    const load = (replaceIt) => call('apiOwnerLink', BOOT.token, state.project.folderId, replaceIt).then(url => {
+      box.textContent = url;
+      copy.disabled = false;
+      copy.onclick = () => copyText(url);
+    }).catch(err => { box.textContent = errorText(err); });
+
+    replace.onclick = () => {
+      if (confirm('Make a new owner link? The old link will stop working.')) { box.textContent = 'Making a new link…'; load(true); }
+    };
+    load(false);
+  }
+
+  function copyText(text) {
+    const done = () => toast('Link copied.');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+    } else {
+      fallback();
+    }
+    function fallback() {
+      const input = el('textarea', { style: 'position:fixed;opacity:0' }, text);
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Select the link and copy it.'); }
+      input.remove();
+    }
+  }
+
+  // ───────────── loading ─────────────
+
+  function openProject(folderId) {
+    go({ view: 'loading', text: 'Opening project…' });
+    call('apiProject', BOOT.token, folderId).then(project => {
+      setProject(project);
+      state.stack.pop();
+      go({ view: 'rooms' });
+    }).catch(err => { state.stack.pop(); go({ view: 'error', text: errorText(err) }); });
+  }
+
+  function refreshProjects() {
+    state.stack = [{ view: 'loading', text: 'Looking for projects…' }];
+    render();
+    call('apiRefreshProjects', BOOT.token).then(projects => {
+      state.projects = projects;
+      state.stack = [{ view: 'projects' }];
+      render();
+    }).catch(err => { state.stack = [{ view: 'error', text: errorText(err) }]; render(); });
+  }
+
+  function start() {
+    state.stack = [{ view: 'loading' }];
+    render();
+    if (!BOOT.token) {
+      state.stack = [{ view: 'error', text: 'Open this page from the link Ballew Designs sent you.' }];
+      render();
+      return;
+    }
+    // Opened by the browser button: find out whether another Selections tab is open, and pick up
+    // where you last were (the project, and the item if one was open).
+    const here = state.capture ? recallHere() : null;
+    if (state.capture) tabs.hello();
+    const hereProject = here ? call('apiProject', BOOT.token, here.folderId).catch(() => null) : Promise.resolve(null);
+
+    call('apiHome', BOOT.token).then(home => {
+      state.role = home.role;
+      if (home.role === 'owner') {
+        setProject(home.project);
+        state.stack = [{ view: 'rooms' }];
+        if (here && here.folderId === home.project.folderId) jumpToHere(here);
+        render();
+        return;
+      }
+      state.projects = home.projects || [];
+      state.stack = [{ view: 'projects' }];
+      return hereProject.then(project => {
+        if (project) {
+          setProject(project);
+          state.stack.push({ view: 'rooms' });
+          jumpToHere(here);
+        }
+        render();
+      });
+    }).catch(err => { state.stack = [{ view: 'error', text: errorText(err) }]; render(); });
+  }
+
+  /** Browser button: open the remembered room, and the add form for the remembered item if it's still open. */
+  function jumpToHere(here) {
+    const room = here.room && allRooms().find(r => r.name === here.room);
+    if (!room) return;
+    state.filter = 'all';
+    state.stack.push({ view: 'room', room: room.name });
+    const s = here.id && (room.selections || []).find(x => x.id === here.id);
+    if (s && stage(s) !== 'done') {
+      state.stack.push({ view: 'form', id: s.id });
+      state.captureTo = s.id;
+    }
+  }
+
+  start();
+})();
+</script>
+
+</body>
+</html>
