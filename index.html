@@ -269,7 +269,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-dd9f6f8ea0.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6bf836fcdf.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -473,12 +473,18 @@ function bdSendToSelections(base, token) {
         google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
       });
     }
-    return fetch(BOOT.api, {
+    const send = () => fetch(BOOT.api, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ fn: fn, args: args }),
       redirect: 'follow'
-    }).then(r => {
+    });
+    // A request that only reads is tried once more after a dropped connection (Google sometimes
+    // drops the first one while the script starts up). Ones that save something aren't, so nothing
+    // is ever sent twice.
+    const readOnly = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|Schedule|Thumbs|Lookup|Version)$/.test(fn);
+    const first = readOnly ? send().catch(() => new Promise(r => setTimeout(r, 1200)).then(send)) : send();
+    return first.then(r => {
       if (!r.ok) throw new Error('The server didn\'t answer (' + r.status + '). Check your connection and try again.');
       return r.json();
     }, () => { throw new Error('No connection — check your signal and try again.'); })
