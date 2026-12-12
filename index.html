@@ -391,38 +391,70 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-171c102480.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-3162aba6d9.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
-    var q = new URLSearchParams(location.search);
-    var token = (q.get('t') || '').trim();
-    try {
-      if (token) localStorage.setItem(LINK_KEY, token);
-      else token = localStorage.getItem(LINK_KEY) || '';
-    } catch (e) { /* storage blocked: the link in the address works for this visit */ }
-
     var clip = function (v, n) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, n); };
     var safe = function (v) { v = clip(v, 1500); return /^https?:\/\//i.test(v) ? v : ''; };
-    // Android's Share menu often puts the link inside the text.
-    var text = q.get('text') || '', url = q.get('url') || '';
-    if (!url) {
-      var m = text.match(/https?:\/\/\S+/);
-      if (m) { url = m[0]; text = text.replace(m[0], ''); }
-    }
+
+    /** An address into the app: the link's code, and the product if the button or a phone's Share menu sent one. */
+    var readAddress = function (search) {
+      var q = new URLSearchParams(search);
+      // Android's Share menu often puts the link inside the text.
+      var text = q.get('text') || '', url = q.get('url') || '';
+      if (!url) {
+        var m = text.match(/https?:\/\/\S+/);
+        if (m) { url = m[0]; text = text.replace(m[0], ''); }
+      }
+      return {
+        token: clip(q.get('t'), 100),
+        product: {
+          url: safe(url), title: clip(q.get('title'), 300), image: safe(q.get('image')), price: clip(q.get('price'), 40),
+          brand: clip(q.get('brand'), 120), sku: clip(q.get('sku'), 120), finish: clip(q.get('finish'), 120), text: clip(text, 500)
+        }
+      };
+    };
+
+    var startedAt = location.href;
+    var start = readAddress(location.search);
+    var token = start.token;
+    try {
+      if (token) localStorage.setItem(LINK_KEY, token);
+      else token = clip(localStorage.getItem(LINK_KEY), 100);
+    } catch (e) { /* storage blocked: the link in the address works for this visit */ }
 
     window.BOOT = {
-      token: clip(token, 100),
+      token: token,
       url: location.origin + location.pathname,
       api: 'https://script.google.com/macros/s/AKfycbwY585EmBOUeytcvFM07htZRuvIkvv3MAX2X6M5JIHQsL9jHD74v-I_q0xltchL8iMa/exec',
       appVersion: 1,
-      capture: {
-        url: safe(url), title: clip(q.get('title'), 300), image: safe(q.get('image')), price: clip(q.get('price'), 40),
-        brand: clip(q.get('brand'), 120), sku: clip(q.get('sku'), 120), finish: clip(q.get('finish'), 120), text: clip(text, 500)
-      }
+      capture: start.product
     };
     // Keep the link and product out of the address bar (and out of a reload).
     if (location.search) history.replaceState(null, '', location.pathname);
+
+    // The installed app, already open, is handed links here instead of loading them (launch_handler in
+    // the manifest), so a product from the browser button arrives in this window and nothing is lost.
+    // The first one after a load can be the address this window just started from, or after a reload the
+    // last one again: those are already dealt with.
+    if (window.launchQueue && window.launchQueue.setConsumer) {
+      var LAST_KEY = 'bdSelectionsLaunch', first = true;
+      window.launchQueue.setConsumer(function (launch) {
+        var address = launch && launch.targetURL;
+        if (!address) return;
+        window.bdInApp = true;
+        var last = '';
+        try { last = sessionStorage.getItem(LAST_KEY) || ''; sessionStorage.setItem(LAST_KEY, address); } catch (e) { /* storage blocked */ }
+        var seen = first && (address === startedAt || address === last);
+        first = false;
+        if (seen) return;
+        var sent = readAddress(new URL(address).search);
+        if (sent.token && sent.token !== window.BOOT.token) { location.replace(address); return; }   // someone else's link: open it
+        if (window.bdProduct) window.bdProduct(sent.product);
+        else window.bdWaitingProduct = sent.product;   // the page below isn't ready yet: it picks this up
+      });
+    }
 
     // Install prompt (Chrome, Edge, Android): kept for the page's "Add Selections" card.
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.bdInstallPrompt = e; });
@@ -487,9 +519,10 @@
  * and opens this page with the product's details filled in. It reads the page's product data
  * (schema.org JSON-LD, which most stores publish for Google Shopping), falling back to Open Graph /
  * microdata tags, plus any text you highlighted. Self-contained: it's turned into the button's code
- * with toString(), so it must not use anything outside itself.
+ * with toString(), so it must not use anything outside itself. toApp: open the installed app instead of
+ * the small window.
  */
-function bdSendToSelections(base, token) {
+function bdSendToSelections(base, token, toApp) {
   var d = document;
   var pick = function (selector) {
     var e = d.querySelector(selector);
@@ -536,6 +569,9 @@ function bdSendToSelections(base, token) {
     var value = String(data[key] || '').replace(/\s+/g, ' ').trim().slice(0, limit);
     if (value) url += '&' + key + '=' + encodeURIComponent(value);
   });
+  // The installed app: an ordinary link, which Chrome and Edge hand to the app's own window. (They never
+  // do that for a small window.) Without the app it opens as a tab. The number makes each click its own.
+  if (toApp) { window.open(url + '&n=' + Date.now(), '_blank', 'noopener'); return; }
   // A small window over the right side of the store page (reused by the next click), so you stay on
   // the store; a phone or a blocked pop-up opens it as a tab or in this one instead.
   var w = 520, h = Math.min(860, (screen.availHeight || 900) - 40);
@@ -917,9 +953,10 @@ function bdSendToSelections(base, token) {
 
   // ───────────── navigation ─────────────
 
-  function go(view) { state.stack.push(view); render(); window.scrollTo(0, 0); }
+  function go(view) { state.typed = false; state.stack.push(view); render(); window.scrollTo(0, 0); }
   function back() {
     if (state.stack.length <= 1) return;
+    state.typed = false;
     if (current().view === 'room') state.picking = null; // leaving the room ends "Select several"
     state.stack.pop();
     render();
@@ -1231,8 +1268,12 @@ function bdSendToSelections(base, token) {
   /** The Selections app (not Google's page), opened in a browser tab rather than installed. */
   function canInstallApp() {
     if (!BOOT.api) return false;
-    const installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
-    return !installed;
+    return !inApp();
+  }
+
+  /** Running as the installed app, in its own window. */
+  function inApp() {
+    return !!(window.bdInApp || navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
   }
 
   function appCard() {
@@ -1523,9 +1564,15 @@ function bdSendToSelections(base, token) {
   // ───────────── browser button ─────────────
 
   /** The button's code, tied to this link (an owner's button only reaches their project). */
-  function bookmarkletCode() {
+  // Where the browser button opens: the installed app, or a small window beside the store. The app and
+  // the browser share this note, so the button made in either one starts out right.
+  const APP_KEY = 'bdSelectionsApp';
+  function noteApp() { try { localStorage.setItem(APP_KEY, '1'); } catch (e) { /* storage blocked */ } }
+  function hasApp() { try { return inApp() || localStorage.getItem(APP_KEY) === '1'; } catch (e) { return inApp(); } }
+
+  function bookmarkletCode(toApp) {
     const base = BOOT.url || '';
-    const code = '(' + bdSendToSelections.toString() + ')(' + JSON.stringify(base) + ',' + JSON.stringify(BOOT.token) + ');void 0';
+    const code = '(' + bdSendToSelections.toString() + ')(' + JSON.stringify(base) + ',' + JSON.stringify(BOOT.token) + (toApp ? ',true' : '') + ');void 0';
     return 'javascript:' + encodeURIComponent(code);
   }
 
@@ -1536,7 +1583,8 @@ function bdSendToSelections(base, token) {
       return;
     }
 
-    const code = bookmarkletCode();
+    const toApp = !!BOOT.api && (state.buttonToApp == null ? hasApp() : state.buttonToApp);
+    const code = bookmarkletCode(toApp);
     const button = el('a', {
       class: 'btn primary', href: code, draggable: 'true', title: 'Drag me to your bookmarks bar',
       style: 'display:block;text-align:center;text-decoration:none;cursor:grab',
@@ -1545,16 +1593,29 @@ function bdSendToSelections(base, token) {
 
     main.appendChild(el('p', { class: 'hint' },
       'On any product page — Ferguson, Virginia Tile, a lighting store — click this button in your browser. ' +
-      'A small window opens beside the store with the product filled in, already pointed at the item you last had ' +
-      'open in Selections. Send it and the window closes; your Selections tab shows the new option straight away.'));
+      (toApp
+        ? 'The Selections app comes to the front with the product filled in, already pointed at the item you last had open.'
+        : 'A small window opens beside the store with the product filled in, already pointed at the item you last had ' +
+          'open in Selections. Send it and the window closes; your Selections tab shows the new option straight away.')));
+    if (BOOT.api) {
+      const choice = (label, value) => el('button', {
+        type: 'button', class: toApp === value ? 'on' : '', 'aria-pressed': String(toApp === value),
+        onclick: () => { state.buttonToApp = value; render(); }
+      }, label);
+      main.appendChild(el('h2', null, 'Where should it open?'));
+      main.appendChild(el('div', { class: 'seg' }, choice('The Selections app', true), choice('A small window', false)));
+      main.appendChild(el('p', { class: 'hint' }, toApp
+        ? 'For Chrome or Edge, with Selections installed from that same browser. If the app isn\'t installed there, it opens as a tab.'
+        : 'Works in any browser, with or without the app.'));
+    }
     main.appendChild(el('p', { class: 'hint' },
-      'Added the button before December 2026? Drag it again (and delete the old one) to get the small window. ' +
-      'The old one still works — it just opens a full tab.'));
+      'Already have the button? After installing the app, or if it opens an old page, drag this one up and delete the old one.'));
 
     main.appendChild(el('h2', null, 'On a computer (Chrome, Edge, Safari, Firefox)'));
     main.appendChild(el('ol', { class: 'hint' },
       el('li', null, 'Show your bookmarks bar: Ctrl+Shift+B (Windows) or ⌘+Shift+B (Mac).'),
-      el('li', null, 'Drag the blue button below up onto the bookmarks bar.')));
+      el('li', null, inApp() ? 'Drag the blue button below onto the bookmarks bar of your browser window. If it won\'t drop there, use Copy button code below.'
+        : 'Drag the blue button below up onto the bookmarks bar.')));
     main.appendChild(button);
 
     main.appendChild(el('details', { class: 'decided' },
@@ -3678,8 +3739,9 @@ function bdSendToSelections(base, token) {
         state.capture = null;
         state.captureTo = null;
         state.picking = null;
+        state.typed = false;
         if (fromButton) tabs.sent(state.project.folderId, result.option, where);
-        if (fromButton && tabs.othersOpen) {
+        if (fromButton && tabs.othersOpen && !inApp()) {   // the app's own window stays open
           // Your Selections tab already shows it: this window has done its job.
           state.stack = [{ view: 'sent', where: where, summary: result.option.summary || payload.product || payload.link }];
           render();
@@ -3807,6 +3869,7 @@ function bdSendToSelections(base, token) {
         state.stack = [{ view: 'rooms' }];
         if (here && here.folderId === home.project.folderId) jumpToHere(here);
         render();
+        takeArriving();
         return;
       }
       state.projects = home.projects || [];
@@ -3818,9 +3881,34 @@ function bdSendToSelections(base, token) {
           jumpToHere(here);
         }
         render();
+        takeArriving();
       });
     }).catch(err => { state.stack = [{ view: 'error', text: errorText(err) }]; render(); });
   }
+
+  /**
+   * The installed app, already open, was handed a product (browser button, or Share on Android). It goes
+   * to the item on screen, or the one last open, with Back leading where it normally would.
+   */
+  let arriving = window.bdWaitingProduct || null;
+  window.bdProduct = product => {
+    if (!hasCapture(product) || !BOOT.token) return;
+    const v = current();
+    if (!v || v.view === 'loading') { arriving = product; return; }
+    if (state.typed && /^(form|combine|phase|leads|import|vendorsetup|vendorbook|vendoredit)$/.test(v.view) && !confirm('Add "' + (product.title || product.url) + '" now? What you\'ve typed on this screen hasn\'t been saved and will be lost.')) return;
+    state.typed = false;
+    state.capture = Object.assign({}, product);
+    state.captureTo = null;
+    state.picking = null;
+    const here = recallHere();
+    if (!state.project || (here && here.folderId !== state.project.folderId)) { start(); return; }
+    const at = state.stack.map(x => x.view).lastIndexOf('rooms');
+    state.stack = at >= 0 ? state.stack.slice(0, at + 1) : [{ view: 'rooms' }];
+    if (here) jumpToHere(here);
+    render();
+    window.scrollTo(0, 0);
+  };
+  function takeArriving() { const p = arriving; arriving = null; if (p) window.bdProduct(p); }
 
   /** Browser button: open the remembered room, and the add form for the remembered item if it's still open. */
   function jumpToHere(here) {
@@ -3835,6 +3923,9 @@ function bdSendToSelections(base, token) {
     }
   }
 
+  document.getElementById('main').addEventListener('input', () => { state.typed = true; });
+  if (inApp()) noteApp();
+  window.addEventListener('appinstalled', noteApp);
   start();
 })();
 </script>
