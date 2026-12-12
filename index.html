@@ -416,10 +416,10 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5d8ee96087.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-4f9519c7a9.
    */
   (function () {
-    var LINK_KEY = 'bdSelectionsLink';
+    var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
     var clip = function (v, n) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, n); };
     var safe = function (v) { v = clip(v, 1500); return /^https?:\/\//i.test(v) ? v : ''; };
 
@@ -444,11 +444,20 @@
     var startedAt = location.href;
     var start = readAddress(location.search);
     var token = start.token;
+    var visiting = false;
+    // The link opened last is the one this device keeps, except that a team link is never replaced: an owner's or the
+    // builder's link is then only visited, and the plain address still opens the team's view. The page finds out whose
+    // link it is (see noteLink in App.html) and keeps the team's under TEAM_KEY.
     try {
+      var saved = clip(localStorage.getItem(LINK_KEY), 100), team = clip(localStorage.getItem(TEAM_KEY), 100);
       // "See what they see" on the team's Links screen (look=1) opens a link without making it this browser's own.
       if (token && /[?&]look=1(&|$)/.test(location.search)) window.bdLook = true;
-      else if (token) localStorage.setItem(LINK_KEY, token);
-      else token = clip(localStorage.getItem(LINK_KEY), 100);
+      else if (token && team && token !== team) visiting = true;
+      else if (token) {
+        if (saved && saved !== token) localStorage.setItem(BEFORE_KEY, saved);   // might be the team's: the page checks
+        localStorage.setItem(LINK_KEY, token);
+      }
+      else token = team || saved;
     } catch (e) { /* storage blocked: the link in the address works for this visit */ }
 
     window.BOOT = {
@@ -456,6 +465,7 @@
       url: location.origin + location.pathname,
       api: 'https://script.google.com/macros/s/AKfycbwY585EmBOUeytcvFM07htZRuvIkvv3MAX2X6M5JIHQsL9jHD74v-I_q0xltchL8iMa/exec',
       appVersion: 1,
+      visiting: visiting,
       capture: start.product
     };
     // Keep the link and product out of the address bar (and out of a reload).
@@ -1541,7 +1551,6 @@ function bdSendToSelections(base, token, toApp) {
       const text = input.value.trim();
       const m = text.match(/[?&]t=([^&#\s]+)/) || text.match(/^([0-9a-f]{20,100})$/i);
       if (!m) { note.replaceChildren(el('div', { class: 'error' }, 'That doesn\'t look like a Selections link. It ends with ?t= and a long code.')); return; }
-      try { localStorage.setItem('bdSelectionsLink', decodeURIComponent(m[1])); } catch (e) { /* storage blocked */ }
       location.replace(BOOT.url + '?t=' + encodeURIComponent(decodeURIComponent(m[1])));
     };
     main.appendChild(el('p', null, 'Paste the Selections link Ballew Designs sent you — from a text or an email. ' +
@@ -1590,7 +1599,12 @@ function bdSendToSelections(base, token, toApp) {
   function renderRooms(main) {
     const project = state.project;
     setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')]
-      : window.bdLook ? [el('button', { onclick: () => location.reload() }, 'Leave preview')] : []);
+      : []);
+    if (state.role !== 'team' && (window.bdLook || BOOT.visiting)) {
+      main.appendChild(el('div', { class: 'banner visiting' },
+        el('div', null, looking() ? 'You\'re looking at the builder\'s link for this project.' : 'You\'re looking at the owners\' link for this project.'),
+        el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: () => location.reload() }, '‹ Back to all projects')));
+    }
     main.appendChild(coverCard());
     main.appendChild(el('p', { class: 'hint' }, state.role === 'owner'
       ? 'Pick a room to see what still needs choosing. Add products you like — Ballew Designs will review them.'
@@ -4492,6 +4506,28 @@ function bdSendToSelections(base, token, toApp) {
     }).catch(err => { state.stack = [{ view: 'error', text: errorText(err) }]; render(); });
   }
 
+  /**
+   * Keeps the team's link safe on this device (the app only). Once a link is known to be the team's, opening an owner's
+   * or the builder's link never takes its place (app/index.template.html). The first time that happens before we know
+   * whose the earlier link was, ask: if it was the team's, put it back.
+   */
+  function noteLink() {
+    if (!BOOT.api || window.bdLook) return;
+    const LINK = 'bdSelectionsLink', TEAM = 'bdSelectionsTeamLink', BEFORE = 'bdSelectionsLinkBefore';
+    const keepTeam = token => { localStorage.setItem(TEAM, token); localStorage.setItem(LINK, token); localStorage.removeItem(BEFORE); };
+    try {
+      if (state.role === 'team') { keepTeam(BOOT.token); return; }
+      const before = localStorage.getItem(BEFORE);
+      if (!before || BOOT.visiting) return;
+      call('apiHome', before).then(home => {
+        if (home.role !== 'team') { localStorage.removeItem(BEFORE); return; }
+        keepTeam(before);
+        BOOT.visiting = true;
+        if (current() && current().view === 'rooms') render();
+      }).catch(err => { if (/isn't valid/.test(errorText(err))) localStorage.removeItem(BEFORE); });
+    } catch (e) { /* storage blocked */ }
+  }
+
   function start() {
     state.stack = [{ view: 'loading' }];
     render();
@@ -4508,6 +4544,7 @@ function bdSendToSelections(base, token, toApp) {
 
     call('apiHome', BOOT.token).then(home => {
       state.role = home.role;
+      noteLink();
       if (looking()) { state.capture = null; arriving = null; }   // nothing can be added from this link
       if (home.project) {
         setProject(home.project);
