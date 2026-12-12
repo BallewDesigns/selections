@@ -252,6 +252,10 @@
   .elevname { font-size: 13px; font-weight: 600; padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .planctl { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .planctl .btn.ghost { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; min-width: 40px; }
+  .seg.where { margin-bottom: 8px; }
+  .walkwrap { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .walkwrap iframe { display: block; width: 100%; height: calc(100vh - 170px); height: calc(100dvh - 170px); min-height: 320px; border: 0; background: #2b2b2b; }
+  .walkwrap .center p { max-width: 46ch; margin: 0 auto 14px; }
   .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
   .legend .key { width: 14px; height: 14px; border-radius: 3px; margin-left: 8px; }
   .legend .key:first-child { margin-left: 0; }
@@ -391,7 +395,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5f2ded0eeb.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a771b65565.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -621,6 +625,7 @@ function bdSendToSelections(base, token, toApp) {
     phone: 'M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
     computer: 'M5 4.5h14a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2zM12 16v4M8 20h8',
     pin: 'M9 3h6l-1 6.5 3.5 3v2h-11v-2l3.5-3zM12 14.5V21',
+    cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
     map: 'M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2zM9 4.5v13M15 6.5v13',
     picture: 'M5.5 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9.8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM4 17l5.5-4.5 3.5 3 3-2.5 4.5 4',
     edit: 'M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19zM14 6.5l3 3',
@@ -987,7 +992,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit)$/;
+  const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1016,6 +1021,8 @@ function bdSendToSelections(base, token, toApp) {
       case 'install': return renderInstall(main);
       case 'plan': return renderPlan(main, v);
       case 'elev': return renderElevation(main, v);
+      case 'walk': return renderWalk(main, v);
+      case 'walksetup': return renderWalkSetup(main);
       case 'schedule': return renderSchedule(main, v);
       case 'phase': return renderPhase(main, v);
       case 'leads': return renderLeads(main);
@@ -1053,6 +1060,19 @@ function bdSendToSelections(base, token, toApp) {
   /** A floor's plan picture (from Revit) with the rooms drawn over it: colored by progress, tap one
    *  to open it. Opened from a room, it zooms in on that room and highlights it. */
   function renderPlan(main, v) {
+    const views = whereViews(v);
+    const shown = views.find(x => x.key === v.show) || views[0];
+    if (views.length > 1) {
+      main.appendChild(el('div', { class: 'seg floors where', role: 'tablist' }, views.map(x => el('button', {
+        class: x === shown ? 'on' : '', role: 'tab', 'aria-selected': String(x === shown), onclick: () => { v.show = x.key; render(); }
+      }, x.label))));
+    }
+    const walk = () => {
+      if (!state.project.walkthrough || (!v.room && !v.item)) return;
+      main.appendChild(walkCard('Opens at the starting view of the house' + (v.room ? ' — walk to ' + roomTitle(v.room) + ' from there.' : '.')));
+    };
+    if (shown && shown.key !== 'plan') { renderWherePicture(main, v, shown); walk(); return; }
+
     const outlines = outlinesFor(v.level);
     const here = v.room && outlines[v.room] ? v.room : '';
     const item = v.item ? findSelection(v.item) : null;
@@ -1151,19 +1171,154 @@ function bdSendToSelections(base, token, toApp) {
       if (img.complete && img.naturalWidth) start(); else img.addEventListener('load', start, { once: true });
     };
 
+    walk();
+
     loadPicture('apiPlan', file).then(src => {
-      if (current() !== v) return;
+      if (current() !== v || !holder.isConnected) return;
       if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No plan picture for this floor yet.')); return; }
       show(src);
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The plan didn't load. " + errorText(err))); });
   }
 
+  /**
+   * The ways to show where something is: for an item, the elevations and 3D views it's marked on and its floor's
+   * plan; for a room, the plan and all its 3D views. [{ key, label, fn, file, alt, spots }]
+   */
+  function whereViews(v) {
+    const room = v.room ? state.project.rooms.find(r => r.name === v.room) : null;
+    const item = v.item ? findSelection(v.item) : null;
+    const keys = item ? item.selection.keys || [] : [];
+    // Pictures showing the most of it first; one that adds nothing new is left out (both mirrors on one view: one tab).
+    const fewest = list => {
+      const seen = new Set();
+      const has = x => keys.filter(k => (x.all || {})[k]);
+      return !item ? list : list.slice().sort((a, b) => has(b).length - has(a).length).filter(x => { const fresh = has(x).filter(k => !seen.has(k)); fresh.forEach(k => seen.add(k)); return fresh.length; });
+    };
+    const marks = all => { const out = []; keys.forEach(k => { const p = (all || {})[k] || []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); }); return out; };
+    const numbered = (list, word) => list.map((x, i) => Object.assign(x, { label: list.length > 1 ? word + ' ' + (i + 1) : word }));
+    const elevs = !item || !room ? [] : numbered(fewest((room.elevations || []).map(e => ({ key: 'e:' + e.file, fn: 'apiElevation', file: e.file, alt: e.name, all: e.spots, spots: marks(e.spots) }))), 'Elevation');
+    const views = !room ? [] : numbered(fewest((room.views3d || []).map(p => ({ key: '3:' + p.file, fn: 'apiView3d', file: p.file, alt: '3D view of ' + roomTitle(room.name), all: p.spots, spots: marks(p.spots) }))), '3D view');
+    const plan = planFor(v.level) && (!item || spotsFor(v.level, keys).length) ? [{ key: 'plan', label: 'Floor plan' }] : [];
+    return elevs.concat(plan, views);
+  }
+
+  /** An elevation or a 3D view with the item's spots on it: opens closer in on them, − / + to zoom. */
+  function renderWherePicture(main, v, view) {
+    const item = v.item ? findSelection(v.item) : null;
+    const is3d = view.fn === 'apiView3d';
+    setHeader(view.label, item ? 'Where ' + item.selection.label + ' goes' : roomTitle(v.room));
+    main.appendChild(el('p', { class: 'hint' }, (item
+      ? (view.spots.length === 1 ? 'The marked spot is' : 'The ' + view.spots.length + ' marked spots are') + ' where ' + item.selection.label +
+        (view.spots.length === 1 ? ' goes' : ' go') + ' in ' + roomTitle(v.room) + '.'
+      : roomTitle(v.room) + ' from above.') +
+      (is3d ? ' The ceiling and nearest walls are cut away so you can see in. Fixtures show as drawn, not as picked.' : '')));
+    const controls = el('div', { class: 'planctl' });
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the picture…'));
+    main.appendChild(controls);
+    main.appendChild(holder);
+
+    loadPicture(view.fn, view.file).then(src => {
+      if (!holder.isConnected) return;
+      if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No picture for this yet.')); return; }
+      const img = el('img', { class: 'plan', src: src, alt: view.alt });
+      const stage = el('div', { class: 'planstage' }, img,
+        view.spots.map(([x, y], i) => el('div', { class: 'spot', style: 'left:' + (x * 100) + '%;top:' + (y * 100) + '%' }, view.spots.length > 1 ? String(i + 1) : '')));
+      let zoom = 1;
+      const setZoom = (z, fx, fy) => {
+        zoom = Math.max(1, Math.min(6, z));
+        stage.style.width = (zoom * 100) + '%';
+        holder.classList.toggle('zoomed', zoom > 1);
+        requestAnimationFrame(() => {
+          holder.scrollLeft = fx * stage.offsetWidth - holder.clientWidth / 2;
+          holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2;
+        });
+      };
+      const centre = () => [(holder.scrollLeft + holder.clientWidth / 2) / (stage.offsetWidth || 1), (holder.scrollTop + holder.clientHeight / 2) / (stage.offsetHeight || 1)];
+      const showSpots = () => {
+        const b = bounds(view.spots.flat());
+        setZoom(Math.min(2.6, 0.7 / Math.max(b.w, b.h, 0.01)), b.x + b.w / 2, b.y + b.h / 2);
+      };
+      img.addEventListener('click', e => {
+        const r = img.getBoundingClientRect();
+        if (zoom > 1) setZoom(1, 0.5, 0.5);
+        else setZoom(2.5, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      });
+      controls.replaceChildren(...[
+        el('button', { class: 'btn ghost', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.6, ...centre()) }, '−'),
+        el('button', { class: 'btn ghost', 'aria-label': 'Zoom in', onclick: () => setZoom(zoom * 1.6, ...centre()) }, '+'),
+        view.spots.length ? el('button', { class: 'btn ghost', onclick: () => setZoom(1, 0.5, 0.5) }, is3d ? 'Whole room' : 'Whole wall') : null,
+        view.spots.length ? el('button', { class: 'btn ghost', onclick: showSpots }, view.spots.length > 1 ? 'Show the spots' : 'Show the spot') : null].filter(Boolean));
+      holder.replaceChildren(stage);
+      if (view.spots.length && isNarrow()) { if (img.complete && img.naturalWidth) showSpots(); else img.addEventListener('load', showSpots, { once: true }); }
+    }).catch(err => { if (holder.isConnected) holder.replaceChildren(retryBox("The picture didn't load. " + errorText(err))); });
+  }
+
+  /** A small screen: pictures open closer in. */
+  function isNarrow() { return window.innerWidth < 700; }
+
+  // ───────────── 3D walk-through (Enscape) ─────────────
+
+  function walkCard(text) {
+    return el('button', { class: 'card walkcard', style: 'margin-top:12px', onclick: () => go({ view: 'walk' }) },
+      cardIcon('cube'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Walk through the house in 3D'), el('div', { class: 'meta' }, text)),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  /** The Enscape model in a frame. It's a big download, so it waits for a tap. */
+  function renderWalk(main, v) {
+    const url = state.project.walkthrough;
+    if (!url) { back(); return; }
+    setHeader('3D walk-through', projectTitle(), state.role === 'team' ? [el('button', { onclick: () => go({ view: 'walksetup' }) }, 'Change link')] : []);
+    const start = el('div', { class: 'center' },
+      el('p', null, 'This is a large download (often 50–100 MB). Wi‑Fi is best, and a computer is easiest to move around with.'),
+      el('button', { class: 'btn primary', onclick: () => {
+        v.open = true;
+        holder.replaceChildren(frame());
+      } }, 'Start the walk-through'));
+    const frame = () => el('iframe', { src: url, title: '3D walk-through of ' + projectTitle(), allow: 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope',
+      sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-pointer-lock', referrerpolicy: 'no-referrer' });
+    const holder = el('div', { class: 'walkwrap' }, v.open ? frame() : start);
+    main.appendChild(holder);
+    main.appendChild(el('p', { class: 'hint', style: 'margin-top:10px' }, 'Arrow keys move, dragging looks around, and M shows a small map. It shows the house as designed when it was last updated, not your picks. ',
+      el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Open it full size')));
+  }
+
+  /** Team: paste, change or remove the project's Enscape link. */
+  function renderWalkSetup(main) {
+    if (state.role !== 'team') { back(); return; }
+    const now = state.project.walkthrough || '';
+    setHeader('3D walk-through', projectTitle());
+    main.appendChild(el('p', { class: 'hint' }, 'In Enscape, upload a web standalone to Chaos Cloud, set sharing to “Anyone can view”, and paste its link here. ' +
+      'To update it later, replace the upload in Enscape: the link stays the same.'));
+    const input = el('input', { type: 'url', id: 'walkUrl', value: now, placeholder: 'https://cloud.chaos.com/collaboration/file/…' });
+    main.appendChild(fieldRow('Enscape link', input));
+    main.appendChild(el('p', { class: 'hint' }, 'Everyone with this project\'s Selections link can open it, and anyone they pass it on to can see the house without signing in.'));
+    const save = (url, button) => {
+      button.disabled = true;
+      const project = state.project;
+      call('apiSetWalkthrough', BOOT.token, project.folderId, url, myName()).then(r => {
+        project.walkthrough = r.url;
+        toast(r.url ? 'Walk-through saved.' : 'Walk-through taken off.');
+        // Back to where it was opened from (not to a walk-through that's gone).
+        state.stack.pop();
+        if (!r.url && current() && current().view === 'walk') state.stack.pop();
+        render();
+      }).catch(err => { button.disabled = false; toast(errorText(err)); });
+    };
+    main.appendChild(el('button', { class: 'btn primary', onclick: e => {
+      if (!input.value.trim()) { toast('Paste the link from Chaos Cloud first.'); input.focus(); return; }
+      save(input.value.trim(), e.currentTarget);
+    } }, 'Save'));
+    if (now) main.appendChild(el('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: e => save('', e.currentTarget) }, 'Take it off the page'));
+  }
+
   function pictureKey(project, path) { return 'pic:' + project.folderId + ':' + path + ':' + ((project.pictures || {})[path] || 0); }
 
-  /** A picture from _Web (cover / plans / elevations) as a data URL. Kept on the phone until Selections Sync
+  /** A picture from _Web (cover / plans / elevations / 3D views) as a data URL. Kept on the phone until Selections Sync
    *  saves a new one (the project lists when each changed), so it's fetched once, not every visit. */
   function loadPicture(fn, file) {
-    const path = (fn === 'apiCover' ? '' : fn === 'apiPlan' ? 'plans/' : 'elevations/') + file;
+    const path = ({ apiCover: '', apiPlan: 'plans/', apiElevation: 'elevations/', apiView3d: 'views3d/' })[fn] + file;
     const stamp = (state.project.pictures || {})[path] || 0;
     const key = pictureKey(state.project, path);
     if (!state.picCache[key]) {
@@ -1479,6 +1634,10 @@ function bdSendToSelections(base, token, toApp) {
           el('span', { class: 'chev' }, '›'));
       })));
     }
+    if (!state.capture && state.project.walkthrough) main.appendChild(walkCard('See the whole house as it\'s designed.'));
+    else if (!state.capture && state.role === 'team') {
+      main.appendChild(el('button', { class: 'btn ghost planbtn', style: 'margin-top:12px', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
+    }
     if (state.role === 'owner' && !state.capture && canInstallApp()) main.appendChild(appCard());
     if (state.role === 'owner' && !state.capture && !isPhone()) main.appendChild(installCard());
   }
@@ -1675,7 +1834,7 @@ function bdSendToSelections(base, token, toApp) {
       progressBar(counts.done, counts.all),
       el('div', { class: 'meta' }, counts.done + ' of ' + counts.all + ' decided' +
         (counts.waiting ? ' · ' + counts.waiting + ' waiting for approval' : ''),
-        planFor(room.level) && !picking ? el('button', {
+        !room.house && !picking && whereViews({ level: room.level, room: room.name }).length ? el('button', {
           class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: room.level, room: room.name })
         }, icon('map'), 'Where is this?') : null)));
 
@@ -1869,7 +2028,7 @@ function bdSendToSelections(base, token, toApp) {
           class: 'btn ghost', onclick: ev => sendCombine(selection.keys || [], '', ev.currentTarget)
         }, 'Separate into its items')) : null));
     }
-    if (planFor(room.level) && spotsFor(room.level, selection.keys).length) {
+    if (!room.house && whereViews({ level: room.level, room: room.name, item: selection.id }).length) {
       main.appendChild(el('button', {
         class: 'btn ghost planbtn', style: 'margin:-6px 0 10px',
         onclick: () => go({ view: 'plan', level: room.level, room: room.name, item: selection.id })
