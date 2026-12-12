@@ -269,7 +269,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-ad9f40d8d0.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-c64492e7b3.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -606,7 +606,7 @@ function bdSendToSelections(base, token) {
   /** Options for a selection, best first: approved, the owner's favorites, then newest. */
   function optionsFor(s) {
     const rank = o => (o.status === 'Approved' ? 0 : o.status === 'Not Chosen' ? 3 : o.favorite ? 1 : 2);
-    return (s.options || []).map(withEdit).concat(pendingFor(s))
+    return (s.options || []).filter(o => !isRemoved(o)).map(withEdit).concat(pendingFor(s))
       .slice()
       .sort((a, b) => rank(a) - rank(b) ||
         String(b.submittedAt || b.submittedDate || '').localeCompare(String(a.submittedAt || a.submittedDate || '')));
@@ -672,6 +672,7 @@ function bdSendToSelections(base, token) {
     project.house = project.house || [];
     project.scopes = project.scopes || [];
     project.combines = project.combines || [];
+    project.removals = project.removals || [];
     project.houseRoom = project.house.length
       ? { name: '(Whole house)', title: 'Whole house', level: '', house: true, elevations: [], selections: project.house }
       : null;
@@ -702,6 +703,12 @@ function bdSendToSelections(base, token) {
     return shown;
   }
 
+  /** Removed on the page and waiting for Selections Sync to take it off the workbook. */
+  function isRemoved(o) { return ((state.project && state.project.removals) || []).some(r => r.id === o.id); }
+
+  /** An approved pick for this item that was removed on the page (the item reopens at the next update). */
+  function removedPick(s) { return (s.options || []).find(o => o.status === 'Approved' && isRemoved(o)) || null; }
+
   /** The team can fix any option; an owner link only the owners' own. Not ones turned down. */
   function canEdit(o) {
     if (!(state.role === 'team' || o.role === 'owner')) return false;
@@ -712,7 +719,7 @@ function bdSendToSelections(base, token) {
   function findOption(id) {
     for (const room of allRooms()) {
       for (const s of room.selections || []) {
-        const o = (s.options || []).find(x => x.id === id);
+        const o = (s.options || []).find(x => x.id === id && !isRemoved(x));
         if (o) return { option: withEdit(o), selection: s, room };
       }
     }
@@ -1436,12 +1443,14 @@ function bdSendToSelections(base, token) {
     const live = opts.filter(o => o.status !== 'Not Chosen');
     // Waiting: lead with what was just sent (not reviewed yet), else the owner's pick.
     const sent = pendingFor(s);
-    const lead = st === 'done' ? (s.options || []).find(o => o.status === 'Approved')
+    const lead = st === 'done' ? (s.options || []).find(o => o.status === 'Approved' && !isRemoved(o))
       : st === 'waiting' ? (sent[sent.length - 1] || live.find(o => o.role === 'owner' && o.favorite) || live.find(o => o.role === 'owner') || live[0])
         : null;
 
     let line;
-    if (st === 'done') {
+    if (st === 'done' && removedPick(s)) {
+      line = el('div', { class: 'meta' }, 'Pick removed — opens again at the next update');
+    } else if (st === 'done') {
       line = el('div', { class: 'picked' }, '✓ ', selectedText(s) || 'Decided');
     } else if (st === 'waiting') {
       const word = lead && lead.pending ? 'Sent: ' : lead && lead.role === 'owner' ? 'Picked: ' : 'Suggested: ';
@@ -1551,7 +1560,13 @@ function bdSendToSelections(base, token) {
     const options = optionsFor(selection);
     const approved = options.find(o => o.status === 'Approved');
 
-    if (st === 'done') {
+    const gone = removedPick(selection);
+    if (gone) {
+      main.appendChild(el('div', { class: 'banner' }, el('strong', null, 'The approved pick was removed: '), optionTitle(gone),
+        el('div', { class: 'hint', style: 'margin:4px 0 0' }, 'This item opens for picking again at the next update.')));
+    }
+
+    if (st === 'done' && !gone) {
       main.appendChild(el('h2', null, 'Selected'));
       if (approved) main.appendChild(optionCard(approved, selection));
       else main.appendChild(el('div', { class: 'option approved' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, '✓ ' + (selectedText(selection) || 'Decided')))));
@@ -2642,6 +2657,31 @@ function bdSendToSelections(base, token) {
 
   // ───────────── add-option form ─────────────
 
+  /** "Remove this option" from the edit screen. A waiting one is deleted at once; a reviewed one leaves the
+   *  page now and the workbook at the next update (an approved one reopens its item then). */
+  function removeOption(editing, sendButton, errorBox) {
+    const o = editing.option;
+    const waiting = o.pending && !o.edit;
+    const question = waiting ? 'Remove this option? It hasn\'t been reviewed yet, so it\'s deleted right away.'
+      : o.status === 'Approved' ? 'This is the approved pick. Remove it? The item opens for picking again at the next update.'
+      : 'Remove this option? It comes off the page now, and off the Selections workbook at the next update.';
+    if (!confirm(question)) return;
+    const name = (document.querySelector('input[name="submittedBy"]') || {}).value || localStorage.getItem(NAME_KEY) || '';
+    sendButton.disabled = true;
+    errorBox.textContent = '';
+    call('apiRemove', BOOT.token, state.project.folderId, o.id, name).then(result => {
+      // Its waiting correction (if any) is gone either way.
+      state.project.pending = (state.project.pending || []).filter(p => !(p.id === o.id && (p.edit || result.removed === 'now')));
+      if (result.removed === 'atSync') state.project.removals = (state.project.removals || []).concat([{ id: o.id, by: name }]);
+      toast(result.removed === 'now' ? 'Removed.' : o.status === 'Approved' ? 'Removed — the item reopens at the next update.' : 'Removed.');
+      back();
+    }).catch(err => {
+      errorBox.appendChild(el('div', { class: 'error' }, errorText(err)));
+      sendButton.disabled = false;
+      window.scrollTo(0, 0);
+    });
+  }
+
   function renderForm(main, v) {
     if (v.replace) { state.stack.splice(state.stack.length - 2, 1); v.replace = false; }
     // Fixing an option already sent (v.editId), one item (v.id), several ticked in "Select several"
@@ -2765,6 +2805,11 @@ function bdSendToSelections(base, token) {
     const sendLabel = editing ? 'Save changes' : 'Send to Ballew Designs';
     const sendButton = el('button', { type: 'submit', class: 'btn primary' }, sendLabel);
     form.appendChild(sendButton);
+    if (editing) {
+      form.appendChild(el('button', {
+        type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: () => removeOption(editing, sendButton, errorBox)
+      }, '🗑 Remove this option'));
+    }
 
     main.appendChild(errorBox);
     main.appendChild(form);
