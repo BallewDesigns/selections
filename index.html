@@ -395,7 +395,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a771b65565.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-b6557b98aa.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -3377,7 +3377,7 @@ function bdSendToSelections(base, token, toApp) {
           phoneLinks(phones),
           email ? el('a', { class: 'btn vbtn', href: 'mailto:' + email.split(',')[0].trim() }, icon('mail'), 'Email') : null,
           v.website ? el('a', { class: 'btn vbtn', href: v.website, target: '_blank', rel: 'noopener noreferrer' }, icon('globe'), 'Website') : null,
-          l.vendor && where && !/^several/i.test(v.location || '') ? el('a', { class: 'btn vbtn', target: '_blank', rel: 'noopener noreferrer',
+          l.vendor && where && !/^(several|online)/i.test(v.location || '') ? el('a', { class: 'btn vbtn', target: '_blank', rel: 'noopener noreferrer',
             href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address ? v.name + ', ' + v.address : where) }, icon('map'), 'Directions') : null));
     })));
   }
@@ -3430,7 +3430,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function parsePhones(text) {
     return String(text || '').split(/[,;\n]+/).map(part => {
-      const m = /^\s*([A-Za-z]+)?\.?:?\s*([+\d(][\d\s().+\-x]{6,})\s*$/i.exec(part);
+      const m = /^\s*([A-Za-z][A-Za-z '&\-]*?)?\.?:?\s*([+\d(][\d\s().+\-x]{6,})\s*$/i.exec(part);
       if (!m) return null;
       const label = m[1] ? (PHONE_LABELS[m[1].toLowerCase()] || m[1][0].toUpperCase() + m[1].slice(1)) : '';
       return { label, number: m[2].trim() };
