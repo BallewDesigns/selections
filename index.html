@@ -269,7 +269,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-59cdc7adc7.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-ad9f40d8d0.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -796,6 +796,7 @@ function bdSendToSelections(base, token) {
       case 'combine': return renderCombine(main, v);
       case 'sent': return renderSent(main, v);
       case 'appinstall': return renderAppInstall(main);
+      case 'link': return renderLink(main);
     }
   }
 
@@ -1091,6 +1092,31 @@ function bdSendToSelections(base, token) {
     }
     main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' },
       'Your link is kept on this device, so you won\'t need it again here. Keep it private — anyone with it can see the project.'));
+  }
+
+  /**
+   * The app opened without a link (typed in, or a bookmark): paste the link instead. Any Selections
+   * link works, the app's or the old google.com one; only its ?t= code is kept, on this device.
+   */
+  function renderLink(main) {
+    setHeader('Selections', 'Ballew Designs');
+    const input = el('input', { type: 'text', inputmode: 'url', id: 'linkPaste', autocomplete: 'off', placeholder: 'https://…?t=…' });
+    const note = el('div');
+    const open = () => {
+      const text = input.value.trim();
+      const m = text.match(/[?&]t=([^&#\s]+)/) || text.match(/^([0-9a-f]{20,100})$/i);
+      if (!m) { note.replaceChildren(el('div', { class: 'error' }, 'That doesn\'t look like a Selections link. It ends with ?t= and a long code.')); return; }
+      try { localStorage.setItem('bdSelectionsLink', decodeURIComponent(m[1])); } catch (e) { /* storage blocked */ }
+      location.replace(BOOT.url + '?t=' + encodeURIComponent(decodeURIComponent(m[1])));
+    };
+    main.appendChild(el('p', null, 'Paste the Selections link Ballew Designs sent you — from a text or an email. ' +
+      'You only need to do this once on each phone or computer.'));
+    main.appendChild(el('form', { onsubmit: e => { e.preventDefault(); open(); } },
+      el('label', { for: 'linkPaste' }, 'Your link'), input, note,
+      el('button', { class: 'btn primary', type: 'submit', style: 'margin-top:12px' }, 'Open Selections')));
+    main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' },
+      'No link? Ask Ballew Designs for one. Keep it private — anyone with it can see the project.'));
+    setTimeout(() => input.focus(), 50);
   }
 
   function renderLoading(main, text) {
@@ -2949,7 +2975,7 @@ function bdSendToSelections(base, token) {
     state.stack = [{ view: 'loading' }];
     render();
     if (!BOOT.token) {
-      state.stack = [{ view: 'error', text: 'Open this page from the link Ballew Designs sent you.' }];
+      state.stack = [BOOT.api ? { view: 'link' } : { view: 'error', text: 'Open this page from the link Ballew Designs sent you.' }];
       render();
       return;
     }
