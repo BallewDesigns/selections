@@ -416,7 +416,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a838238753.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5d8ee96087.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -445,7 +445,9 @@
     var start = readAddress(location.search);
     var token = start.token;
     try {
-      if (token) localStorage.setItem(LINK_KEY, token);
+      // "See what they see" on the team's Links screen (look=1) opens a link without making it this browser's own.
+      if (token && /[?&]look=1(&|$)/.test(location.search)) window.bdLook = true;
+      else if (token) localStorage.setItem(LINK_KEY, token);
       else token = clip(localStorage.getItem(LINK_KEY), 100);
     } catch (e) { /* storage blocked: the link in the address works for this visit */ }
 
@@ -616,7 +618,7 @@ function bdSendToSelections(base, token, toApp) {
   const UNITS = ['EA', 'SF', 'LF', 'SY', 'Box', 'Set'];
 
   const state = {
-    role: null,          // 'team' | 'owner'
+    role: null,          // 'team' | 'owner' | 'builder' (looks, never changes anything)
     projects: [],
     project: null,
     stack: [],           // views: {view, ...}
@@ -812,6 +814,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Plain words for the workbook statuses. */
   function statusLabel(status) {
+    if (looking() && status === 'Needs Selection') return 'Not picked yet';
     switch (status) {
       case 'Needs Selection': return 'To pick';
       case 'Options Sent': return 'Options to look at';
@@ -1023,11 +1026,16 @@ function bdSendToSelections(base, token, toApp) {
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
   const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
+  /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
+  function looking() { return state.role === 'builder'; }
+  const CHANGES = /^(form|combine|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+
   function render() {
     const main = document.getElementById('main');
     main.replaceChildren();
     const v = current();
     if (!v) return;
+    if (looking() && CHANGES.test(v.view)) { back(); return; }
     main.className = NARROW.test(v.view) ? 'narrow' : '';
 
     if (state.capture && v.view !== 'form') {
@@ -1577,15 +1585,20 @@ function bdSendToSelections(base, token, toApp) {
     if (!state.capture && !isPhone()) main.appendChild(installCard());
   }
 
+  function toPickText() { return looking() ? ' not picked yet' : ' to pick'; }
+
   function renderRooms(main) {
     const project = state.project;
-    setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Owner link')] : []);
+    setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')]
+      : window.bdLook ? [el('button', { onclick: () => location.reload() }, 'Leave preview')] : []);
     main.appendChild(coverCard());
     main.appendChild(el('p', { class: 'hint' }, state.role === 'owner'
       ? 'Pick a room to see what still needs choosing. Add products you like — Ballew Designs will review them.'
+      : looking() ? 'What\'s been decided so far, room by room. Items marked “Not picked yet” aren\'t ready to order.' +
+        (project.generatedAt ? ' List from ' + friendlyDate(project.generatedAt) + '.' : '')
       : 'Pick a room to see its selections and add options.'));
 
-    const topCards = el('div', { class: 'topcards' }, scheduleCard(), vendorsCard(), specsCard());
+    const topCards = el('div', { class: 'topcards' }, looking() ? null : scheduleCard(), vendorsCard(), specsCard());
     main.appendChild(topCards);
 
     // Whole house: windows, doors, trim, recessed lights, switches and outlets… picked once for every room.
@@ -1594,7 +1607,7 @@ function bdSendToSelections(base, token, toApp) {
       const done = hs.filter(s => stage(s) === 'done').length;
       const toPick = hs.filter(s => stage(s) === 'pick').length;
       const waiting = hs.filter(s => stage(s) === 'waiting').length;
-      const meta = [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
+      const meta = [toPick ? toPick + toPickText() : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
       const urgent = countFirst(hs);
       topCards.appendChild(el('button', { class: 'card house', onclick: () => { state.filter = 'all'; go({ view: 'room', room: project.houseRoom.name }); } },
         cardIcon('house'),
@@ -1655,7 +1668,7 @@ function bdSendToSelections(base, token, toApp) {
         const done = sels.filter(s => stage(s) === 'done').length;
         const toPick = sels.filter(s => stage(s) === 'pick').length;
         const waiting = sels.filter(s => stage(s) === 'waiting').length + newItemsPending(room.name).length;
-        const meta = [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
+        const meta = [toPick ? toPick + toPickText() : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
         const urgent = countFirst(sels);
         return el('button', { class: 'card', onclick: () => { state.filter = 'all'; go({ view: 'room', room: room.name }); } },
           el('div', { class: 'grow' },
@@ -1671,7 +1684,7 @@ function bdSendToSelections(base, token, toApp) {
     else if (!state.capture && state.role === 'team') {
       main.appendChild(el('button', { class: 'btn ghost planbtn', style: 'margin-top:12px', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
     }
-    if (state.role === 'owner' && !state.capture && canInstallApp()) main.appendChild(appCard());
+    if (state.role !== 'team' && !state.capture && canInstallApp()) main.appendChild(appCard());
     if (state.role === 'owner' && !state.capture && !isPhone()) main.appendChild(installCard());
   }
 
@@ -1854,7 +1867,7 @@ function bdSendToSelections(base, token, toApp) {
     const picking = state.picking && state.picking.room === room.name ? state.picking : null;
     const openSels = sels.filter(s => stage(s) !== 'done');
 
-    setHeader(roomTitle(room.name), [room.level, projectTitle()].filter(Boolean).join(' · '), picking ? [] : openSels.length >= 2 ? [
+    setHeader(roomTitle(room.name), [room.level, projectTitle()].filter(Boolean).join(' · '), picking || looking() ? [] : openSels.length >= 2 ? [
       el('button', { onclick: () => { state.picking = { room: room.name, ids: new Set() }; render(); } }, 'Select several')
     ] : []);
 
@@ -1874,7 +1887,8 @@ function bdSendToSelections(base, token, toApp) {
 
     if (room.house && !picking) {
       main.appendChild(el('p', { class: 'hint' }, 'Each of these is picked once and used in every room. ' +
-        (state.role === 'team' ? 'A room that needs something different (a decorative wall) can be picked separately from that room\'s item.'
+        (looking() ? 'A room that has its own pick says so.'
+          : state.role === 'team' ? 'A room that needs something different (a decorative wall) can be picked separately from that room\'s item.'
           : 'If a room needs something different, Ballew Designs can pick it separately.')));
     }
 
@@ -1903,7 +1917,7 @@ function bdSendToSelections(base, token, toApp) {
           'A vanity, its top and faucet: combine them into one selection with one pick and one price.')));
     } else {
       // Filter
-      const filters = [['all', 'All']].concat(counts.first ? [['first', 'Decide first']] : [], [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
+      const filters = [['all', 'All']].concat(counts.first ? [['first', 'Decide first']] : [], looking() ? [['done', 'Decided'], ['pick', 'Not picked yet']] : [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
       main.appendChild(el('div', { class: 'seg', role: 'tablist' }, filters.map(([key, text]) =>
         el('button', {
           role: 'tab', 'aria-selected': String(state.filter === key), class: state.filter === key ? 'on' : '',
@@ -1957,7 +1971,7 @@ function bdSendToSelections(base, token, toApp) {
       return;
     }
 
-    if (room.house) return; // new items belong to a room
+    if (room.house || looking()) return; // new items belong to a room
 
     const suggestions = newItemsPending(room.name);
     if (suggestions.length) {
@@ -1973,6 +1987,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** An item nobody has sent anything for yet; owners shouldn't feel it's on them. */
   function noOptionsText(midSentence) {
+    if (looking()) return midSentence ? 'not picked yet' : 'Not picked yet';
     return state.role === 'owner' ? 'Ballew Designs is gathering options' : midSentence ? 'no options yet' : 'No options yet';
   }
 
@@ -1988,7 +2003,9 @@ function bdSendToSelections(base, token, toApp) {
         : null;
 
     let line;
-    if (st === 'done' && removedPick(s)) {
+    if (s.changing) {
+      line = el('div', { class: 'meta urgent' }, selectedText(s) || 'Decided', ' — being changed, check first');
+    } else if (st === 'done' && removedPick(s)) {
       line = el('div', { class: 'meta' }, 'Pick removed — opens again at the next update');
     } else if (st === 'done') {
       line = el('div', { class: 'picked' }, '✓ ', selectedText(s) || 'Decided');
@@ -2002,7 +2019,7 @@ function bdSendToSelections(base, token, toApp) {
       const hl = optionsFor(h).filter(o => o.status !== 'Not Chosen').length;
       line = el('div', { class: 'meta' }, icon('house'), 'Whole-house pick · ' + (hl ? hl + ' option' + (hl === 1 ? '' : 's') : noOptionsText(true)));
     } else {
-      line = el('div', { class: 'meta' }, s.parts ? icon('link') : null, [s.parts ? partsText(s) : s.spread || qty(s), live.length ? live.length + ' option' + (live.length === 1 ? '' : 's') + ' to look at' : noOptionsText(),
+      line = el('div', { class: 'meta' }, s.parts ? icon('link') : null, [s.parts ? partsText(s) : s.spread || qty(s), looking() ? '' : live.length ? live.length + ' option' + (live.length === 1 ? '' : 's') + ' to look at' : noOptionsText(),
         s.separate === true ? 'picked for this room' : ''].filter(Boolean).join(' · '));
     }
     const waitingCombine = combinePending(s);
@@ -2016,7 +2033,7 @@ function bdSendToSelections(base, token, toApp) {
     const short = st === 'done' ? null
       : st === 'waiting' ? el('span', { class: 'chip ' + (s.status === 'Client Selected' ? 'picked' : 'pending') }, 'Waiting')
         : s.status === 'Options Sent' ? el('span', { class: 'chip sent' }, 'Options')
-          : el('span', { class: 'chip needs' }, 'To pick');
+          : el('span', { class: 'chip needs' }, looking() ? 'Not yet' : 'To pick');
 
     const prio = st === 'done' ? null : priorityBadge(priorityOf(s));
 
@@ -2054,11 +2071,11 @@ function bdSendToSelections(base, token, toApp) {
     if (selection.parts || waitingCombine) {
       main.appendChild(el('div', { class: 'banner house' },
         selection.parts ? el('div', null, el('strong', null, 'Ordered as one: '), partsText(selection),
-          el('div', { class: 'hint', style: 'margin:4px 0 0' }, 'Options and the pick cover all of these, with one price.')) : null,
+          el('div', { class: 'hint', style: 'margin:4px 0 0' }, looking() ? 'One pick covers all of these.' : 'Options and the pick cover all of these, with one price.')) : null,
         waitingCombine ? el('div', null, waitingCombine.name
           ? 'Will be combined into “' + waitingCombine.name + '” after the next update' + (waitingCombine.role === 'owner' && state.role === 'team' ? ' (asked by ' + (waitingCombine.by || 'the owners') + ' — reviewed at Selections Sync).' : '.')
           : 'Will be separated into its items after the next update.') : null,
-        selection.parts && !waitingCombine && !room.house ? el('div', { class: 'bannerbtns' }, el('button', {
+        selection.parts && !waitingCombine && !room.house && !looking() ? el('div', { class: 'bannerbtns' }, el('button', {
           class: 'btn ghost', onclick: ev => sendCombine(selection.keys || [], '', ev.currentTarget)
         }, 'Separate into its items')) : null));
     }
@@ -2100,6 +2117,17 @@ function bdSendToSelections(base, token, toApp) {
 
     const seeAt = seeItAt(selection);
     if (seeAt) main.appendChild(seeAt);
+
+    if (looking()) {
+      const picks = optionsFor(selection);
+      if (selection.changing) main.appendChild(el('div', { class: 'error' }, el('strong', null, 'This pick is being changed. '), 'Check with Ballew Designs before ordering.'));
+      if (st !== 'done') { main.appendChild(el('div', { class: 'banner' }, 'Not picked yet. Please don\'t order this one until it\'s decided.')); return; }
+      main.appendChild(el('div', { class: 'opthead' }, el('h2', null, 'Selected')));
+      if (picks.length) main.appendChild(el('div', { class: 'list' }, picks.map(o => optionCard(o, selection))));
+      else main.appendChild(el('div', { class: 'option approved' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, '✓ ' + (selectedText(selection) || 'Decided')))));
+      if (selection.noted) main.appendChild(el('p', { class: 'hint', style: 'margin-top:12px' }, 'Ballew Designs has a note about this one. Ask before ordering.'));
+      return;
+    }
 
     const options = optionsFor(selection);
     const approved = options.find(o => o.status === 'Approved');
@@ -2216,7 +2244,7 @@ function bdSendToSelections(base, token, toApp) {
       thumb,
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, (o.favorite ? '★ ' : '') + optionTitle(o)),
-        el('div', { class: 'meta' }, [o.supplier, by, friendlyDate(o.submittedAt || o.submittedDate)].filter(Boolean).join(' · ')),
+        el('div', { class: 'meta' }, (looking() ? [o.finish && 'Finish: ' + o.finish, o.size && 'Size: ' + o.size, o.supplier && 'From ' + o.supplier] : [o.supplier, by, friendlyDate(o.submittedAt || o.submittedDate)]).filter(Boolean).join(' · ')),
         also.length ? el('div', { class: 'meta' }, 'Also for: ' + also.join(', ')) : null,
         o.notes && o.notes !== o.summary ? el('div', { class: 'meta' }, o.notes) : null,
         o.editPending ? el('div', { class: 'meta' }, 'Changed by ' + (o.editPending.editedBy || 'someone') + ' — Ballew Designs will review the change.') : null,
@@ -2379,7 +2407,7 @@ function bdSendToSelections(base, token, toApp) {
   /** { level, due, daysLeft, overdue, phase, lead, group, override } for an open item, null when decided.
    *  A room's item that follows the whole-house pick goes with the whole-house item. */
   function priorityOf(s) {
-    if (!s || stage(s) === 'done') return null;
+    if (!s || looking() || stage(s) === 'done') return null;
     const src = followsHouse(s) ? houseOf(s) : s;
     // A combined selection is due when its earliest item is (the cabinet's lead time, not the faucet's).
     let best = null;
@@ -3369,7 +3397,7 @@ function bdSendToSelections(base, token, toApp) {
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, 'Exterior & construction'),
         el('div', { class: 'meta' }, 'Siding, roofing, trim, foundation and framing'),
-        toPick || waiting ? el('div', { class: 'meta' }, [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ')) : null,
+        toPick || waiting ? el('div', { class: 'meta' }, [toPick ? toPick + toPickText() : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ')) : null,
         fresh ? el('div', { class: 'meta urgent' }, fresh + (fresh === 1 ? ' new comment' : ' new comments') + ' from the owners') : null),
       el('span', { class: 'chev' }, '›'));
   }
@@ -3388,6 +3416,7 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(el('p', { class: 'hint' }, team
       ? (tab === 'Exterior' ? 'From the marks on the exterior finishes in Revit. Tap a line to add its brand, color and picture, or to let the owners pick it.'
         : 'From the model and its keynotes. Owners see one plain line for each; tap a part for sizes and details.')
+      : looking() ? (tab === 'Exterior' ? 'The marks match the elevations. Tap one for the product.' : 'Tap a part for sizes and quantities.')
       : (tab === 'Exterior' ? 'What your home is finished with on the outside. Tap one to see more or to leave a comment.'
         : 'How your home is built. Ballew Designs specifies these; leave a comment if you have a question.')));
 
@@ -3423,30 +3452,33 @@ function bdSendToSelections(base, token, toApp) {
     }));
   }
 
+  const MEASURED = 'Quantities are measured from the model, without waste. Please check them before ordering.';
+
   function markTag(l) { return l.mark ? el('span', { class: 'marktag', title: 'Its mark on the elevations' }, l.mark) : null; }
 
   /** One finish (or, for the team, one piece of the structure). */
   function specCard(l) {
     const team = state.role === 'team';
     const pick = specPick(l);
+    const more = state.role !== 'owner';   // sizes and quantities
     const chosen = pick && stage(pick) === 'done' ? selectedText(pick) : '';
     const product = chosen || specProduct(l);
     const thumb = l.image ? el('div', { class: 'thumb sm loading' }) : null;
     if (thumb) loadThumb(l.image, thumb, 'thumb sm');
     const st = pick ? stage(pick) : '';
-    const title = team && l.section === 'Construction' ? l.name : l.shown;
+    const title = more && l.section === 'Construction' ? l.name : l.shown;
     return el('button', { class: 'card item' + (l.hidden ? ' off' : ''), onclick: () => go({ view: 'spec', id: l.id }) },
       thumb,
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, markTag(l), title),
         product ? el('div', { class: chosen ? 'picked' : 'meta strong' }, chosen ? '✓ ' : null, product) : null,
-        team && l.detail && l.section === 'Construction' ? el('div', { class: 'meta' }, l.detail) : null,
-        team && l.quantity ? el('div', { class: 'meta' }, specQty(l)) : null,
+        more && l.detail && l.section === 'Construction' ? el('div', { class: 'meta' }, l.detail) : null,
+        more && l.quantity ? el('div', { class: 'meta' }, specQty(l)) : null,
         team && l.hidden ? el('div', { class: 'meta' }, 'Hidden from the owners') : null,
         team && l.ownerPicks && !pick && !l.hidden ? el('div', { class: 'meta' }, 'Owners can pick after the next sync') : null,
         commentNote(l.id)),
-      pick && st !== 'done' ? el('span', { class: 'chip ' + (st === 'waiting' ? 'pending' : pick.status === 'Options Sent' ? 'sent' : 'needs') },
-        st === 'waiting' ? 'Waiting' : pick.status === 'Options Sent' ? 'Options' : 'To pick') : null,
+      l.undecided ? el('span', { class: 'chip needs' }, 'Not yet') : pick && st !== 'done' ? el('span', { class: 'chip ' + (st === 'waiting' ? 'pending' : pick.status === 'Options Sent' ? 'sent' : 'needs') },
+        looking() ? 'Not yet' : st === 'waiting' ? 'Waiting' : pick.status === 'Options Sent' ? 'Options' : 'To pick') : null,
       el('span', { class: 'chev' }, '›'));
   }
 
@@ -3458,13 +3490,13 @@ function bdSendToSelections(base, token, toApp) {
   /** One part of the structure: what owners read. */
   function systemCard(s) {
     const said = systemText(s.lines);
-    const picks = s.lines.map(specPick).filter(p => p && stage(p) !== 'done').length;
+    const picks = s.lines.filter(l => { const p = specPick(l); return l.undecided || (p && stage(p) !== 'done'); }).length;
     return el('button', { class: 'card item', onclick: () => go({ view: 'sys', system: s.name }) },
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, s.name),
         said.length ? el('ul', { class: 'said' }, said.map(t => el('li', null, t))) : el('div', { class: 'meta' }, 'Hidden from the owners'),
         commentNote('sys:' + s.name)),
-      picks ? el('span', { class: 'chip needs' }, 'To pick') : null,
+      picks ? el('span', { class: 'chip needs' }, looking() ? 'Not yet' : 'To pick') : null,
       el('span', { class: 'chev' }, '›'));
   }
 
@@ -3479,12 +3511,13 @@ function bdSendToSelections(base, token, toApp) {
       said.length ? el('ul', { class: 'said big' }, said.map(t => el('li', null, t))) : el('div', { class: 'meta' }, 'Nothing: every line here is hidden.')));
 
     // Owners get a card only where there's more to see: a product, a picture, a note or something to pick.
-    const more = team ? s.lines : s.lines.filter(l => specProduct(l) || l.image || l.link || l.notes || l.house);
+    const more = state.role !== 'owner' ? s.lines : s.lines.filter(l => specProduct(l) || l.image || l.link || l.notes || l.house);
     if (more.length) {
-      main.appendChild(el('h2', null, team ? 'Sizes and details' : 'More about these'));
+      main.appendChild(el('h2', null, state.role !== 'owner' ? 'Sizes and details' : 'More about these'));
+      if (looking()) main.appendChild(el('p', { class: 'hint' }, MEASURED));
       main.appendChild(el('div', { class: 'list cols' }, more.map(specCard)));
     }
-    main.appendChild(commentBox('sys:' + s.name));
+    if (!looking()) main.appendChild(commentBox('sys:' + s.name));
   }
 
   function renderSpec(main, v) {
@@ -3500,33 +3533,44 @@ function bdSendToSelections(base, token, toApp) {
       largePicture(l.image, holder, l.shown, () => openPicture(l.image, l.shown));
     }
 
-    const product = specProduct(l);
+    const product = pick && stage(pick) === 'done' ? '' : specProduct(l);   // the pick itself is shown below
     const info = el('div', { class: 'vline' },
       el('div', { class: 'title big' }, markTag(l), l.shown),
-      product ? el('div', null, el('strong', null, product)) : team ? el('div', { class: 'meta' }, 'No brand or color yet.') : null,
+      product ? el('div', null, el('strong', null, product)) : team && !pick ? el('div', { class: 'meta' }, 'No brand or color yet.') : null,
       l.supplier ? el('div', { class: 'meta' }, 'From ' + l.supplier) : null,
       l.notes ? el('div', { class: 'pre' }, l.notes) : null,
       l.link ? el('div', { class: 'vbtns' }, el('a', { class: 'btn vbtn', href: l.link, target: '_blank', rel: 'noopener noreferrer' }, icon('globe'), 'See the product')) : null);
     main.appendChild(info);
 
-    if (pick) {
+    if (looking() && (l.undecided || (pick && stage(pick) !== 'done'))) {
+      main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, 'Not picked yet. Please don\'t order this one until it\'s decided.'));
+    } else if (pick) {
       const st = stage(pick), options = optionsFor(pick).filter(o => o.status !== 'Not Chosen').length;
       main.appendChild(el('div', { class: 'banner house', style: 'margin-top:12px' },
         el('div', null, st === 'done' ? el('span', null, el('strong', null, 'Selected: '), selectedText(pick) || 'decided')
           : team ? 'The owners may pick this one.' : 'This one is yours to pick.'),
         el('button', { class: 'btn ' + (st === 'done' ? 'ghost' : 'primary'), style: 'margin:0', onclick: () => go({ view: 'item', id: pick.id }) },
-          st === 'done' ? 'See the options ›' : options ? 'Look at ' + options + ' option' + (options === 1 ? '' : 's') + ' ›' : team ? 'Add options ›' : 'Send what you like ›')));
+          looking() ? 'See the product ›' : st === 'done' ? 'See the options ›' : options ? 'Look at ' + options + ' option' + (options === 1 ? '' : 's') + ' ›' : team ? 'Add options ›' : 'Send what you like ›')));
     } else if (team && l.ownerPicks && !l.hidden) {
       main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, 'The owners can pick this one after the next Selections Sync in Revit.'));
     }
 
     if (team) {
-      const rows = [['What it is', l.name], ['Details', l.detail], ['Quantity', specQty(l)], ['Team notes', l.teamNotes]].filter(r => r[1]);
+      const rows = [['What it is', l.name], ['Details', l.detail], ['Quantity', specQty(l)], ['Team notes (only you see these)', l.teamNotes]].filter(r => r[1]);
       main.appendChild(el('div', { class: 'vline teamonly' },
-        el('div', { class: 'meta teamnote' }, 'Only Ballew Designs sees this'),
+        el('div', { class: 'meta teamnote' }, 'Owners don\'t see this. The builder sees the sizes and quantity.'),
         rows.map(r => el('div', null, el('span', { class: 'meta' }, r[0] + ': '), el('span', { class: 'pre' }, r[1]))),
-        l.hidden ? el('div', null, el('strong', null, 'Hidden from the owners')) : null,
+        l.hidden ? el('div', null, el('strong', null, 'Hidden from the owners and the builder')) : null,
         l.waiting ? el('div', { class: 'meta' }, 'Changed here; goes into the workbook at the next Selections Sync.') : null));
+    }
+    if (looking()) {
+      const rows = [['What it is', l.name !== l.shown ? l.name : ''], ['Details', l.detail], ['Quantity', specQty(l)]].filter(r => r[1]);
+      if (rows.length) {
+        main.appendChild(el('div', { class: 'vline', style: 'margin-top:12px' },
+          rows.map(r => el('div', null, el('span', { class: 'meta' }, r[0] + ': '), el('span', { class: 'pre' }, r[1]))),
+          l.quantity ? el('div', { class: 'meta' }, MEASURED) : null));
+      }
+      return;
     }
     // A structure line is talked about with the rest of its part; a finish on its own.
     main.appendChild(commentBox(l.section === 'Construction' ? 'sys:' + l.system : l.id));
@@ -3585,7 +3629,7 @@ function bdSendToSelections(base, token, toApp) {
     const f = {
       brand: input('brand'), product: input('product'), color: input('color'), supplier: input('supplier', { placeholder: 'Store or supplier' }),
       link: input('link', { type: 'url', inputmode: 'url', placeholder: 'Paste a product link' }),
-      notes: area('notes', { placeholder: 'Owners see this' }), teamNotes: area('teamNotes', { placeholder: 'Only Ballew Designs sees this' })
+      notes: area('notes', { placeholder: 'Owners and the builder see this' }), teamNotes: area('teamNotes', { placeholder: 'Only Ballew Designs sees this' })
     };
     if (own) {
       f.name = input('name', { required: true, placeholder: old.section === 'Construction' ? 'e.g. Spray foam insulation in the roof' : 'e.g. Brick' });
@@ -3658,16 +3702,16 @@ function bdSendToSelections(base, token, toApp) {
         window.scrollTo(0, 0);
       });
     } },
-      own ? [fieldRow('What is it?', f.name), fieldRow('Where it goes in the list', f.system), fieldRow('Sizes and details (only you see this)', f.detail)]
+      own ? [fieldRow('What is it?', f.name), fieldRow('Where it goes in the list', f.system), fieldRow('Sizes and details (you and the builder see this)', f.detail)]
         : [fieldRow('What owners read', f.ownerText)],
       fieldRow('Product link', f.link), fill, note,
       el('div', { class: 'row' }, fieldRow('Brand', f.brand), fieldRow('Product / model', f.product)),
       el('div', { class: 'row' }, fieldRow('Color / finish', f.color), fieldRow('Supplier', f.supplier)),
       fieldRow('Picture', file), preview,
-      fieldRow('Notes for owners', f.notes),
+      fieldRow('Notes for the owners and builder', f.notes),
       fieldRow('Team notes (private)', f.teamNotes),
       check('ownerPicks', 'Let the owners pick this one'),
-      check('hidden', 'Hide from the owners'),
+      check('hidden', 'Hide from the owners and builder'),
       save);
     main.appendChild(errorBox);
     main.appendChild(form);
@@ -3712,6 +3756,8 @@ function bdSendToSelections(base, token, toApp) {
     return l.supplier || '';
   }
 
+  function vendorsTitle() { return looking() ? 'Suppliers' : 'Where to see your selections'; }
+
   function vendorsCard() {
     const lines = vendorLines();
     const team = state.role === 'team';
@@ -3724,7 +3770,7 @@ function bdSendToSelections(base, token, toApp) {
     return el('button', { class: 'card sched', onclick: () => go({ view: 'vendors' }) },
       cardIcon('store'),
       el('div', { class: 'grow' },
-        el('div', { class: 'title' }, 'Where to see your selections'),
+        el('div', { class: 'title' }, vendorsTitle()),
         el('div', { class: 'meta' }, sub)),
       el('span', { class: 'chev' }, '›'));
   }
@@ -3735,7 +3781,7 @@ function bdSendToSelections(base, token, toApp) {
     const lines = vendorLines().filter(l => (l.categories || []).some(c => pkgs.has(c)) && lineName(l));
     if (!lines.length) return null;
     return el('div', { class: 'seeat' },
-      el('span', { class: 'meta' }, 'See it at '),
+      el('span', { class: 'meta' }, looking() ? 'Supplier: ' : 'See it at '),
       lines.slice(0, 3).map((l, i) => el('span', null, i ? ' · ' : '',
         el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'vendors' }) }, l.vendor ? l.vendor.name : l.supplier),
         askFor(l) ? el('span', { class: 'meta' }, ' (ask for ' + askFor(l) + ')') : null)));
@@ -3749,7 +3795,7 @@ function bdSendToSelections(base, token, toApp) {
   function renderVendors(main) {
     const team = state.role === 'team';
     const data = state.project.vendors || { intro: '', lines: [] };
-    setHeader('Where to see your selections', projectTitle(),
+    setHeader(vendorsTitle(), projectTitle(),
       team ? [el('button', { onclick: () => go({ view: 'vendorsetup' }) }, 'Edit')] : []);
     if (data.intro) main.appendChild(el('div', { class: 'banner pre' }, data.intro));
     const lines = vendorLines();
@@ -3795,7 +3841,7 @@ function bdSendToSelections(base, token, toApp) {
     const short = { Office: 'O', Direct: 'D', Mobile: 'M', Cell: 'C', Showroom: 'S', Fax: 'F' };
     const sheet = el('div', { id: 'printsheet' },
       el('div', { class: 'ps-head' },
-        el('div', null, el('div', { class: 'ps-title' }, 'Where to see your selections'), el('div', null, projectTitle())),
+        el('div', null, el('div', { class: 'ps-title' }, vendorsTitle()), el('div', null, projectTitle())),
         el('div', { class: 'ps-by' }, 'Ballew Designs · ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))),
       data.intro ? el('div', { class: 'ps-intro pre' }, data.intro) : null,
       el('table', null,
@@ -4363,19 +4409,23 @@ function bdSendToSelections(base, token, toApp) {
     });
   }
 
-  // ───────────── owner link (team) ─────────────
+  // ───────────── links for owners and the builder (team) ─────────────
 
   function renderShare(main) {
-    setHeader('Owner link', projectTitle());
+    setHeader('Links', projectTitle());
+    const folderId = state.project.folderId;
+    const row = { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' };
+
+    main.appendChild(el('h2', null, 'Owners'));
     main.appendChild(el('p', { class: 'hint' },
       'Send this link to the owners of ' + projectTitle() + '. It shows only this project — rooms, what still needs picking, and the options sent in. No costs or allowances.'));
     const box = el('div', { class: 'linkbox' }, 'Getting the link…');
     const copy = el('button', { class: 'btn secondary', disabled: true }, 'Copy link');
     const replace = el('button', { class: 'btn ghost' }, 'Replace link (turns the old one off)');
     main.appendChild(box);
-    main.appendChild(el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, copy, replace));
+    main.appendChild(el('div', row, copy, replace));
 
-    const load = (replaceIt) => call('apiOwnerLink', BOOT.token, state.project.folderId, replaceIt).then(url => {
+    const load = (replaceIt) => call('apiOwnerLink', BOOT.token, folderId, replaceIt).then(url => {
       box.textContent = url;
       copy.disabled = false;
       copy.onclick = () => copyText(url);
@@ -4385,6 +4435,24 @@ function bdSendToSelections(base, token, toApp) {
       if (confirm('Make a new owner link? The old link will stop working.')) { box.textContent = 'Making a new link…'; load(true); }
     };
     load(false);
+
+    main.appendChild(el('h2', { style: 'margin-top:28px' }, 'Builder'));
+    main.appendChild(el('p', { class: 'hint' },
+      'For looking only. It shows what\'s been decided in each room, exterior and construction with sizes and quantities, the plans and elevations, and the suppliers. ' +
+      'It leaves out options still being looked at, prices, allowances, deadlines, comments and your private notes.'));
+    const part = el('div');
+    main.appendChild(part);
+    const failed = err => part.replaceChildren(el('div', { class: 'error' }, errorText(err)));
+    const ask = action => { part.replaceChildren(el('div', { class: 'linkbox' }, 'One moment…')); call('apiBuilderLink', BOOT.token, folderId, action).then(show).catch(failed); };
+    const show = url => part.replaceChildren(...(url ? [
+      el('div', { class: 'linkbox builder' }, url),
+      el('div', row,
+        el('button', { class: 'btn secondary', onclick: () => copyText(url) }, 'Copy link'),
+        BOOT.api ? el('a', { class: 'btn secondary', style: 'text-decoration:none', href: url + '&look=1', target: '_blank', rel: 'noopener' }, 'See what they see') : null,
+        el('button', { class: 'btn ghost', onclick: () => { if (confirm('Make a new builder link? The old link will stop working.')) ask('replace'); } }, 'Replace link'),
+        el('button', { class: 'btn ghost', onclick: () => { if (confirm('Turn the builder link off? It will stop working.')) ask('off'); } }, 'Turn off'))
+    ] : [el('button', { class: 'btn primary', style: 'margin-top:0', onclick: () => ask('make') }, 'Make a builder link')]));
+    call('apiBuilderLink', BOOT.token, folderId, 'look').then(show).catch(failed);
   }
 
   function copyText(text) {
@@ -4440,7 +4508,8 @@ function bdSendToSelections(base, token, toApp) {
 
     call('apiHome', BOOT.token).then(home => {
       state.role = home.role;
-      if (home.role === 'owner') {
+      if (looking()) { state.capture = null; arriving = null; }   // nothing can be added from this link
+      if (home.project) {
         setProject(home.project);
         state.stack = [{ view: 'rooms' }];
         if (here && here.folderId === home.project.folderId) jumpToHere(here);
@@ -4468,7 +4537,7 @@ function bdSendToSelections(base, token, toApp) {
    */
   let arriving = window.bdWaitingProduct || null;
   window.bdProduct = product => {
-    if (!hasCapture(product) || !BOOT.token) return;
+    if (!hasCapture(product) || !BOOT.token || looking()) return;
     const v = current();
     if (!v || v.view === 'loading') { arriving = product; return; }
     if (state.typed && /^(form|combine|phase|leads|import|vendorsetup|vendorbook|vendoredit|specedit)$/.test(v.view) && !confirm('Add "' + (product.title || product.url) + '" now? What you\'ve typed on this screen hasn\'t been saved and will be lost.')) return;
