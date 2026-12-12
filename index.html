@@ -391,7 +391,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-3162aba6d9.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5f2ded0eeb.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -838,9 +838,19 @@ function bdSendToSelections(base, token, toApp) {
     return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
-  /** The whole-house pick a room's item belongs to (windows, doors, trim, casing), or null. */
+  /** The whole-house pick a room's item belongs to (windows, doors, trim, recessed lights, outlets…), or null. */
   function houseOf(s) {
     return s && s.house ? ((state.project && state.project.house) || []).find(h => h.id === s.house) || null : null;
+  }
+
+  /** "Windows, doors, trim, lights and electrical": what's picked once in this project. */
+  function houseKinds(items) {
+    const words = { 'Windows': 'windows', 'Doors & Hardware': 'doors', 'Trim & Millwork': 'trim', 'Lighting': 'lights', 'Electrical': 'switches and outlets' };
+    const first = Object.keys(words);
+    const kinds = Array.from(new Set(items.map(s => s.package)))
+      .sort((a, b) => (first.indexOf(a) + 1 || 99) - (first.indexOf(b) + 1 || 99)).map(p => words[p] || String(p).toLowerCase());
+    const text = kinds.length > 1 ? kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1] : kinds[0] || '';
+    return text.charAt(0).toUpperCase() + text.slice(1).replace('switches and outlets', kinds.length > 1 ? 'switches/outlets' : 'switches and outlets');
   }
 
   /** The room's item follows the whole-house pick (not picked separately). */
@@ -1390,7 +1400,7 @@ function bdSendToSelections(base, token, toApp) {
     const topCards = el('div', { class: 'topcards' }, scheduleCard(), vendorsCard());
     main.appendChild(topCards);
 
-    // Whole house: windows, doors, trim and casing picked once for every room.
+    // Whole house: windows, doors, trim, recessed lights, switches and outlets… picked once for every room.
     if (project.houseRoom) {
       const hs = project.houseRoom.selections;
       const done = hs.filter(s => stage(s) === 'done').length;
@@ -1402,7 +1412,7 @@ function bdSendToSelections(base, token, toApp) {
         cardIcon('house'),
         el('div', { class: 'grow' },
           el('div', { class: 'title' }, 'Whole house'),
-          el('div', { class: 'meta' }, 'Windows, doors and trim — picked once for every room'),
+          el('div', { class: 'meta' }, houseKinds(hs) + ' — picked once for every room'),
           meta ? el('div', { class: 'meta' }, meta) : null,
           urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
           el('div', { class: 'roomprog' }, progressBar(done, hs.length), el('span', null, done + ' of ' + hs.length + ' decided'))),
@@ -1743,8 +1753,8 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('div', { class: 'selbar' },
         el('button', { class: 'btn ghost', onclick: () => { state.picking = null; render(); } }, 'Cancel'),
         n >= 2 ? el('button', {
-          class: 'btn secondary', title: houseTicked ? 'Whole-house items (windows, doors, trim) are picked for every room and can\'t be combined.' : '',
-          onclick: () => houseTicked ? toast('Whole-house items (windows, doors, trim) can\'t be combined — untick them first.')
+          class: 'btn secondary', title: houseTicked ? 'Whole-house items are picked for every room and can\'t be combined.' : '',
+          onclick: () => houseTicked ? toast('Whole-house items can\'t be combined — untick them first.')
             : go({ view: 'combine', ids: Array.from(picking.ids), room: room.name })
         }, 'Combine…') : null,
         el('button', {
@@ -2102,6 +2112,7 @@ function bdSendToSelections(base, token, toApp) {
     { id: 'stairs', label: 'Stairs & railings', pkg: /stair|rail/i, phases: [ph(/stair|rail/i), TRIM_CARP], lead: 6, base: 'normal' },
     { id: 'trim', label: 'Trim & millwork', pkg: /trim|millwork/i, phases: [TRIM_CARP], lead: 3, base: 'normal' },
     { id: 'plumbing', label: 'Plumbing fixtures', pkg: /plumb/i, phases: [ph(/plumb.*(trim|final|finish|fixture)|(trim|final|finish).*plumb/i), ph(/counter|template/i)], lead: 4, base: 'normal' },
+    { id: 'devices', label: 'Switches & outlets', pkg: /electric/i, phases: [ph(/elec.*(trim|final|finish)|(trim|final|finish).*elec/i)], lead: 2, base: 'later' },
     { id: 'lighting', label: 'Light fixtures', pkg: /light|electric/i, phases: [ph(/elec.*(trim|final|finish)|(trim|final|finish).*elec|light fixture/i)], lead: 4, base: 'normal' },
     { id: 'paint', label: 'Paint', pkg: /paint/i, phases: [ph(/paint/i)], lead: 2, base: 'later' },
     { id: 'accessories', label: 'Mirrors & accessories', pkg: /mirror|accessor/i, phases: [ph(/accessor|mirror|hardware/i), PUNCH], lead: 3, base: 'later' },
@@ -3114,7 +3125,7 @@ function bdSendToSelections(base, token, toApp) {
   // state.project.vendors = { intro, lines: [{ order, product, categories, vendorId, supplier, contact, phones, email,
   // note, vendor? }], fromList } or null. The team's address book (vendors + builder lists) is loaded on demand.
 
-  const VENDOR_CATS = ['Windows', 'Doors & Hardware', 'Cabinets', 'Countertops', 'Appliances', 'Plumbing Fixtures', 'Lighting', 'Tile',
+  const VENDOR_CATS = ['Windows', 'Doors & Hardware', 'Cabinets', 'Countertops', 'Appliances', 'Plumbing Fixtures', 'Lighting', 'Electrical', 'Tile',
     'Flooring', 'Paint', 'Trim & Millwork', 'Stairs & Railings', 'Fireplace', 'Exterior', 'Mirrors & Accessories', 'Window Treatments',
     'Furniture', 'Mechanical & Equipment', 'Miscellaneous'];
   const PHONE_LABELS = { o: 'Office', d: 'Direct', m: 'Mobile', c: 'Cell', s: 'Showroom', f: 'Fax' };
