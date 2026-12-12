@@ -245,6 +245,22 @@
   .lg-today { width: 2px; height: 12px; background: #d64545; }
   .lg-due { width: 8px; height: 8px; background: #e8a33d; transform: rotate(45deg); }
   .glegend .btn { margin-left: auto; padding: 4px; font-size: 13px; }
+  .pre { white-space: pre-line; }
+  .vline { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .vhead { display: flex; gap: 12px; align-items: flex-start; }
+  .ordernum { flex: 0 0 auto; min-width: 28px; height: 28px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; padding: 0 6px; }
+  .vnote { font-size: 14px; }
+  .teamnote { color: #7a5b00; }
+  .vbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn.vbtn { width: auto; padding: 8px 12px; font-size: 14px; background: #eef4fb; color: var(--brand); border: 1px solid #c9dcf0; text-decoration: none; }
+  .seeat { margin: -4px 0 12px; font-size: 14px; }
+  .btn.ghost.linkbtn { padding: 0; font-size: 14px; font-weight: 600; width: auto; }
+  details.cats summary { cursor: pointer; font-size: 14px; color: var(--brand); padding: 6px 0; }
+  .catgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; padding: 4px 0 8px; }
+  .catpick { font-size: 14px; font-weight: normal; margin: 0; display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .catpick input { width: 18px; height: 18px; flex: none; padding: 0; accent-color: var(--brand); }
+  .vedit .row { align-items: flex-end; }
   .leadrow { border-bottom: 1px solid var(--line); padding: 10px 0; }
   .leadrow:first-child { padding-top: 0; }
   .leadrow label { margin-top: 6px; }
@@ -269,7 +285,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-c64492e7b3.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-9fbe13aed6.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -673,6 +689,7 @@ function bdSendToSelections(base, token) {
     project.scopes = project.scopes || [];
     project.combines = project.combines || [];
     project.removals = project.removals || [];
+    if (!state.project || state.project.folderId !== project.folderId) state.vbook = null;   // the address book's project lines are per project
     project.houseRoom = project.house.length
       ? { name: '(Whole house)', title: 'Whole house', level: '', house: true, elevations: [], selections: project.house }
       : null;
@@ -804,6 +821,10 @@ function bdSendToSelections(base, token) {
       case 'sent': return renderSent(main, v);
       case 'appinstall': return renderAppInstall(main);
       case 'link': return renderLink(main);
+      case 'vendors': return renderVendors(main);
+      case 'vendorsetup': return renderVendorSetup(main, v);
+      case 'vendorbook': return renderVendorBook(main);
+      case 'vendoredit': return renderVendorEdit(main, v);
     }
   }
 
@@ -1165,6 +1186,8 @@ function bdSendToSelections(base, token) {
       : 'Pick a room to see its selections and add options.'));
 
     main.appendChild(scheduleCard());
+    const vc = vendorsCard();
+    if (vc) main.appendChild(vc);
 
     // Whole house: windows, doors, trim and casing picked once for every room.
     if (project.houseRoom) {
@@ -1556,6 +1579,9 @@ function bdSendToSelections(base, token) {
           'Picked separately: ' + selection.separate.map(r => roomTitle(r.name)).join(', ')));
       }
     }
+
+    const seeAt = seeItAt(selection);
+    if (seeAt) main.appendChild(seeAt);
 
     const options = optionsFor(selection);
     const approved = options.find(o => o.status === 'Approved');
@@ -2656,6 +2682,345 @@ function bdSendToSelections(base, token) {
   }
 
   // ───────────── add-option form ─────────────
+
+  // ───────────── Vendors and showrooms ─────────────
+  // state.project.vendors = { intro, lines: [{ order, product, categories, vendorId, supplier, contact, phones, email,
+  // note, vendor? }], fromList } or null. The team's address book (vendors + builder lists) is loaded on demand.
+
+  const VENDOR_CATS = ['Windows', 'Doors & Hardware', 'Cabinets', 'Countertops', 'Appliances', 'Plumbing Fixtures', 'Lighting', 'Tile',
+    'Flooring', 'Paint', 'Trim & Millwork', 'Stairs & Railings', 'Fireplace', 'Exterior', 'Mirrors & Accessories', 'Window Treatments',
+    'Furniture', 'Mechanical & Equipment', 'Miscellaneous'];
+  const PHONE_LABELS = { o: 'Office', d: 'Direct', m: 'Mobile', c: 'Cell', s: 'Showroom', f: 'Fax' };
+
+  function vendorLines() {
+    const v = state.project && state.project.vendors;
+    const lines = (v && v.lines) || [];
+    return lines.map((l, i) => ({ l, i })).sort((a, b) => (a.l.order || 9999) - (b.l.order || 9999) || a.i - b.i).map(x => x.l);
+  }
+
+  /** Who to ask for — blank for "Anyone" / "Staff". */
+  function askFor(l) {
+    const c = l.contact || (l.vendor && l.vendor.contact) || '';
+    return /^(anyone|any|staff)$/i.test(c.trim()) ? '' : c;
+  }
+
+  function lineName(l) {
+    if (l.vendor) return l.vendor.name + (l.vendor.location ? ' · ' + l.vendor.location : '');
+    return l.supplier || '';
+  }
+
+  function vendorsCard() {
+    const lines = vendorLines();
+    const team = state.role === 'team';
+    if (!lines.length && !team) return null;
+    const names = [];
+    lines.forEach(l => { if (l.vendor && names.indexOf(l.vendor.name) < 0) names.push(l.vendor.name); });
+    if (!names.length) lines.forEach(l => { if (l.supplier && names.indexOf(l.supplier) < 0) names.push(l.supplier); });
+    const sub = lines.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ' and ' + (names.length - 4) + ' more' : '')
+      : 'Add the showrooms and suppliers for this project';
+    return el('button', { class: 'card sched', onclick: () => go({ view: 'vendors' }) },
+      el('span', { class: 'houseicon', 'aria-hidden': 'true' }, '🏬'),
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, 'Where to see your selections'),
+        el('div', { class: 'meta' }, sub)),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  /** "See it at Ferguson · Ann Arbor — ask for Karah" on an item, from the lines that cover its package. */
+  function seeItAt(s) {
+    const pkgs = new Set([s.package].concat((s.parts || []).map(p => p.package)).filter(Boolean));
+    const lines = vendorLines().filter(l => (l.categories || []).some(c => pkgs.has(c)) && lineName(l));
+    if (!lines.length) return null;
+    return el('div', { class: 'seeat' },
+      el('span', { class: 'meta' }, 'See it at '),
+      lines.slice(0, 3).map((l, i) => el('span', null, i ? ' · ' : '',
+        el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'vendors' }) }, l.vendor ? l.vendor.name : l.supplier),
+        askFor(l) ? el('span', { class: 'meta' }, ' (ask for ' + askFor(l) + ')') : null)));
+  }
+
+  function phoneLinks(phones) {
+    return (phones || []).map(p => el('a', { class: 'btn vbtn', href: 'tel:' + p.number.replace(/[^\d+]/g, '') },
+      '📞 ', p.label ? p.label + ' ' : '', p.number));
+  }
+
+  function renderVendors(main) {
+    const team = state.role === 'team';
+    const data = state.project.vendors || { intro: '', lines: [] };
+    setHeader('Where to see your selections', state.project.name,
+      team ? [el('button', { onclick: () => go({ view: 'vendorsetup' }) }, 'Edit')] : []);
+    if (data.intro) main.appendChild(el('div', { class: 'banner pre' }, data.intro));
+    const lines = vendorLines();
+    if (!lines.length) {
+      main.appendChild(el('p', { class: 'hint' }, team
+        ? 'No showrooms or suppliers yet. Tap Edit to start from a builder\'s list (like Stone Hollow\'s supplier sheet) or add them one by one.'
+        : 'Ballew Designs hasn\'t added the showrooms yet.'));
+      if (team) main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'vendorsetup' }) }, 'Add showrooms and suppliers'));
+      return;
+    }
+    main.appendChild(el('div', { class: 'list' }, lines.map(l => {
+      const v = l.vendor || {};
+      const phones = (l.phones && l.phones.length) ? l.phones : v.phones;
+      const email = l.email || v.email;
+      const where = v.address || [v.name, v.location].filter(Boolean).join(' ');
+      const contact = askFor(l);
+      return el('div', { class: 'vline' },
+        el('div', { class: 'vhead' },
+          l.order ? el('span', { class: 'ordernum' }, String(l.order)) : null,
+          el('div', { class: 'grow' },
+            el('div', { class: 'title' }, l.product || v.name || l.supplier),
+            lineName(l) && l.product ? el('div', null, el('strong', null, lineName(l))) : null,
+            contact ? el('div', { class: 'meta' }, 'Ask for ' + contact) : null)),
+        l.note ? el('div', { class: 'pre vnote' }, l.note) : null,
+        v.notes ? el('div', { class: 'pre meta' }, v.notes) : null,
+        v.hours ? el('div', { class: 'pre meta' }, 'Hours: ' + v.hours) : null,
+        v.address ? el('div', { class: 'pre meta' }, v.address) : null,
+        team && v.teamNotes ? el('div', { class: 'pre meta teamnote' }, 'Team only: ' + v.teamNotes) : null,
+        el('div', { class: 'vbtns' },
+          phoneLinks(phones),
+          email ? el('a', { class: 'btn vbtn', href: 'mailto:' + email.split(',')[0].trim() }, '✉ Email') : null,
+          v.website ? el('a', { class: 'btn vbtn', href: v.website, target: '_blank', rel: 'noopener noreferrer' }, '🌐 Website') : null,
+          l.vendor && where && !/^several/i.test(v.location || '') ? el('a', { class: 'btn vbtn', target: '_blank', rel: 'noopener noreferrer',
+            href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address ? v.name + ', ' + v.address : where) }, '🗺 Directions') : null));
+    })));
+  }
+
+  /** The team's address book, loaded once per visit to the vendor screens. */
+  function loadVendorBook(force) {
+    if (state.vbook && !force) return Promise.resolve(state.vbook);
+    return call('apiVendorBook', BOOT.token, state.project.folderId).then(book => { state.vbook = book; return book; });
+  }
+
+  function vendorLabel(v) { return v.name + (v.location ? ' · ' + v.location : ''); }
+
+  function parsePhones(text) {
+    return String(text || '').split(/[,;\n]+/).map(part => {
+      const m = /^\s*([A-Za-z]+)?\.?:?\s*([+\d(][\d\s().+\-x]{6,})\s*$/i.exec(part);
+      if (!m) return null;
+      const label = m[1] ? (PHONE_LABELS[m[1].toLowerCase()] || m[1][0].toUpperCase() + m[1].slice(1)) : '';
+      return { label, number: m[2].trim() };
+    }).filter(Boolean);
+  }
+  function phonesText(phones) { return (phones || []).map(p => (p.label ? p.label + ' ' : '') + p.number).join(', '); }
+
+  function catPicker(selected) {
+    const chosen = new Set(selected || []);
+    const boxes = VENDOR_CATS.map(c => {
+      const box = el('input', { type: 'checkbox', checked: chosen.has(c) ? true : null });
+      return { c, box, node: el('label', { class: 'catpick' }, box, ' ', c) };
+    });
+    const summary = el('summary', null);
+    const sum = () => { const n = boxes.filter(b => b.box.checked).map(b => b.c); summary.textContent = 'Shows on items: ' + (n.join(', ') || 'none'); };
+    boxes.forEach(b => b.box.addEventListener('change', sum));
+    sum();
+    return { node: el('details', { class: 'cats' }, summary, el('div', { class: 'catgrid' }, boxes.map(b => b.node))), value: () => boxes.filter(b => b.box.checked).map(b => b.c) };
+  }
+
+  function renderVendorSetup(main, v) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader('Showrooms & suppliers', state.project.name);
+    if (!state.vbook) {
+      main.appendChild(el('div', { class: 'center' }, 'Loading the vendor list…'));
+      loadVendorBook().then(() => { if (current() === v) render(); }).catch(err => main.replaceChildren(el('div', { class: 'error' }, errorText(err))));
+      return;
+    }
+    const book = state.vbook;
+    const byId = {};
+    book.vendors.forEach(x => { byId[x.id] = x; });
+    if (!v.draft) {
+      const p = book.project || { intro: '', lines: [], fromList: '' };
+      v.draft = { intro: p.intro || '', fromList: p.fromList || '', lines: (p.lines || []).map(l => Object.assign({}, l)) };
+    }
+    const d = v.draft;
+    const errorBox = el('div');
+
+    // Start from a builder's list.
+    if (book.lists.length) {
+      const pick = el('select', null, book.lists.map(l => el('option', { value: l.id }, l.name + ' (' + l.lines.length + ' lines)')));
+      if (d.fromList && book.lists.some(l => l.id === d.fromList)) pick.value = d.fromList;
+      main.appendChild(el('div', { class: 'banner' },
+        fieldRow('Start from a builder\'s list', pick),
+        el('button', { type: 'button', class: 'btn', style: 'margin-top:8px', onclick: () => {
+          const list = book.lists.find(l => l.id === pick.value);
+          if (!list) return;
+          if (d.lines.length && !confirm('Replace the ' + d.lines.length + ' lines below with "' + list.name + '"?')) return;
+          collect();
+          d.lines = list.lines.map(l => Object.assign({}, l));
+          d.intro = list.intro || d.intro;
+          d.fromList = list.id;
+          render();
+        } }, 'Use this list')));
+    }
+
+    const intro = el('textarea', { rows: 3, placeholder: 'Shown at the top, e.g. "Please make your selections in the numbered order, within 30 days."' });
+    intro.value = d.intro;
+    const rows = d.lines.map((l, i) => {
+      const order = el('input', { type: 'number', min: 1, inputmode: 'numeric', value: l.order === '' ? '' : l.order });
+      const product = el('input', { type: 'text', value: l.product, placeholder: 'What to pick, e.g. Tile' });
+      const vendor = el('select', null, el('option', { value: '' }, '— No vendor (type a name below) —'),
+        book.vendors.map(x => el('option', { value: x.id }, vendorLabel(x))));
+      vendor.value = byId[l.vendorId] ? l.vendorId : '';
+      const supplier = el('input', { type: 'text', value: l.supplier, placeholder: 'e.g. Builder, Upon request' });
+      const supplierRow = fieldRow('Supplier (when not in the list)', supplier);
+      const showSupplier = () => { supplierRow.style.display = vendor.value ? 'none' : ''; };
+      const cats = catPicker(l.categories && l.categories.length ? l.categories : (byId[l.vendorId] || {}).categories);
+      vendor.addEventListener('change', () => { showSupplier(); });
+      showSupplier();
+      const contact = el('input', { type: 'text', value: l.contact, placeholder: 'Who to ask for (if not the usual contact)' });
+      const phones = el('input', { type: 'text', value: phonesText(l.phones), placeholder: 'Only if different, e.g. O 734-761-8820, D 734-391-2730' });
+      const note = el('textarea', { rows: 2, placeholder: 'Notes the owners see: appointment needed, allowance, standard choices…' });
+      note.value = l.note || '';
+      const move = dir => { collect(); const j = i + dir; if (j < 0 || j >= d.lines.length) return; const t = d.lines[i]; d.lines[i] = d.lines[j]; d.lines[j] = t; render(); };
+      return {
+        read: () => ({ order: order.value === '' ? '' : +order.value, product: product.value, vendorId: vendor.value, supplier: vendor.value ? '' : supplier.value,
+          contact: contact.value, phones: parsePhones(phones.value), email: l.email || '', note: note.value, categories: cats.value() }),
+        node: el('div', { class: 'leadrow vedit' },
+          el('div', { class: 'row' }, el('div', { class: 'narrow' }, fieldRow('#', order)), fieldRow('Product', product)),
+          fieldRow('Vendor', vendor), supplierRow,
+          el('div', { class: 'row' }, fieldRow('Ask for', contact), fieldRow('Phone', phones)),
+          fieldRow('Notes', note), cats.node,
+          el('div', { class: 'vbtns' },
+            el('button', { type: 'button', class: 'btn ghost', onclick: () => move(-1), disabled: i === 0 ? true : null }, '↑ Up'),
+            el('button', { type: 'button', class: 'btn ghost', onclick: () => move(1), disabled: i === d.lines.length - 1 ? true : null }, '↓ Down'),
+            el('button', { type: 'button', class: 'btn ghost danger', style: 'width:auto;margin-left:auto', onclick: () => { collect(); d.lines.splice(i, 1); render(); } }, 'Remove')))
+      };
+    });
+    function collect() {
+      d.intro = intro.value;
+      rows.forEach((r, i) => { d.lines[i] = Object.assign({}, d.lines[i], r.read()); });
+    }
+    v.collect = collect;
+
+    const saveBtn = el('button', { type: 'submit', class: 'btn primary' }, 'Save');
+    const form = el('form', { onsubmit: ev => {
+      ev.preventDefault();
+      collect();
+      saveBtn.disabled = true;
+      call('apiSetProjectVendors', BOOT.token, state.project.folderId, d, localStorage.getItem(NAME_KEY) || '').then(shown => {
+        state.project.vendors = shown;
+        if (state.vbook) state.vbook.project = { intro: d.intro, lines: d.lines, fromList: d.fromList };
+        toast('Saved.');
+        back();
+      }).catch(err => { errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))); saveBtn.disabled = false; window.scrollTo(0, 0); });
+    } },
+      fieldRow('Note at the top', intro),
+      el('h2', null, 'Lines'),
+      rows.length ? rows.map(r => r.node) : el('p', { class: 'hint' }, 'No lines yet.'),
+      el('button', { type: 'button', class: 'btn', style: 'margin:10px 0', onclick: () => {
+        collect();
+        const next = d.lines.reduce((m, l) => Math.max(m, +l.order || 0), 0) + 1;
+        d.lines.push({ order: next, product: '', vendorId: '', supplier: '', contact: '', phones: [], email: '', note: '', categories: [] });
+        render();
+      } }, '+ Add a line'),
+      saveBtn);
+    main.appendChild(errorBox);
+    main.appendChild(form);
+    main.appendChild(el('div', { class: 'vbtns', style: 'margin-top:14px' },
+      el('button', { type: 'button', class: 'btn ghost', onclick: () => { collect(); go({ view: 'vendorbook' }); } }, '📇 Address book (add or fix a vendor)'),
+      el('button', { type: 'button', class: 'btn ghost', onclick: () => saveAsList(d, collect, errorBox) }, '💾 Save these lines as a builder\'s list')));
+  }
+
+  function saveAsList(d, collect, errorBox) {
+    collect();
+    const existing = state.vbook.lists.find(l => l.id === d.fromList);
+    const name = prompt('Name for the builder\'s list (e.g. "Stone Hollow (2025)"):', existing ? existing.name : '');
+    if (!name || !name.trim()) return;
+    const same = state.vbook.lists.find(l => l.name.toLowerCase() === name.trim().toLowerCase());
+    if (same && !confirm('Replace the builder\'s list "' + same.name + '" with these lines?')) return;
+    call('apiSaveVendorList', BOOT.token, { id: same ? same.id : '', name: name.trim(), intro: d.intro, lines: d.lines }, localStorage.getItem(NAME_KEY) || '').then(list => {
+      state.vbook.lists = state.vbook.lists.filter(l => l.id !== list.id).concat([list]);
+      d.fromList = list.id;
+      toast('Saved as "' + list.name + '" — other projects can start from it.');
+    }).catch(err => errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))));
+  }
+
+  function renderVendorBook(main) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader('Address book', 'Shared by every project');
+    if (!state.vbook) {
+      main.appendChild(el('div', { class: 'center' }, 'Loading the vendor list…'));
+      loadVendorBook().then(() => { if (current().view === 'vendorbook') render(); }).catch(err => main.replaceChildren(el('div', { class: 'error' }, errorText(err))));
+      return;
+    }
+    main.appendChild(el('p', { class: 'hint' }, 'The stores themselves — address, phones, website, hours. Who to ask for and the builder\'s notes go on each project\'s lines.'));
+    main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'vendoredit', id: '' }) }, '+ New vendor'));
+    main.appendChild(el('div', { class: 'list', style: 'margin-top:12px' }, state.vbook.vendors.map(x =>
+      el('button', { class: 'card', onclick: () => go({ view: 'vendoredit', id: x.id }) },
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, vendorLabel(x)),
+          el('div', { class: 'meta' }, [phonesText(x.phones), (x.categories || []).join(', ')].filter(Boolean).join(' · '))),
+        el('span', { class: 'chev' }, '›')))));
+    if (state.vbook.lists.length) {
+      main.appendChild(el('h2', null, 'Builder lists'));
+      main.appendChild(el('div', { class: 'list' }, state.vbook.lists.map(l => el('div', { class: 'card' },
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, l.name), el('div', { class: 'meta' }, l.lines.length + ' lines' + (l.updatedBy ? ' · saved by ' + l.updatedBy : ''))),
+        el('button', { class: 'btn ghost danger', style: 'width:auto', onclick: () => {
+          if (!confirm('Delete the builder\'s list "' + l.name + '"? Projects that started from it keep their lines.')) return;
+          call('apiSaveVendorList', BOOT.token, { id: l.id, deleted: true }, '').then(() => {
+            state.vbook.lists = state.vbook.lists.filter(x => x.id !== l.id);
+            render();
+          }).catch(err => toast(errorText(err)));
+        } }, 'Delete')))));
+    }
+  }
+
+  function renderVendorEdit(main, v) {
+    if (state.role !== 'team' || !state.vbook) { back(); return; }
+    const x = state.vbook.vendors.find(y => y.id === v.id) || { name: '', location: '', address: '', contact: '', phones: [], email: '', website: '', hours: '', notes: '', teamNotes: '', categories: [] };
+    setHeader(v.id ? 'Edit vendor' : 'New vendor', 'Address book');
+    const f = {
+      name: el('input', { type: 'text', value: x.name, required: true, placeholder: 'e.g. Ferguson' }),
+      location: el('input', { type: 'text', value: x.location, placeholder: 'e.g. Ann Arbor' }),
+      address: el('textarea', { rows: 2, placeholder: 'Street address, for directions' }),
+      contact: el('input', { type: 'text', value: x.contact, placeholder: 'Usual contact' }),
+      phones: el('input', { type: 'text', value: phonesText(x.phones), placeholder: 'e.g. O 734-761-8820, D 734-391-2730' }),
+      email: el('input', { type: 'text', value: x.email, inputmode: 'email', placeholder: 'Email address' }),
+      website: el('input', { type: 'text', value: x.website, inputmode: 'url', placeholder: 'store.com' }),
+      hours: el('textarea', { rows: 2, placeholder: 'e.g. Mon–Fri 8–5, Sat by appointment' }),
+      notes: el('textarea', { rows: 2, placeholder: 'Owners see this' }),
+      teamNotes: el('textarea', { rows: 2, placeholder: 'Only you and Erin see this — account numbers, pricing' })
+    };
+    f.address.value = x.address || ''; f.hours.value = x.hours || ''; f.notes.value = x.notes || ''; f.teamNotes.value = x.teamNotes || '';
+    const cats = catPicker(x.categories);
+    const errorBox = el('div');
+    const saveBtn = el('button', { type: 'submit', class: 'btn primary' }, 'Save');
+    const form = el('form', { onsubmit: ev => {
+      ev.preventDefault();
+      saveBtn.disabled = true;
+      const vendor = { id: v.id, name: f.name.value, location: f.location.value, address: f.address.value, contact: f.contact.value,
+        phones: parsePhones(f.phones.value), email: f.email.value, website: f.website.value, hours: f.hours.value,
+        notes: f.notes.value, teamNotes: f.teamNotes.value, categories: cats.value() };
+      call('apiSaveVendor', BOOT.token, vendor, localStorage.getItem(NAME_KEY) || '').then(saved => {
+        state.vbook.vendors = state.vbook.vendors.filter(y => y.id !== saved.id).concat([saved]).sort((a, b) => a.name.localeCompare(b.name));
+        // The project's lines show the change straight away.
+        const pv = state.project.vendors;
+        if (pv) (pv.lines || []).forEach(l => { if (l.vendorId === saved.id) l.vendor = saved; });
+        toast('Saved.');
+        back();
+      }).catch(err => { errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))); saveBtn.disabled = false; window.scrollTo(0, 0); });
+    } },
+      fieldRow('Name', f.name),
+      el('div', { class: 'row' }, fieldRow('Location', f.location), fieldRow('Usual contact', f.contact)),
+      fieldRow('Address', f.address),
+      fieldRow('Phones', f.phones),
+      el('div', { class: 'row' }, fieldRow('Email', f.email), fieldRow('Website', f.website)),
+      fieldRow('Hours', f.hours),
+      fieldRow('Notes for owners', f.notes),
+      fieldRow('Team notes (private)', f.teamNotes),
+      cats.node,
+      saveBtn);
+    main.appendChild(errorBox);
+    main.appendChild(form);
+    if (v.id) {
+      main.appendChild(el('button', { type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: () => {
+        if (!confirm('Delete ' + vendorLabel(x) + ' from the address book? Lines that used it keep their own text.')) return;
+        call('apiDeleteVendor', BOOT.token, v.id).then(() => {
+          state.vbook.vendors = state.vbook.vendors.filter(y => y.id !== v.id);
+          toast('Deleted.');
+          back();
+        }).catch(err => errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))));
+      } }, 'Delete this vendor'));
+    }
+  }
 
   /** "Remove this option" from the edit screen. A waiting one is deleted at once; a reviewed one leaves the
    *  page now and the workbook at the next update (an approved one reopens its item then). */
