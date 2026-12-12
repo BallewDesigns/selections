@@ -416,7 +416,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-4f9519c7a9.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-7a8fd1ef7d.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1665,8 +1665,8 @@ function bdSendToSelections(base, token, toApp) {
           onclick: () => { try { localStorage.setItem(floorKey, floor.name); } catch (e) { /* private mode */ } render(); }
         }, floor.name, ' ', el('span', { class: 'n' }, c.all && !c.toPick ? '✓' : String(c.toPick)));
       })));
-      // Keep the chosen tab in view when there are more floors than fit.
-      requestAnimationFrame(() => { const on = main.querySelector('.seg.floors .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+      // Keep the chosen tab in view when there are more floors than fit (sideways only: the page itself stays at the top).
+      requestAnimationFrame(() => { const on = main.querySelector('.seg.floors .on'); if (!on) return; const row = on.parentElement, a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.right > b.right) row.scrollLeft += a.right - b.right; else if (a.left < b.left) row.scrollLeft -= b.left - a.left; });
     }
 
     if (shown) {
