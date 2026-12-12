@@ -325,6 +325,27 @@
     display: inline-flex; align-items: center; justify-content: center; font-size: 14px; padding: 0 6px; }
   .vnote { font-size: 14px; }
   .teamnote { color: #7a5b00; }
+
+  /* exterior and construction */
+  .marktag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.5; border: 1.5px solid #c0392b; color: #a61b1b; background: #fff;
+    padding: 0 5px; margin-right: 8px; white-space: nowrap; }
+  .meta.strong { color: var(--ink); }
+  .card.item.off { opacity: .6; }
+  .said { margin: 4px 0 2px; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+  .said li { margin: 3px 0; overflow-wrap: anywhere; }
+  .said.big { font-size: 16px; margin: 0; }
+  .title.big { font-size: 18px; font-weight: 600; }
+  .vline.teamonly { margin-top: 12px; background: #fffbee; border-color: #eadfb8; font-size: 14px; }
+  .specpic { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; min-height: 120px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  .specpic img { display: block; max-width: 100%; max-height: 420px; }
+  .elevstrip.outside .elevcard { width: 220px; }
+  .elevstrip.outside .elevpic { height: 150px; }
+  .comments form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .comments form .btn { align-self: flex-start; width: auto; }
+  .comment { border-radius: var(--radius); padding: 10px 12px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
+  .comment.team { background: #eef4fb; border-color: #c9dcf0; }
+  .comment .del { float: right; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 4px; }
   .vbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .btn.vbtn { width: auto; padding: 8px 12px; font-size: 14px; background: #eef4fb; color: var(--brand); border: 1px solid #c9dcf0; text-decoration: none; }
   .seeat { margin: -4px 0 12px; font-size: 14px; }
@@ -395,7 +416,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-b6557b98aa.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a838238753.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -620,6 +641,8 @@ function bdSendToSelections(base, token, toApp) {
   // Line icons (24 × 24, drawn in the text color around them).
   const ICONS = {
     calendar: 'M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4',
+    wall: 'M3.5 5h17v14h-17zM3.5 9.7h17M3.5 14.3h17M9 5v4.7M15 5v4.7M12 9.7v4.6M6.5 9.7v4.6M17.5 9.7v4.6M9 14.3V19M15 14.3V19',
+    chat: 'M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7l-4.5 3.8v-3.8H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 9.3h8M8 12.6h5',
     store: 'M5 4h14l2 5.5H3zM3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M4.5 12.3V20h15v-7.7M9.5 20v-4.5h5V20',
     house: 'M3 11.5 12 4l9 7.5M5.5 9.6V20h13V9.6M10 20v-6h4v6',
     phone: 'M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
@@ -879,7 +902,7 @@ function bdSendToSelections(base, token, toApp) {
   /** Rooms plus the "Whole house" list, for lookups by name / id. */
   function allRooms() {
     const p = state.project;
-    return p.houseRoom ? [p.houseRoom].concat(p.rooms) : p.rooms;
+    return [p.houseRoom, p.specRoom].filter(Boolean).concat(p.rooms);
   }
 
   /** Whole-house picks shown as their own list, like a room. */
@@ -889,8 +912,14 @@ function bdSendToSelections(base, token, toApp) {
     project.combines = project.combines || [];
     project.removals = project.removals || [];
     if (!state.project || state.project.folderId !== project.folderId) state.vbook = null;   // the address book's project lines are per project
-    project.houseRoom = project.house.length
-      ? { name: '(Whole house)', title: 'Whole house', level: '', house: true, elevations: [], selections: project.house }
+    project.comments = project.comments || [];
+    // Exterior and construction lines the owners pick are whole-house picks too, listed with their own kind.
+    const inside = project.house.filter(h => !h.spec), outside = project.house.filter(h => h.spec);
+    project.houseRoom = inside.length
+      ? { name: '(Whole house)', title: 'Whole house', level: '', house: true, elevations: [], selections: inside }
+      : null;
+    project.specRoom = outside.length
+      ? { name: SPEC_ROOM, title: 'Exterior & construction', level: '', house: true, spec: true, elevations: [], selections: outside }
       : null;
     state.project = project;
     if (!state.pruned) { state.pruned = true; setTimeout(() => picStore.prune(800), 5000); }
@@ -992,7 +1021,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup)$/;
+  const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1035,6 +1064,10 @@ function bdSendToSelections(base, token, toApp) {
       case 'vendorsetup': return renderVendorSetup(main, v);
       case 'vendorbook': return renderVendorBook(main);
       case 'vendoredit': return renderVendorEdit(main, v);
+      case 'specs': return renderSpecs(main, v);
+      case 'spec': return renderSpec(main, v);
+      case 'sys': return renderSystem(main, v);
+      case 'specedit': return renderSpecEdit(main, v);
     }
   }
 
@@ -1341,10 +1374,10 @@ function bdSendToSelections(base, token, toApp) {
   /** One interior elevation, full width: − / + to zoom, ‹ › to step through the room's walls. */
   function renderElevation(main, v) {
     const room = state.project.rooms.find(r => r.name === v.room);
-    const elevs = (room && room.elevations) || [];
+    const elevs = v.room === SPEC_ROOM ? state.project.exterior || [] : (room && room.elevations) || [];
     const e = elevs[v.index];
     if (!e) { back(); return; }
-    setHeader(e.name, roomTitle(room.name) + ' · ' + (v.index + 1) + ' of ' + elevs.length);
+    setHeader(e.name, (room ? roomTitle(room.name) : 'Exterior') + ' · ' + (v.index + 1) + ' of ' + elevs.length);
 
     const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the elevation…'));
     const stage = el('div', { class: 'planstage' });
@@ -1552,7 +1585,7 @@ function bdSendToSelections(base, token, toApp) {
       ? 'Pick a room to see what still needs choosing. Add products you like — Ballew Designs will review them.'
       : 'Pick a room to see its selections and add options.'));
 
-    const topCards = el('div', { class: 'topcards' }, scheduleCard(), vendorsCard());
+    const topCards = el('div', { class: 'topcards' }, scheduleCard(), vendorsCard(), specsCard());
     main.appendChild(topCards);
 
     // Whole house: windows, doors, trim, recessed lights, switches and outlets… picked once for every room.
@@ -1815,6 +1848,7 @@ function bdSendToSelections(base, token, toApp) {
   function renderRoom(main, roomName) {
     const room = allRooms().find(r => r.name === roomName);
     if (!room) { back(); return; }
+    if (room.spec) { state.stack[state.stack.length - 1] = { view: 'specs' }; render(); return; }
     rememberHere({ room: room.name });
     const sels = room.selections || [];
     const picking = state.picking && state.picking.room === room.name ? state.picking : null;
@@ -2055,7 +2089,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!separate && st !== 'done') { teamPriority(); return; } // options and picks happen on the whole-house item
     }
 
-    if (room.house) {
+    if (room.house && !room.spec) {
       main.appendChild(el('div', { class: 'meta', style: 'margin:-4px 0 10px' },
         'Used in: ' + (selection.rooms || []).map(r => roomTitle(r.name) + (r.count > 1 ? ' (' + r.count + ')' : '')).join(', ')));
       if ((selection.separate || []).length) {
@@ -3280,6 +3314,378 @@ function bdSendToSelections(base, token, toApp) {
 
   // ───────────── add-option form ─────────────
 
+  // ───────────── Exterior and construction ─────────────
+  // state.project.specs: what Ballew Designs specifies, from the model and the team. Owners look and comment; a line
+  // with `house` set is also a selection they pick (state.project.specRoom). null until the first sync that makes it.
+
+  const SPEC_ROOM = '(Exterior)';
+  const SYSTEMS = {
+    Exterior: ['Siding', 'Stone & brick', 'Roofing', 'Trim & fascia', 'Gutters', 'Soffits', 'Columns & brackets', 'Site & landscape', 'Other exterior'],
+    Construction: ['Foundation', 'Floors', 'Walls', 'Beams & posts', 'Roof framing', 'Other construction']
+  };
+
+  function specs(section) { return ((state.project && state.project.specs) || []).filter(l => !section || l.section === section); }
+  function specById(id) { return specs().find(l => l.id === id) || null; }
+
+  /** [{ name, lines }] in building order. */
+  function specSystems(section) {
+    const order = SYSTEMS[section], rank = s => { const i = order.indexOf(s); return i < 0 ? 99 : i; };
+    const names = Array.from(new Set(specs(section).map(l => l.system))).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    return names.map(name => ({ name: name, lines: specs(section).filter(l => l.system === name) }));
+  }
+
+  /** "LP SmartSide Lap, Snowscape White". */
+  function specProduct(l) {
+    const brand = (l.brand || '').trim(), product = (l.product || '').trim();
+    const name = brand && product.toLowerCase().indexOf(brand.toLowerCase()) === 0 ? product : [brand, product].filter(Boolean).join(' ');
+    return [name, l.color].filter(Boolean).join(', ');
+  }
+
+  function specPick(l) { return l.house ? ((state.project.specRoom || {}).selections || []).find(s => s.id === l.house) || null : null; }
+
+  function commentsOn(on) { return ((state.project && state.project.comments) || []).filter(c => c.on === on); }
+  /** Owners' comments nobody has answered (team only). */
+  function unanswered(on) { return state.role === 'team' ? ((state.project && state.project.comments) || []).filter(c => c.role === 'owner' && !c.done && (!on || c.on === on)) : []; }
+  function commentSpots(section) {
+    const ids = new Set(specs(section).map(l => l.id).concat(section === 'Construction' ? specSystems(section).map(s => 'sys:' + s.name) : []));
+    return ids;
+  }
+  function unansweredIn(section) { const ids = commentSpots(section); return unanswered().filter(c => ids.has(c.on)).length; }
+
+  function commentNote(on) {
+    const fresh = unanswered(on).length, all = commentsOn(on).length;
+    if (!all) return null;
+    return el('div', { class: 'meta' + (fresh ? ' urgent' : '') }, icon('chat'), fresh ? fresh + ' new from the owners' : all + (all === 1 ? ' comment' : ' comments'));
+  }
+
+  /** The card on Rooms. */
+  function specsCard() {
+    if (!specs().length) return null;
+    const picks = (state.project.specRoom || { selections: [] }).selections;
+    const toPick = picks.filter(s => stage(s) === 'pick').length, waiting = picks.filter(s => stage(s) === 'waiting').length;
+    const fresh = unanswered().length;
+    return el('button', { class: 'card sched', onclick: () => go({ view: 'specs' }) },
+      cardIcon('wall'),
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, 'Exterior & construction'),
+        el('div', { class: 'meta' }, 'Siding, roofing, trim, foundation and framing'),
+        toPick || waiting ? el('div', { class: 'meta' }, [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ')) : null,
+        fresh ? el('div', { class: 'meta urgent' }, fresh + (fresh === 1 ? ' new comment' : ' new comments') + ' from the owners') : null),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderSpecs(main, v) {
+    const team = state.role === 'team';
+    const has = s => specs(s).length > 0;
+    const tab = v.tab || state.specTab || (has('Exterior') || !has('Construction') ? 'Exterior' : 'Construction');
+    setHeader('Exterior & construction', projectTitle());
+
+    main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, ['Exterior', 'Construction'].map(s => {
+      const fresh = team ? unansweredIn(s) : 0;
+      return el('button', { class: s === tab ? 'on' : '', role: 'tab', 'aria-selected': String(s === tab),
+        onclick: () => { state.specTab = s; v.tab = s; render(); } }, s, fresh ? ' ' : null, fresh ? el('span', { class: 'n' }, fresh + ' new') : null);
+    })));
+    main.appendChild(el('p', { class: 'hint' }, team
+      ? (tab === 'Exterior' ? 'From the marks on the exterior finishes in Revit. Tap a line to add its brand, color and picture, or to let the owners pick it.'
+        : 'From the model and its keynotes. Owners see one plain line for each; tap a part for sizes and details.')
+      : (tab === 'Exterior' ? 'What your home is finished with on the outside. Tap one to see more or to leave a comment.'
+        : 'How your home is built. Ballew Designs specifies these; leave a comment if you have a question.')));
+
+    const systems = specSystems(tab);
+    if (tab === 'Exterior') {
+      const strip = exteriorStrip();
+      if (strip) main.appendChild(strip);
+      systems.forEach(s => {
+        main.appendChild(el('h2', null, s.name));
+        main.appendChild(el('div', { class: 'list cols' }, s.lines.map(specCard)));
+      });
+    } else {
+      main.appendChild(el('div', { class: 'list' }, systems.map(systemCard)));
+    }
+    if (!systems.length) main.appendChild(el('div', { class: 'center' }, tab === 'Exterior' ? 'No exterior finishes yet.' : 'Nothing here yet.'));
+    if (team) main.appendChild(el('button', { class: 'btn secondary', style: 'margin-top:18px;width:100%', onclick: () => go({ view: 'specedit', section: tab }) }, '+ Something not in the model'));
+  }
+
+  /** The building elevations, with the same marks as the list. */
+  function exteriorStrip() {
+    const pics = (state.project && state.project.exterior) || [];
+    if (!pics.length) return null;
+    return el('div', { class: 'elevstrip outside' }, pics.map((e, i) => {
+      const pic = el('div', { class: 'elevpic' });
+      const load = () => {
+        pic.replaceChildren(el('div', { class: 'spinner' }));
+        loadPicture('apiElevation', e.file).then(src => {
+          pic.replaceChildren(src ? el('img', { src: src, alt: e.name }) : el('span', { class: 'meta' }, 'No picture'));
+        }).catch(() => pic.replaceChildren(el('span', { class: 'meta retry', onclick: ev => { ev.stopPropagation(); load(); } }, "↻ Didn't load — tap to retry")));
+      };
+      load();
+      return el('button', { class: 'elevcard', onclick: () => go({ view: 'elev', room: SPEC_ROOM, index: i }) }, pic, el('div', { class: 'elevname' }, e.name));
+    }));
+  }
+
+  function markTag(l) { return l.mark ? el('span', { class: 'marktag', title: 'Its mark on the elevations' }, l.mark) : null; }
+
+  /** One finish (or, for the team, one piece of the structure). */
+  function specCard(l) {
+    const team = state.role === 'team';
+    const pick = specPick(l);
+    const chosen = pick && stage(pick) === 'done' ? selectedText(pick) : '';
+    const product = chosen || specProduct(l);
+    const thumb = l.image ? el('div', { class: 'thumb sm loading' }) : null;
+    if (thumb) loadThumb(l.image, thumb, 'thumb sm');
+    const st = pick ? stage(pick) : '';
+    const title = team && l.section === 'Construction' ? l.name : l.shown;
+    return el('button', { class: 'card item' + (l.hidden ? ' off' : ''), onclick: () => go({ view: 'spec', id: l.id }) },
+      thumb,
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, markTag(l), title),
+        product ? el('div', { class: chosen ? 'picked' : 'meta strong' }, chosen ? '✓ ' : null, product) : null,
+        team && l.detail && l.section === 'Construction' ? el('div', { class: 'meta' }, l.detail) : null,
+        team && l.quantity ? el('div', { class: 'meta' }, specQty(l)) : null,
+        team && l.hidden ? el('div', { class: 'meta' }, 'Hidden from the owners') : null,
+        team && l.ownerPicks && !pick && !l.hidden ? el('div', { class: 'meta' }, 'Owners can pick after the next sync') : null,
+        commentNote(l.id)),
+      pick && st !== 'done' ? el('span', { class: 'chip ' + (st === 'waiting' ? 'pending' : pick.status === 'Options Sent' ? 'sent' : 'needs') },
+        st === 'waiting' ? 'Waiting' : pick.status === 'Options Sent' ? 'Options' : 'To pick') : null,
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  function specQty(l) { return l.quantity ? Number(l.quantity).toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' ' + l.unit : ''; }
+
+  /** The plain sentences for a part of the structure, each once. */
+  function systemText(lines) { return Array.from(new Set(lines.filter(l => !l.hidden).map(l => l.shown))); }
+
+  /** One part of the structure: what owners read. */
+  function systemCard(s) {
+    const said = systemText(s.lines);
+    const picks = s.lines.map(specPick).filter(p => p && stage(p) !== 'done').length;
+    return el('button', { class: 'card item', onclick: () => go({ view: 'sys', system: s.name }) },
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, s.name),
+        said.length ? el('ul', { class: 'said' }, said.map(t => el('li', null, t))) : el('div', { class: 'meta' }, 'Hidden from the owners'),
+        commentNote('sys:' + s.name)),
+      picks ? el('span', { class: 'chip needs' }, 'To pick') : null,
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderSystem(main, v) {
+    const s = specSystems('Construction').find(x => x.name === v.system);
+    if (!s) { back(); return; }
+    const team = state.role === 'team';
+    setHeader(s.name, projectTitle());
+    const said = systemText(s.lines);
+    main.appendChild(el('div', { class: 'vline' },
+      team ? el('div', { class: 'meta' }, 'What the owners see') : null,
+      said.length ? el('ul', { class: 'said big' }, said.map(t => el('li', null, t))) : el('div', { class: 'meta' }, 'Nothing: every line here is hidden.')));
+
+    // Owners get a card only where there's more to see: a product, a picture, a note or something to pick.
+    const more = team ? s.lines : s.lines.filter(l => specProduct(l) || l.image || l.link || l.notes || l.house);
+    if (more.length) {
+      main.appendChild(el('h2', null, team ? 'Sizes and details' : 'More about these'));
+      main.appendChild(el('div', { class: 'list cols' }, more.map(specCard)));
+    }
+    main.appendChild(commentBox('sys:' + s.name));
+  }
+
+  function renderSpec(main, v) {
+    const l = specById(v.id);
+    if (!l) { back(); return; }
+    const team = state.role === 'team';
+    const pick = specPick(l);
+    setHeader(l.shown, [l.system, l.mark].filter(Boolean).join(' · '), team ? [el('button', { onclick: () => go({ view: 'specedit', id: l.id }) }, 'Edit')] : []);
+
+    if (l.image) {
+      const holder = el('div', { class: 'specpic' });
+      main.appendChild(holder);
+      largePicture(l.image, holder, l.shown, () => openPicture(l.image, l.shown));
+    }
+
+    const product = specProduct(l);
+    const info = el('div', { class: 'vline' },
+      el('div', { class: 'title big' }, markTag(l), l.shown),
+      product ? el('div', null, el('strong', null, product)) : team ? el('div', { class: 'meta' }, 'No brand or color yet.') : null,
+      l.supplier ? el('div', { class: 'meta' }, 'From ' + l.supplier) : null,
+      l.notes ? el('div', { class: 'pre' }, l.notes) : null,
+      l.link ? el('div', { class: 'vbtns' }, el('a', { class: 'btn vbtn', href: l.link, target: '_blank', rel: 'noopener noreferrer' }, icon('globe'), 'See the product')) : null);
+    main.appendChild(info);
+
+    if (pick) {
+      const st = stage(pick), options = optionsFor(pick).filter(o => o.status !== 'Not Chosen').length;
+      main.appendChild(el('div', { class: 'banner house', style: 'margin-top:12px' },
+        el('div', null, st === 'done' ? el('span', null, el('strong', null, 'Selected: '), selectedText(pick) || 'decided')
+          : team ? 'The owners may pick this one.' : 'This one is yours to pick.'),
+        el('button', { class: 'btn ' + (st === 'done' ? 'ghost' : 'primary'), style: 'margin:0', onclick: () => go({ view: 'item', id: pick.id }) },
+          st === 'done' ? 'See the options ›' : options ? 'Look at ' + options + ' option' + (options === 1 ? '' : 's') + ' ›' : team ? 'Add options ›' : 'Send what you like ›')));
+    } else if (team && l.ownerPicks && !l.hidden) {
+      main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, 'The owners can pick this one after the next Selections Sync in Revit.'));
+    }
+
+    if (team) {
+      const rows = [['What it is', l.name], ['Details', l.detail], ['Quantity', specQty(l)], ['Team notes', l.teamNotes]].filter(r => r[1]);
+      main.appendChild(el('div', { class: 'vline teamonly' },
+        el('div', { class: 'meta teamnote' }, 'Only Ballew Designs sees this'),
+        rows.map(r => el('div', null, el('span', { class: 'meta' }, r[0] + ': '), el('span', { class: 'pre' }, r[1]))),
+        l.hidden ? el('div', null, el('strong', null, 'Hidden from the owners')) : null,
+        l.waiting ? el('div', { class: 'meta' }, 'Changed here; goes into the workbook at the next Selections Sync.') : null));
+    }
+    // A structure line is talked about with the rest of its part; a finish on its own.
+    main.appendChild(commentBox(l.section === 'Construction' ? 'sys:' + l.system : l.id));
+  }
+
+  function commentBox(on) {
+    const team = state.role === 'team';
+    const box = el('section', { class: 'comments' });
+    const draw = () => {
+      const list = commentsOn(on);
+      const fresh = unanswered(on).length;
+      const text = el('textarea', { rows: 2, placeholder: team ? 'Reply or add a comment for the owners' : 'Ask a question or leave a comment', 'aria-label': 'Comment' });
+      const known = localStorage.getItem(NAME_KEY) || '';
+      const name = el('input', { type: 'text', value: known, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
+      const error = el('div');
+      const button = el('button', { type: 'submit', class: 'btn secondary' }, 'Send comment');
+      const done = comments => { state.project.comments = comments; state.typed = false; draw(); };
+      const failed = err => { error.replaceChildren(el('div', { class: 'error' }, errorText(err))); button.disabled = false; button.textContent = 'Send comment'; };
+      box.replaceChildren(...[
+        el('h2', null, 'Comments'),
+        list.length ? el('div', { class: 'list' }, list.map(c => el('div', { class: 'comment ' + (c.role === 'owner' ? 'owner' : 'team') },
+          el('div', { class: 'meta' }, el('strong', null, c.by), c.role === 'owner' ? (team ? ' (owner)' : '') : ' · Ballew Designs', ' · ' + friendlyDate(c.at),
+            team || c.role === 'owner' ? el('button', { class: 'btn ghost linkbtn del', type: 'button', 'aria-label': 'Delete this comment', onclick: () => {
+              if (confirm('Delete this comment?')) call('apiDeleteComment', BOOT.token, state.project.folderId, c.id).then(done).catch(failed);
+            } }, '×') : null),
+          el('div', { class: 'pre' }, c.text)))) : null,
+        fresh ? el('button', { class: 'btn ghost planbtn', type: 'button', onclick: ev => {
+          ev.currentTarget.disabled = true;
+          call('apiCommentsDone', BOOT.token, state.project.folderId, on).then(done).catch(failed);
+        } }, 'No reply needed') : null,
+        error,
+        el('form', { onsubmit: ev => {
+          ev.preventDefault();
+          if (!text.value.trim()) { text.focus(); return; }
+          if (!name.value.trim()) { failed('Please enter your name.'); name.focus(); return; }
+          localStorage.setItem(NAME_KEY, name.value.trim());
+          button.disabled = true;
+          button.textContent = 'Sending…';
+          call('apiComment', BOOT.token, state.project.folderId, on, text.value, name.value.trim()).then(done).catch(failed);
+        } }, text, known ? null : name, button)
+      ].filter(Boolean));
+    };
+    draw();
+    return box;
+  }
+
+  /** Team: brand, color, picture and notes on a line; what owners read; whether they pick it. Only what changed is sent. */
+  function renderSpecEdit(main, v) {
+    const l = v.id ? specById(v.id) : null;
+    if (state.role !== 'team' || (v.id && !l)) { back(); return; }
+    const old = l || { section: v.section || 'Exterior', system: '', name: '', detail: '', auto: '', added: true };
+    const own = !l || l.added;
+    setHeader(l ? 'Edit' : 'Something not in the model', l ? l.shown : old.section);
+    const input = (key, attrs) => el('input', Object.assign({ type: 'text', value: old[key] || '', autocomplete: 'off' }, attrs || {}));
+    const area = (key, attrs) => { const t = el('textarea', Object.assign({ rows: 2 }, attrs || {})); t.value = old[key] || ''; return t; };
+    const f = {
+      brand: input('brand'), product: input('product'), color: input('color'), supplier: input('supplier', { placeholder: 'Store or supplier' }),
+      link: input('link', { type: 'url', inputmode: 'url', placeholder: 'Paste a product link' }),
+      notes: area('notes', { placeholder: 'Owners see this' }), teamNotes: area('teamNotes', { placeholder: 'Only Ballew Designs sees this' })
+    };
+    if (own) {
+      f.name = input('name', { required: true, placeholder: old.section === 'Construction' ? 'e.g. Spray foam insulation in the roof' : 'e.g. Brick' });
+      f.system = el('select', null, SYSTEMS[old.section].concat(old.system && SYSTEMS[old.section].indexOf(old.system) < 0 ? [old.system] : []).map(s => el('option', { value: s }, s)));
+      f.system.value = old.system || SYSTEMS[old.section][SYSTEMS[old.section].length - 1];
+      f.detail = area('detail', { placeholder: 'Sizes, spacing, where it goes' });
+    } else {
+      f.ownerText = input('ownerText', { placeholder: old.auto || old.name });
+    }
+    const check = (key, text) => { f[key] = el('input', { type: 'checkbox', checked: old[key] || null }); return el('label', { class: 'fav' }, f[key], ' ' + text); };
+
+    const preview = el('div');
+    let photo = null, image = old.image || '';
+    const showImage = () => {
+      if (!image && !photo) { preview.replaceChildren(); return; }
+      const pic = el('div');
+      if (photo) pic.appendChild(el('img', { class: 'photo-preview', src: photo.dataUrl, alt: '' }));
+      else previewPicture(image, pic);
+      preview.replaceChildren(pic, el('button', { type: 'button', class: 'btn ghost planbtn', onclick: () => { photo = null; image = ''; file.value = ''; state.typed = true; showImage(); } }, 'Remove the picture'));
+    };
+    const file = el('input', { type: 'file', accept: 'image/*' });
+    file.addEventListener('change', () => {
+      const chosen = file.files && file.files[0];
+      if (!chosen) return;
+      resizeImage(chosen).then(r => { photo = r; showImage(); }).catch(() => preview.replaceChildren(el('div', { class: 'error' }, 'That photo couldn\'t be read.')));
+    });
+
+    const note = el('div', { class: 'hint' });
+    const fill = el('button', { type: 'button', class: 'btn secondary', style: 'margin-top:8px', onclick: () => {
+      const url = f.link.value.trim();
+      if (!url) { note.textContent = 'Paste a link first.'; return; }
+      fill.disabled = true;
+      note.textContent = 'Reading the page…';
+      call('apiLookup', BOOT.token, url).then(r => {
+        const put = (key, value) => { if (value && !f[key].value) f[key].value = value; };
+        put('brand', r.manufacturer); put('product', r.product); put('color', r.finish); put('supplier', r.supplier);
+        if (r.image && !photo && !image) { image = r.image; showImage(); }
+        state.typed = true;
+        note.textContent = r.blocked ? 'This store doesn\'t let the page be read automatically. Please fill in the rest.' : 'Filled in from the page. Check it over.';
+      }).catch(err => { note.textContent = errorText(err); }).finally(() => { fill.disabled = false; });
+    } }, 'Fill in');
+
+    const errorBox = el('div');
+    const save = el('button', { type: 'submit', class: 'btn primary' }, l ? 'Save' : 'Add');
+    const form = el('form', { onsubmit: ev => {
+      ev.preventDefault();
+      const changed = {};
+      Object.keys(f).forEach(key => {
+        const now = f[key].type === 'checkbox' ? f[key].checked : f[key].value.trim();
+        const was = f[key].type === 'checkbox' ? old[key] === true : (old[key] || '').trim();
+        if (now !== was || (!l && key === 'system')) changed[key] = now;
+      });
+      if (!l) changed.section = old.section;
+      if (photo) changed.photo = { mime: 'image/jpeg', data: photo.dataUrl.split(',')[1] };
+      else if (image !== (old.image || '')) changed.image = image;
+      if (l && !Object.keys(changed).length) { back(); return; }
+      save.disabled = true;
+      save.textContent = 'Saving…';
+      errorBox.replaceChildren();
+      call('apiSaveSpec', BOOT.token, state.project.folderId, l ? l.key : '', changed, localStorage.getItem(NAME_KEY) || '').then(result => {
+        state.project.specs = result.specs;
+        const saved = specById(result.id);
+        if (photo && saved) keepThumb(saved.image, photo.dataUrl);
+        toast(l ? 'Saved.' : 'Added.');
+        back();
+      }).catch(err => {
+        errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err)));
+        save.disabled = false;
+        save.textContent = l ? 'Save' : 'Add';
+        window.scrollTo(0, 0);
+      });
+    } },
+      own ? [fieldRow('What is it?', f.name), fieldRow('Where it goes in the list', f.system), fieldRow('Sizes and details (only you see this)', f.detail)]
+        : [fieldRow('What owners read', f.ownerText)],
+      fieldRow('Product link', f.link), fill, note,
+      el('div', { class: 'row' }, fieldRow('Brand', f.brand), fieldRow('Product / model', f.product)),
+      el('div', { class: 'row' }, fieldRow('Color / finish', f.color), fieldRow('Supplier', f.supplier)),
+      fieldRow('Picture', file), preview,
+      fieldRow('Notes for owners', f.notes),
+      fieldRow('Team notes (private)', f.teamNotes),
+      check('ownerPicks', 'Let the owners pick this one'),
+      check('hidden', 'Hide from the owners'),
+      save);
+    main.appendChild(errorBox);
+    main.appendChild(form);
+    showImage();
+    if (l && l.added) {
+      main.appendChild(el('button', { type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: ev => {
+        if (!confirm('Take "' + l.shown + '" off the list?')) return;
+        ev.currentTarget.disabled = true;
+        call('apiRemoveSpec', BOOT.token, state.project.folderId, l.key, localStorage.getItem(NAME_KEY) || '').then(result => {
+          state.project.specs = result.specs;
+          toast('Removed.');
+          state.stack.pop();   // the line's own screen goes too
+          back();
+        }).catch(err => errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))));
+      } }, icon('trash'), 'Remove this line'));
+    }
+  }
+
   // ───────────── Vendors and showrooms ─────────────
   // state.project.vendors = { intro, lines: [{ order, product, categories, vendorId, supplier, contact, phones, email,
   // note, vendor? }], fromList } or null. The team's address book (vendors + builder lists) is loaded on demand.
@@ -4065,7 +4471,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!hasCapture(product) || !BOOT.token) return;
     const v = current();
     if (!v || v.view === 'loading') { arriving = product; return; }
-    if (state.typed && /^(form|combine|phase|leads|import|vendorsetup|vendorbook|vendoredit)$/.test(v.view) && !confirm('Add "' + (product.title || product.url) + '" now? What you\'ve typed on this screen hasn\'t been saved and will be lost.')) return;
+    if (state.typed && /^(form|combine|phase|leads|import|vendorsetup|vendorbook|vendoredit|specedit)$/.test(v.view) && !confirm('Add "' + (product.title || product.url) + '" now? What you\'ve typed on this screen hasn\'t been saved and will be lost.')) return;
     state.typed = false;
     state.capture = Object.assign({}, product);
     state.captureTo = null;
