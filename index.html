@@ -23,7 +23,7 @@
     --card: #ffffff;
     --brand: #2d5b8a;
     --brand-ink: #ffffff;
-    --needs: #f8d7da;
+    --needs: #dfe7f0;
     --sent: #fff3cd;
     --picked: #d6e9f8;
     --approved: #d4edda;
@@ -39,6 +39,7 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
     display: flex; align-items: center; gap: 8px; padding: 12px 14px; min-height: 56px; }
   header h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .heron { height: 34px; width: auto; flex: none; margin: 0 4px 0 2px; }
   header .sub { display: block; font-size: 12px; opacity: .8; font-weight: 400; }
   header button { background: rgba(255,255,255,.15); color: inherit; border: 0; border-radius: 10px;
     padding: 8px 12px; font-size: 15px; cursor: pointer; }
@@ -54,7 +55,30 @@
   button.card { cursor: pointer; }
   /* Whole house (windows, doors, trim picked once for every room) */
   .card.house { margin-bottom: 14px; border-color: #c9dcf0; background: #f6f9fd; }
-  .houseicon { font-size: 24px; line-height: 1; }
+  .houseicon { flex: none; line-height: 0; color: var(--brand); }
+  .houseicon .icon { width: 28px; height: 28px; margin: 0; }
+  .icon { width: 1.2em; height: 1.2em; margin-right: .35em; vertical-align: -.25em; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .card .meta .icon { color: var(--brand); }
+  .jobno { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
+
+  /* cover */
+  .cover { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+  .covertop { position: relative; background: var(--brand); }
+  .coverpic { height: 200px; }
+  .coverpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .coverpic.drawn { padding: 14px 10px 0; }
+  .coverpic.drawn svg { display: block; width: 100%; height: 100%; fill: none; stroke: rgba(255,255,255,.55); stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .covername { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 14px 10px; color: #fff; font-size: 22px; font-weight: 700;
+    line-height: 1.2; background: linear-gradient(to top, rgba(16,32,50,.82), rgba(16,32,50,0)); pointer-events: none; }
+  .coverchange { position: absolute; top: 10px; right: 10px; }
+  .coverbtn { display: inline-flex; align-items: center; border: 0; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 13px;
+    font-weight: 600; color: #fff; background: rgba(16,32,50,.66); cursor: pointer; }
+  .coverbtn:disabled { opacity: .8; cursor: default; }
+  .coverprog { padding: 12px 14px; }
+  .coverprog .meta { color: var(--muted); font-size: 14px; margin-top: 7px; }
+  .coverprog .urgent { color: #a61b1b; font-weight: 600; }
   .banner.done-banner { background: #eaf6ee; border-color: #b9dfc5; font-size: 15px; }
   .banner.house { display: flex; flex-direction: column; gap: 10px; }
   .bannerbtns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -79,6 +103,39 @@
   .option.notchosen { opacity: .55; }
   .thumb { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; background: #eef1f4; flex: none; }
   .thumb.empty { display: flex; align-items: center; justify-content: center; color: #9aa5b1; font-size: 26px; }
+  .thumb.empty .icon { margin: 0; }
+  .option .thumb { width: 110px; height: 110px; }
+  .thumb.opens { cursor: zoom-in; }
+  .option .grow { flex: 1; min-width: 0; }
+  .opthead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  /* compare: the same line of every option at the same height */
+  .compare { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); grid-template-rows: repeat(var(--lines), auto);
+    column-gap: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; padding-bottom: 10px; }
+  .cmpcol { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; align-content: start; row-gap: 8px; scroll-snap-align: start;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 12px; min-width: 0; overflow-wrap: anywhere; }
+  .cmpcol.approved { border-color: #8fd19e; box-shadow: 0 0 0 2px #d4edda inset; }
+  .cmpcol .title { font-weight: 600; }
+  .cmpcol a { color: var(--brand); }
+  .cmppic { height: 220px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 10px; overflow: hidden; }
+  .cmppic img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+  .cmppic.none, .lbpic.none { flex-direction: column; color: #9aa5b1; font-size: 34px; background: #eef1f4; }
+  .cmppic.none .icon, .lbpic.none .icon { margin: 0; }
+  .cmppic.none .meta, .lbpic.none .meta { font-size: 13px; color: var(--muted); }
+  .cmpchips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .star { color: #a66a00; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .cmpline { border-top: 1px solid var(--line); padding-top: 7px; font-size: 15px; }
+  .cmpname { font-size: 12px; color: var(--muted); }
+
+  /* one picture over the whole screen */
+  .lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(12,20,30,.92); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px; padding: 60px 14px calc(18px + env(safe-area-inset-bottom)); cursor: zoom-out; }
+  .lbpic { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .lbpic img { max-width: 100%; max-height: 100%; min-width: min(320px, 100%); object-fit: contain; border-radius: 8px; background: #fff; }
+  .lbpic.none { background: none; }
+  .lbtitle { color: #fff; font-size: 15px; text-align: center; }
+  .lbclose { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: rgba(255,255,255,.16); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
   .option a { color: var(--brand); }
 
   h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 2px 10px; }
@@ -215,6 +272,18 @@
   .prio.later { background: #eef1f4; color: #52606d; }
   .meta.urgent, .card .meta.urgent { color: #a61b1b; font-weight: 600; }
   .card.sched { margin-bottom: 10px; }
+  .dueline { font-size: 15px; margin: 0 2px 12px; }
+  .dueline .icon { color: var(--brand); }
+  .dueline.urgent, .dueline.urgent .icon { color: #a61b1b; }
+  .dueline.urgent { font-weight: 600; }
+  details.priofold { margin-top: 18px; }
+  details.priofold > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; padding: 8px 2px; list-style: none; }
+  details.priofold > summary::-webkit-details-marker { display: none; }
+  details.priofold > summary::before { content: '▸'; color: var(--muted); font-size: 12px; transition: transform .15s; }
+  details.priofold[open] > summary::before { transform: rotate(90deg); }
+  details.priofold .foldname { font-weight: 600; }
+  details.priofold summary .meta { color: var(--muted); font-size: 14px; }
+  details.priofold .prio-box { margin: 6px 0 0; }
   .prio-box { display: flex; flex-direction: column; gap: 6px; }
   .prio-box .seg { margin: 4px 0 0; }
   .btn.danger { color: #a61b1b; width: 100%; }
@@ -287,6 +356,23 @@
   .ptable { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; background: var(--card); }
   .ptable th, .ptable td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
   .ptable th { color: var(--muted); font-weight: 600; }
+
+  /* computers: a wider page with cards side by side (phones and tablets keep the single column) */
+  @media screen and (min-width: 1000px) {
+    main { max-width: 1128px; }
+    main.narrow { max-width: 720px; }
+    header { padding-left: max(14px, calc((100% - 1100px) / 2)); padding-right: max(14px, calc((100% - 1100px) / 2)); }
+    .coverpic { height: 440px; }
+    .covername { font-size: 30px; padding: 70px 20px 16px; }
+    .coverprog { padding: 14px 20px; }
+    .topcards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
+    .topcards .card { margin: 0; }
+    .list.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    main:not(.narrow) > .btn { max-width: 420px; }
+    .compare { grid-auto-columns: minmax(250px, 1fr); }
+    .cmppic { height: 280px; }
+    button.card:hover { border-color: #b9cce0; }
+  }
 </style>
 
   <style>
@@ -305,7 +391,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-cf38482641.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-171c102480.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink';
@@ -482,6 +568,48 @@ function bdSendToSelections(base, token) {
 
   // ───────────── helpers ─────────────
 
+  /** A project folder's name as people say it: "26-013_Barba_Residence" → "Barba Residence". */
+  function displayName(name) {
+    const text = String(name || '').replace(/^\d\d-\d\d\d[_ ]+/, '').replace(/[_\s]+/g, ' ').trim()
+      .replace(/\bResidence Residence$/i, 'Residence');
+    return text || String(name || '');
+  }
+  function jobNumber(name) { const m = /^(\d\d-\d\d\d)[_ ]/.exec(String(name || '')); return m ? m[1] : ''; }
+  function projectTitle() { return displayName(state.project && state.project.name); }
+
+  // Line icons (24 × 24, drawn in the text color around them).
+  const ICONS = {
+    calendar: 'M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4',
+    store: 'M5 4h14l2 5.5H3zM3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M4.5 12.3V20h15v-7.7M9.5 20v-4.5h5V20',
+    house: 'M3 11.5 12 4l9 7.5M5.5 9.6V20h13V9.6M10 20v-6h4v6',
+    phone: 'M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
+    computer: 'M5 4.5h14a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2zM12 16v4M8 20h8',
+    pin: 'M9 3h6l-1 6.5 3.5 3v2h-11v-2l3.5-3zM12 14.5V21',
+    map: 'M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2zM9 4.5v13M15 6.5v13',
+    picture: 'M5.5 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9.8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM4 17l5.5-4.5 3.5 3 3-2.5 4.5 4',
+    edit: 'M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19zM14 6.5l3 3',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7L12 17.7',
+    call: 'M5 4h4l1.5 5L8 10.5a12 12 0 0 0 5.5 5.5l1.5-2.5 5 1.5v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z',
+    mail: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 7l8.5 6 8.5-6',
+    globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18',
+    print: 'M7 9V3.5h10V9M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v6.5H7z',
+    book: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8.5h6M9 12.5h6',
+    save: 'M4.5 3.5H16L19.5 7v13.5h-15zM8 3.5v5h7v-5M8 20.5V14h8v6.5',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 13.5h10L18 7M10 11v6M14 11v6',
+    compare: 'M4.5 5h5A1.5 1.5 0 0 1 11 6.5v11A1.5 1.5 0 0 1 9.5 19h-5A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5zM14.5 5h5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 14.5 5z'
+  };
+  function icon(name) {
+    const svg = svgEl('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+    svg.appendChild(svgEl('path', { d: ICONS[name] }));
+    return svg;
+  }
+  /** The larger icon at the left of a card. */
+  function cardIcon(name) { return el('span', { class: 'houseicon', 'aria-hidden': 'true' }, icon(name)); }
+
+  // The Ballew Designs heron, white on clear (same art as the app's icons). Kept in the page because the
+  // Google script's page has no files of its own.
+  const HERON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEMAAABmCAQAAAA6ouR9AAALZklEQVR42r2beZAU1R3Hv+/17C7sch9CNIgoEgmWIRq8JR4ILhukwCuWitHSKgnGI6ImRkSxNKWQilFLo2KsKEFEy5PgtVYAxSAslAcCBjCiyCUI7MKyuzPdn/zRvb09sz3L7OxMev6Z7X7T7/u+v+P9jrcGFf0ysnJjn1ghJMkUHYaVJ0k6SuPVTVYnqpN2qkbSQn0qyQhJFPfjICyXswKAOqJXI49iMBhUfBBHMg+AvzOGXgxjMquBBpIAPIODxRQTRAIxgd3ANs6I3C/nOcDDowl4BGGLy8R4GgC4DlGCg8GSQFimU4+HS4okxxVPKDYA4eKxgHISmPCZwSIeAVKkgGnFguEgTuQAHi5N/CiAFX3uMIg9QBKPBcWBYXAoZSHQhMu1AazWQGcDjcAHyBbFU7i6RZVKqkT79KKkeOdUF7q3IsAwctVHNwRTv6q60IFFx3jqq3E+BG0sBgwro8nqL1cJ1WlWrBu3koboKPnS+KAYXtQgPgx8wsfhndZ29CweSWAnfQuvor6N1OGRAm7BxKinxfATDuCRwuNNDKYYKnqKusiVVZOWxiqnEZqqTvIkGT0v5BReIJaVQBPwPjaLQE4KfChsYzDC2gJbiTREg4WMpEXyWpmAEeqmOeocoPpEG2Tk2QJbiXSpuslVQinNi/EYRuhoHSFkZGQ0V0a28AZrlAi+IScLX1crIU/IqkYvSPIKD4PI+puyjOkh+ZNrqRpkhULshWEipV66IBDFAv1XJSKYMHq1OLRSGf9LYWGgQzQ4oH6tGjMD34hgMrhLFFworhKyalSdJqlcRjVaEQa+Wa9EgROBq1QmV44Smq5OkqSk5ugG7Y8AIfKLIgjFKqnBwTSutqtJPdRXjq5SF10cEYUTUWIi4ilY2Hcka/Fw+Y7TKacrh7MQaMDjrGCEg/grkMIFPqJrIRMEfwObys4gA1keAXcfADPDnEWcQAMeHgAj/Hu2YMnhnZqp3lqipyWtl5WVkSNP96taCq1GkrarIRARamhxv4UAcYfulbRa47VF0mx5MoHV7Ne0jHlKA+X1ZDS2MDB8EL/XfZI+13lCkyXVRwzYpPkKZLRNK0KfMdZXadtBEI5c/U73S/pcVfpWI9RH1VoViT99wRPZaer1dninsRBsWKV0m/4oaY2qtElWk4S2KJnmrhoklab9bkfIj+k4DEeubtUDktZqrDapVJ5KZFSdwdgoeXonbUd5QV9nxOsdijpvAmAtRyAcDBXUkOSQSJZmEKvYRVkYGhtEGWuDCO1d/05HQAxgP7COI4N0UJwN1DMwhGERI9jHNrqnwejMhnQYNu+UqKfmqLO+U5W+lCNXklEXoWptDQm3ko5RhV5RnR9XhAHB3tZhWz5G2lWvaqSMHtZGJeRK8oSuktG7agrfiqyOlbRUXsRkrZJ6KiZcykMgNwLwUKATPtW92cquiEh8LdhCA2empdMOYlxHdcMifkEt8Jcg9Wmu7EwCvsAJtcDBMJYUK2PSpWeCbD5P3bDy1FPPqKse0Y2RuMqTo3PkabEItcAInStHr/nRdySNLtOZaVGY2r+TJngaWBJholkkO4CqkH7/3lfA8Wki8S1lXSCU6nyE4iAqge85PS07tYij2c96ekVEIm4HPqQiLXczCId1QaVnkj+yfVphOJYNJBmdUcFJIO4Cnos4Lot4F5fzM8ZaxCnsCyKO4f6d9gjEYPkYeCHjxQZDJ94DRoUcWQwnUM9eemdUvpohNwL/oV97oy8HcRvwJl0DI42ubxiwk/6hSCxiLvBE4F+jkLuxCo9G4LHmBbXHTIcCLsfE1PUMU/GYHrJkEcdzgDqGZoy2iAEcAFyaGNPMXq4CsXRhCU1cHVPXM4hluByWxsUc4KkYyGIsSVJ4bKWi+Re5C2QKMCsGhEUMp573KQ1txDKcBvbx46AUG12Ow5JAM2a2WFuuIEZQy2oOxclYna+Mc4FfB+rnj38WmJ2FCz89+J4BLc9zsxCxADgni0Aq2E4tx0YyketpIsmwDC58yIsDLmZFQeaiFb7ffDhD51vU8zJc/h1Z7xkATI3lYgwuSVy2MzAKMle/uZWesaVFB/EYcB0GB4OhO0uAlc0Nm7SNoA8rAidelQ4yF8+5GJezW62t+elA6lhLRaB+DguBjQxtJZASxJ8CgczHpj89OBejgFdiy+8+sD8HyuiQQFwIbI71LWI8+2kE3qEsgykdTC/6UUOSk7OUWcVg9uAyMljtaHYDtwd/pTvwcUFjw2VE60UdrEk1C7gpCxf+CuE1RALDcGqBJ4M+Uvp7TuQAKVIte2quMCyiP3vZQEUmhRFjrcbl5GCql4ANlGSosu91luMCcGX8ktoSSBkvBm4pGxdnA28EZvsoUMeYjBCnBFHJPgDWcEmWd6kt5fwlsJHuWbko4T0aOQWLmA7UUZmmmv6EldQC8E+6ZQORDYbBkKAGuKENGzmEZBDuHs02dlMZuvPmwks5d1ML1PIHOkee5gjDQVyIx0uUx5bfW6KPaRiOYh1wW2gfJpjuZKoBWBR0YU12c8jGRQk1wHlZuDAYurCDxVjEE0A1PXGwQZ9VlPNbAHbzICawJLUPhoOYCCylXxYuLIYZfgeVK0ixhu4RrejKFL4GFjGFoREtUXvZKGUF8LOsNmIYCSyiJ71Zg8tlwUjDz5nJZmAlE8MQyBw8mIif5BJgE33b8BdvASMRzwNPIEoRJ7GZFJt4iJMCZhIx+1COMAxiIXBLG/7ijCDtq6KB9QzC4iD6MZXRGeaq/GAYDP3Zwpas/sJiWAichuUbYEKrKZ0MZ54HDAdxN3BzG1ycBryH+ClNfEJJpLKTaD+AOBgWcRi7+TpSncmEYVkAnIXheeDx9tKfC4wE4uZgnzBt6MV8xCCaqGdYbDhUADZeBc6NjS8Mlr58xg56YPgV8GxhQKTDaPYHizNDtAgXdwG3IsTrQaHFKTwM8Tc87o19uUX0Yjcr6YnB4QNS/LzwbBhEH77AbZV3NsOwvBy0HsQ5eGzPEq3n8bFpNcHjNESf6ZuYzpgjT1WaoJe1QqWSeskIlRWyj9zSAbtYnh7QvkgNs+V8yuGarc2aFkBMZXTNCtG/DahNsIlddIoh2sHhSeCasB48EdhGv0ILxUqq1A/1uhpbceHI1UW6VvM1J6gHF+EITEuh8HRZvR42YqIjBuoe7dedakjrFCpjZAeuRFgDL9flSmlPbH18hoZoktZHuEjIiLQOWgF0wyJG4bK81a7qIC4H/uUfIYy0Or+lgXML5b5s2OM5X1bvKL1u7LM0S5/qQnmRirDVl1quMk0olFgSYVW/j6T5Ga1rqwr9Q/10hXZlKKdRZ6EDBTPZkOQG6jNO7yUQM2JjDwfxG2AZnbIER3k4cwdxGTAvDYRFnEojb8SEtRYxhGT2nDQfGAbD2xnZqoPhcPbyDcfE7reWUt7A483CODAb6kaj5kVOniB0vxo1WutizqNIRk16X0YVBVJSDKI/m9hH77SGzIPARa0KJlGxHMFeUq3K+HkKJYG4AFgcqlsCcT3wOImsExgMpSxt6Q8VAsY1wJQAgIMYxE7mhjXRttPtgvDh1+g+oTYIbv3S+nr2UHHQyMqQYBnwNja3FLFtGOVsD45UWhwOZTVJzsshvHMQFwEeozrKh/+6razFBOr4NFCZ02t9/fgIj7ew+SZKLTBOxeWeIB2eTIqJbdVlWvFxCZDK6LTmBeOuICP1VfXSnEH4mUspi4FP+UFH9EOIO4CzEFcCCw5emWnlPwawE7ivI3woyNNGUQUsoVe7ZewgZgLb0w5M5AFjKfAFLsvokYcrslgG8hXwStZCbk4wFpECVtE3z9U4iNEAYWsnLxg1wLKOUIrBMI7KLPtPDh+D9LgaNUPfx5yO/79dLf+7ZDoY0DlpB1Lbef0PzyJETK92bf8AAAAASUVORK5CYII=';
+
   function el(tag, attrs, ...children) {
     const node = document.createElement(tag);
     Object.entries(attrs || {}).forEach(([k, v]) => {
@@ -518,7 +646,7 @@ function bdSendToSelections(base, token) {
     // A request that only reads is tried once more after a dropped connection (Google sometimes
     // drops the first one while the script starts up). Ones that save something aren't, so nothing
     // is ever sent twice.
-    const readOnly = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|Schedule|Thumbs|Lookup|Version)$/.test(fn);
+    const readOnly = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|Cover|Schedule|Thumbs|Lookup|Version)$/.test(fn);
     const first = readOnly ? send().catch(() => new Promise(r => setTimeout(r, 1200)).then(send)) : send();
     return first.then(r => {
       if (!r.ok) throw new Error('The server didn\'t answer (' + r.status + '). Check your connection and try again.');
@@ -801,18 +929,25 @@ function bdSendToSelections(base, token) {
 
   function setHeader(title, sub, actions) {
     const header = document.getElementById('header');
+    const v = current();
+    const top = state.stack.length <= 1 && !!v && /^(projects|rooms|link|loading|error)$/.test(v.view);
     header.replaceChildren(...[
+      top ? el('img', { class: 'heron', src: HERON, alt: 'Ballew Designs' }) : null,
       state.stack.length > 1 ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
       el('h1', null, title, sub ? el('span', { class: 'sub' }, sub) : null),
       ...(actions || [])
     ].filter(Boolean));
   }
 
+  /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
+  const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit)$/;
+
   function render() {
     const main = document.getElementById('main');
     main.replaceChildren();
     const v = current();
     if (!v) return;
+    main.className = NARROW.test(v.view) ? 'narrow' : '';
 
     if (state.capture && v.view !== 'form') {
       main.appendChild(el('div', { class: 'banner' },
@@ -828,6 +963,7 @@ function bdSendToSelections(base, token) {
       case 'rooms': return renderRooms(main);
       case 'room': return renderRoom(main, v.room);
       case 'item': return renderItem(main, v.id);
+      case 'compare': return renderCompare(main, v.id);
       case 'form': return renderForm(main, v);
       case 'share': return renderShare(main);
       case 'install': return renderInstall(main);
@@ -874,7 +1010,7 @@ function bdSendToSelections(base, token) {
     const here = v.room && outlines[v.room] ? v.room : '';
     const item = v.item ? findSelection(v.item) : null;
     const spots = item ? spotsFor(v.level, item.selection.keys) : [];
-    setHeader(v.level, item ? 'Where ' + item.selection.label + ' goes' : v.room ? 'Find ' + roomTitle(v.room) : state.project.name);
+    setHeader(v.level, item ? 'Where ' + item.selection.label + ' goes' : v.room ? 'Find ' + roomTitle(v.room) : projectTitle());
     main.appendChild(el('p', { class: 'hint' },
       spots.length ? (spots.length === 1 ? 'The marked spot is' : 'The ' + spots.length + ' marked spots are') + ' where ' +
           item.selection.label + (spots.length === 1 ? ' goes' : ' go') + (v.room ? ' in ' + roomTitle(v.room) : '') + '.'
@@ -975,15 +1111,17 @@ function bdSendToSelections(base, token) {
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The plan didn't load. " + errorText(err))); });
   }
 
-  /** A picture from _Web (plans / elevations) as a data URL. Kept on the phone until Selections Sync
+  function pictureKey(project, path) { return 'pic:' + project.folderId + ':' + path + ':' + ((project.pictures || {})[path] || 0); }
+
+  /** A picture from _Web (cover / plans / elevations) as a data URL. Kept on the phone until Selections Sync
    *  saves a new one (the project lists when each changed), so it's fetched once, not every visit. */
   function loadPicture(fn, file) {
-    const sub = fn === 'apiPlan' ? 'plans' : 'elevations';
-    const stamp = (state.project.pictures || {})[sub + '/' + file] || 0;
-    const key = 'pic:' + state.project.folderId + ':' + sub + '/' + file + ':' + stamp;
+    const path = (fn === 'apiCover' ? '' : fn === 'apiPlan' ? 'plans/' : 'elevations/') + file;
+    const stamp = (state.project.pictures || {})[path] || 0;
+    const key = pictureKey(state.project, path);
     if (!state.picCache[key]) {
       state.picCache[key] = (stamp ? picStore.get(key) : Promise.resolve(null))
-        .then(hit => hit || picCall(fn, BOOT.token, state.project.folderId, file).then(src => {
+        .then(hit => hit || picCall(fn, BOOT.token, state.project.folderId, ...(fn === 'apiCover' ? [] : [file])).then(src => {
           if (src && stamp) picStore.put(key, src);
           return src;
         }))
@@ -1083,8 +1221,9 @@ function bdSendToSelections(base, token) {
   /** Card that leads to the browser-button setup. */
   function installCard() {
     return el('button', { class: 'card', style: 'margin-top:18px', onclick: () => go({ view: 'install' }) },
+      cardIcon('pin'),
       el('div', { class: 'grow' },
-        el('div', { class: 'title' }, '📌 Send products from any website'),
+        el('div', { class: 'title' }, 'Send products from any website'),
         el('div', { class: 'meta' }, 'Add a button to your browser that sends the product you\'re looking at here.')),
       el('span', { class: 'chev' }, '›'));
   }
@@ -1098,8 +1237,9 @@ function bdSendToSelections(base, token) {
 
   function appCard() {
     return el('button', { class: 'card', style: 'margin-top:12px', onclick: installApp },
+      cardIcon(isPhone() ? 'phone' : 'computer'),
       el('div', { class: 'grow' },
-        el('div', { class: 'title' }, '📲 Add Selections to this ' + (isPhone() ? 'phone' : 'computer')),
+        el('div', { class: 'title' }, 'Add Selections to this ' + (isPhone() ? 'phone' : 'computer')),
         el('div', { class: 'meta' }, 'Opens like an app, with its own icon, and starts faster.')),
       el('span', { class: 'chev' }, '›'));
   }
@@ -1187,10 +1327,10 @@ function bdSendToSelections(base, token) {
       main.appendChild(el('div', { class: 'center' }, 'No projects yet. Run Selections Sync in Revit and the project shows up here.'));
       return;
     }
-    main.appendChild(el('div', { class: 'list' }, state.projects.map(p =>
+    main.appendChild(el('div', { class: 'list cols' }, state.projects.map(p =>
       el('button', { class: 'card', onclick: () => openProject(p.folderId) },
         el('div', { class: 'grow' },
-          el('div', { class: 'title' }, p.name),
+          el('div', { class: 'title' }, displayName(p.name), jobNumber(p.name) ? el('span', { class: 'jobno' }, jobNumber(p.name)) : null),
           el('div', { class: 'meta' }, 'Synced ' + friendlyDate(p.updated))),
         p.openCount ? el('span', { class: 'count', title: 'Still to pick' }, p.openCount) : el('span', { class: 'chip approved' }, 'All picked'),
         el('span', { class: 'chev' }, '›')))));
@@ -1200,14 +1340,14 @@ function bdSendToSelections(base, token) {
 
   function renderRooms(main) {
     const project = state.project;
-    setHeader(project.name, 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Owner link')] : []);
+    setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Owner link')] : []);
+    main.appendChild(coverCard());
     main.appendChild(el('p', { class: 'hint' }, state.role === 'owner'
       ? 'Pick a room to see what still needs choosing. Add products you like — Ballew Designs will review them.'
       : 'Pick a room to see its selections and add options.'));
 
-    main.appendChild(scheduleCard());
-    const vc = vendorsCard();
-    if (vc) main.appendChild(vc);
+    const topCards = el('div', { class: 'topcards' }, scheduleCard(), vendorsCard());
+    main.appendChild(topCards);
 
     // Whole house: windows, doors, trim and casing picked once for every room.
     if (project.houseRoom) {
@@ -1217,8 +1357,8 @@ function bdSendToSelections(base, token) {
       const waiting = hs.filter(s => stage(s) === 'waiting').length;
       const meta = [toPick ? toPick + ' to pick' : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
       const urgent = countFirst(hs);
-      main.appendChild(el('button', { class: 'card house', onclick: () => { state.filter = 'all'; go({ view: 'room', room: project.houseRoom.name }); } },
-        el('span', { class: 'houseicon', 'aria-hidden': 'true' }, '🏠'),
+      topCards.appendChild(el('button', { class: 'card house', onclick: () => { state.filter = 'all'; go({ view: 'room', room: project.houseRoom.name }); } },
+        cardIcon('house'),
         el('div', { class: 'grow' },
           el('div', { class: 'title' }, 'Whole house'),
           el('div', { class: 'meta' }, 'Windows, doors and trim — picked once for every room'),
@@ -1269,9 +1409,9 @@ function bdSendToSelections(base, token) {
       main.appendChild(el('div', { class: 'floorhead' },
         el('div', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + ' · ' +
           (c.toPick ? c.toPick + ' still open' : 'all decided')),
-        plan ? el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, '🗺 Floor plan') : null));
+        plan ? el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, icon('map'), 'Floor plan') : null));
 
-      main.appendChild(el('div', { class: 'list' }, shown.rooms.map(room => {
+      main.appendChild(el('div', { class: 'list cols' }, shown.rooms.map(room => {
         const sels = room.selections || [];
         const done = sels.filter(s => stage(s) === 'done').length;
         const toPick = sels.filter(s => stage(s) === 'pick').length;
@@ -1290,6 +1430,94 @@ function bdSendToSelections(base, token) {
     }
     if (state.role === 'owner' && !state.capture && canInstallApp()) main.appendChild(appCard());
     if (state.role === 'owner' && !state.capture && !isPhone()) main.appendChild(installCard());
+  }
+
+  // ───────────── cover ─────────────
+
+  const COVER = 'cover.jpg';
+
+  /** The whole project in numbers. A room's item that follows a whole-house pick counts once, there. */
+  function projectTotals() {
+    const seen = new Set();
+    const t = { all: 0, done: 0, waiting: 0, first: nextDecisions().filter(x => x.p.level === 'first').length };
+    allRooms().forEach(room => {
+      (room.selections || []).forEach(s => {
+        if (seen.has(s.id) || followsHouse(s)) return;
+        seen.add(s.id);
+        t.all++;
+        const st = stage(s);
+        if (st === 'done') t.done++;
+        else if (st === 'waiting') t.waiting++;
+      });
+      if (!room.house) t.waiting += newItemsPending(room.name).length;
+    });
+    return t;
+  }
+
+  /** The top of Rooms: the house picture (or a drawn house), the project's name, and how far along it is. */
+  function coverCard() {
+    const t = projectTotals();
+    const card = el('section', { class: 'cover', 'aria-label': projectTitle() });
+
+    if (!state.capture) {   // the browser button's small window goes straight to the rooms
+      const pic = el('div', { class: 'coverpic' });
+      const draw = () => { pic.className = 'coverpic drawn'; pic.replaceChildren(drawnHouse()); };
+      if ((state.project.pictures || {})[COVER]) {
+        loadPicture('apiCover', COVER).then(src => {
+          if (!src) { draw(); return; }
+          const img = el('img', { src: src, alt: 'Picture of the house' });
+          img.addEventListener('error', draw, { once: true });
+          pic.replaceChildren(img);
+        }).catch(draw);   // an older server, or no signal: the drawing, never a broken picture
+      } else {
+        draw();
+      }
+      card.appendChild(el('div', { class: 'covertop' }, pic, el('div', { class: 'covername' }, projectTitle()),
+        state.role === 'team' ? changeCoverButton() : null));
+    }
+
+    card.appendChild(el('div', { class: 'coverprog' },
+      progressBar(t.done, t.all),
+      el('div', { class: 'meta' }, t.done + ' of ' + t.all + ' decided',
+        t.first ? ' · ' : null, t.first ? el('span', { class: 'urgent' }, t.first + ' to decide first') : null,
+        t.waiting ? ' · ' + t.waiting + ' waiting' : null)));
+    return card;
+  }
+
+  /** Team: choose any picture on this computer or phone; it's made at most 1600px wide and becomes the cover. */
+  function changeCoverButton() {
+    const input = el('input', { type: 'file', accept: 'image/*', style: 'display:none', 'aria-label': 'Cover picture' });
+    const label = () => [icon('picture'), document.createTextNode('Change picture')];
+    const button = el('button', { class: 'coverbtn', type: 'button', onclick: () => input.click() }, label());
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const project = state.project;
+      button.disabled = true;
+      button.replaceChildren('Saving…');
+      resizeImage(file).catch(() => { throw new Error('That picture couldn\'t be opened. Use a JPG or PNG.'); })
+        .then(r => call('apiSetCover', BOOT.token, project.folderId, { data: r.dataUrl.split(',')[1] }).then(saved => {
+          project.pictures = Object.assign({}, project.pictures, { [COVER]: saved.stamp });
+          const key = pictureKey(project, COVER);
+          state.picCache[key] = Promise.resolve(r.dataUrl);
+          picStore.put(key, r.dataUrl);
+          toast('Cover picture changed.');
+          if (state.project === project && current().view === 'rooms') render();
+        }))
+        .catch(err => { button.disabled = false; button.replaceChildren(...label()); toast(errorText(err)); });
+    });
+    return el('div', { class: 'coverchange' }, button, input);
+  }
+
+  /** Shown until a picture is chosen. */
+  function drawnHouse() {
+    const svg = svgEl('svg', { viewBox: '0 0 400 170', preserveAspectRatio: 'xMidYMax meet', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('path', { d: 'M20 158h360M110 158V92M290 158V92M96 100l104-66 104 66M236 57V38h18v31' +
+      'M184 158v-40h32v40M209 139v2M130 108h32v28h-32zM146 108v28M130 122h32M238 108h32v28h-32zM254 108v28M238 122h32' +
+      'M188 72h24v20h-24zM200 72v20M60 158v-22M60 136c-16 0-20-14-13-22-3-14 10-22 13-28 3 6 16 14 13 28 7 8 3 22-13 22z' +
+      'M340 158v-18M340 140c-13 0-16-11-11-18-2-11 8-17 11-22 3 5 13 11 11 22 5 7 2 18-11 18z' }));
+    return svg;
   }
 
   // ───────────── browser button ─────────────
@@ -1362,7 +1590,7 @@ function bdSendToSelections(base, token) {
     const picking = state.picking && state.picking.room === room.name ? state.picking : null;
     const openSels = sels.filter(s => stage(s) !== 'done');
 
-    setHeader(roomTitle(room.name), [room.level, state.project.name].filter(Boolean).join(' · '), picking ? [] : openSels.length >= 2 ? [
+    setHeader(roomTitle(room.name), [room.level, projectTitle()].filter(Boolean).join(' · '), picking ? [] : openSels.length >= 2 ? [
       el('button', { onclick: () => { state.picking = { room: room.name, ids: new Set() }; render(); } }, 'Select several')
     ] : []);
 
@@ -1378,7 +1606,7 @@ function bdSendToSelections(base, token) {
         (counts.waiting ? ' · ' + counts.waiting + ' waiting for approval' : ''),
         planFor(room.level) && !picking ? el('button', {
           class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: room.level, room: room.name })
-        }, '🗺 Where is this?') : null)));
+        }, icon('map'), 'Where is this?') : null)));
 
     if (room.house && !picking) {
       main.appendChild(el('p', { class: 'hint' }, 'Each of these is picked once and used in every room. ' +
@@ -1443,7 +1671,7 @@ function bdSendToSelections(base, token) {
         el('summary', null,
           el('span', { class: 'pkgname' }, pkg),
           el('span', { class: 'pkgcount' + (allDone ? ' ok' : '') }, allDone ? '✓ all decided' : left + ' of ' + items.length + ' open')),
-        el('div', { class: 'list' }, items.map(s => picking ? pickCard(s, picking) : selectionCard(s))));
+        el('div', { class: 'list cols' }, items.map(s => picking ? pickCard(s, picking) : selectionCard(s))));
       main.appendChild(section);
     });
 
@@ -1479,6 +1707,11 @@ function bdSendToSelections(base, token) {
     }, '+ Something not on the list'));
   }
 
+  /** An item nobody has sent anything for yet; owners shouldn't feel it's on them. */
+  function noOptionsText(midSentence) {
+    return state.role === 'owner' ? 'Ballew Designs is gathering options' : midSentence ? 'no options yet' : 'No options yet';
+  }
+
   /** An item in a room: what it is, and what was picked or how many options it has. */
   function selectionCard(s) {
     const st = stage(s);
@@ -1503,14 +1736,14 @@ function bdSendToSelections(base, token) {
     } else if (followsHouse(s)) {
       const h = houseOf(s);
       const hl = optionsFor(h).filter(o => o.status !== 'Not Chosen').length;
-      line = el('div', { class: 'meta' }, '🏠 Whole-house pick · ' + (hl ? hl + ' option' + (hl === 1 ? '' : 's') : 'no options yet'));
+      line = el('div', { class: 'meta' }, icon('house'), 'Whole-house pick · ' + (hl ? hl + ' option' + (hl === 1 ? '' : 's') : noOptionsText(true)));
     } else {
-      line = el('div', { class: 'meta' }, [s.parts ? '🔗 ' + partsText(s) : s.spread || qty(s), live.length ? live.length + ' option' + (live.length === 1 ? '' : 's') + ' to look at' : 'No options yet',
+      line = el('div', { class: 'meta' }, s.parts ? icon('link') : null, [s.parts ? partsText(s) : s.spread || qty(s), live.length ? live.length + ' option' + (live.length === 1 ? '' : 's') + ' to look at' : noOptionsText(),
         s.separate === true ? 'picked for this room' : ''].filter(Boolean).join(' · '));
     }
     const waitingCombine = combinePending(s);
-    const combineNote = waitingCombine ? el('div', { class: 'meta waitnote' }, waitingCombine.name
-      ? '🔗 Combining into “' + waitingCombine.name + '” at the next update' : 'Separating at the next update') : null;
+    const combineNote = waitingCombine ? el('div', { class: 'meta waitnote' }, waitingCombine.name ? icon('link') : null, waitingCombine.name
+      ? 'Combining into “' + waitingCombine.name + '” at the next update' : 'Separating at the next update') : null;
 
     const thumb = lead && lead.image ? el('div', { class: 'thumb sm loading' }) : null;
     if (thumb) loadThumb(lead.image, thumb, 'thumb sm');
@@ -1569,11 +1802,12 @@ function bdSendToSelections(base, token) {
       main.appendChild(el('button', {
         class: 'btn ghost planbtn', style: 'margin:-6px 0 10px',
         onclick: () => go({ view: 'plan', level: room.level, room: room.name, item: selection.id })
-      }, '🗺 Where does this go?'));
+      }, icon('map'), 'Where does this go?'));
     }
 
     const prio = priorityOf(selection);
-    if (prio) main.appendChild(priorityBox(selection, prio, state.role === 'team' && !followsHouse(selection)));
+    if (prio && prio.due && state.role === 'owner' && st === 'pick') main.appendChild(dueLine(prio));
+    const teamPriority = () => { if (prio && state.role === 'team') main.appendChild(priorityFold(selection, prio)); };   // below the options
 
     const house = houseOf(selection);
     const waitingScope = scopePending(selection);
@@ -1588,7 +1822,7 @@ function bdSendToSelections(base, token) {
           state.role === 'team' && !waitingScope ? el('button', {
             class: 'btn ghost', onclick: ev => setScope(selection, separate ? 'house' : 'room', ev.currentTarget)
           }, separate ? 'Use the whole-house pick' : 'Pick separately for this room') : null)));
-      if (!separate && st !== 'done') return; // options and picks happen on the whole-house item
+      if (!separate && st !== 'done') { teamPriority(); return; } // options and picks happen on the whole-house item
     }
 
     if (room.house) {
@@ -1605,6 +1839,9 @@ function bdSendToSelections(base, token) {
 
     const options = optionsFor(selection);
     const approved = options.find(o => o.status === 'Approved');
+    const heading = text => el('div', { class: 'opthead' }, el('h2', null, text),
+      compareList(selection).length >= 2 ? el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'compare', id: selection.id }) },
+        icon('compare'), 'Compare side by side') : null);
 
     const gone = removedPick(selection);
     if (gone) {
@@ -1613,7 +1850,7 @@ function bdSendToSelections(base, token) {
     }
 
     if (st === 'done' && !gone) {
-      main.appendChild(el('h2', null, 'Selected'));
+      main.appendChild(heading('Selected'));
       if (approved) main.appendChild(optionCard(approved, selection));
       else main.appendChild(el('div', { class: 'option approved' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, '✓ ' + (selectedText(selection) || 'Decided')))));
       const others = options.filter(o => o !== approved);
@@ -1623,8 +1860,9 @@ function bdSendToSelections(base, token) {
           el('div', { class: 'list', style: 'margin-top:10px' }, others.map(o => optionCard(o, selection)))));
       }
     } else {
-      main.appendChild(el('h2', null, options.length ? 'Options' : 'No options yet'));
-      if (options.length) main.appendChild(el('div', { class: 'list' }, options.map(o => optionCard(o, selection))));
+      main.appendChild(heading(options.length || state.role === 'owner' ? 'Options' : 'No options yet'));
+      if (!options.length && state.role === 'owner') main.appendChild(el('p', { class: 'hint' }, noOptionsText()));
+      if (options.length) main.appendChild(el('div', { class: 'list cols' }, options.map(o => optionCard(o, selection))));
     }
 
     const open = st !== 'done';
@@ -1636,6 +1874,7 @@ function bdSendToSelections(base, token) {
     if (open || state.role === 'team') {
       main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'form', id: selection.id }) },
         options.length ? '+ Add another option' : '+ Add an option'));
+      teamPriority();
     } else {
       main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' }, 'This one is decided. To change it, contact Ballew Designs.'));
     }
@@ -1704,8 +1943,8 @@ function bdSendToSelections(base, token) {
   }
 
   function optionCard(o, selection) {
-    const thumb = el('div', { class: 'thumb empty' }, '🖼');
-    if (o.image) loadThumb(o.image, thumb);
+    const thumb = el('div', { class: 'thumb empty' }, icon('picture'));
+    if (o.image) loadThumb(o.image, thumb, 'thumb', () => openPicture(o.image, optionTitle(o)));
     const by = [o.submittedBy, o.role === 'owner' ? '(owner)' : ''].filter(Boolean).join(' ');
     const cls = 'option' + (o.status === 'Approved' ? ' approved' : o.status === 'Not Chosen' ? ' notchosen' : '');
     const also = alsoFor(o, selection);
@@ -1724,7 +1963,35 @@ function bdSendToSelections(base, token) {
           canEdit(o) ? el('button', {
             class: 'btn ghost edit', type: 'button', 'aria-label': 'Edit this option',
             onclick: () => go({ view: 'form', editId: o.id })
-          }, '✎ Edit') : null)));
+          }, icon('edit'), 'Edit') : null)));
+  }
+
+  /** The options still in the running for an item (what Compare shows). */
+  function compareList(selection) { return optionsFor(selection).filter(o => o.status !== 'Not Chosen'); }
+
+  /** Options next to each other, with big pictures; on a phone the columns scroll sideways. */
+  function renderCompare(main, id) {
+    const found = findSelection(id);
+    const options = found ? compareList(found.selection) : [];
+    if (options.length < 2) { back(); return; }
+    setHeader('Compare ' + options.length + ' options', found.selection.label);
+
+    // A line appears when any of the options has it, so the same thing sits at the same height in every column.
+    const lines = [['Manufacturer', o => o.manufacturer], ['Product', o => o.product], ['Finish', o => o.finish], ['Size', o => o.size],
+      ['Supplier', o => o.supplier], ['Notes', o => (o.notes !== o.summary ? o.notes : '')]].filter(([, get]) => options.some(get));
+
+    main.appendChild(el('div', {
+      class: 'compare', style: '--cols:' + options.length + ';--lines:' + (lines.length + 4), tabindex: '0', role: 'group', 'aria-label': 'Options side by side'
+    }, options.map(o => {
+      const pic = el('div', { class: 'cmppic' });
+      largePicture(o.image, pic, optionTitle(o), () => openPicture(o.image, optionTitle(o)));
+      return el('section', { class: 'cmpcol' + (o.status === 'Approved' ? ' approved' : '') },
+        pic,
+        el('div', { class: 'title' }, optionTitle(o)),
+        el('div', { class: 'cmpchips' }, chip(o.status), o.favorite ? el('span', { class: 'star' }, '★ Favorite') : null),
+        lines.map(([name, get]) => el('div', { class: 'cmpline' }, el('div', { class: 'cmpname' }, name), el('div', { class: 'pre' }, get(o) || '—'))),
+        el('div', { class: 'cmplink' }, o.link ? el('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer' }, 'View product ↗') : null));
+    })));
   }
 
   /** "Towel warmer: Amba Q-2033" for a suggested new item; just the product otherwise. */
@@ -1911,7 +2178,7 @@ function bdSendToSelections(base, token) {
     const sub = parts.join(' · ') || (phases().length ? 'Nothing due soon'
       : state.role === 'team' ? 'Add the builder\'s schedule to get decide-by dates' : 'Your next decisions');
     return el('button', { class: 'card sched', onclick: () => go({ view: 'schedule' }) },
-      el('span', { class: 'houseicon', 'aria-hidden': 'true' }, '📅'),
+      cardIcon('calendar'),
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, 'Schedule & deadlines'),
         el('div', { class: 'meta' + (first ? ' urgent' : '') }, sub)),
@@ -1942,6 +2209,25 @@ function bdSendToSelections(base, token) {
           el('button', { class: cur === val ? 'on' : '', 'aria-pressed': String(cur === val), onclick: ev => setPriority(s, val, ev.currentTarget) }, text))));
     }
     return box;
+  }
+
+  /** Owners: one line saying when this is needed. */
+  function dueLine(p) {
+    const n = Math.abs(p.daysLeft);
+    const span = n < 14 ? n + (n === 1 ? ' day' : ' days') : weeksText(Math.round(n / 7));
+    return el('div', { class: 'dueline' + (p.overdue || p.level === 'first' ? ' urgent' : '') }, icon('calendar'),
+      'Decide by ' + friendlyDate(p.due) + ' — ' + (p.overdue ? span + ' late' : n === 0 ? 'today' : span + ' left'));
+  }
+
+  /** Team: the priority box folded to one line under the options; it stays open while it's being changed. */
+  function priorityFold(s, p) {
+    const fold = el('details', { class: 'priofold', open: state.prioOpen === s.id },
+      el('summary', null, el('span', { class: 'foldname' }, 'Priority'),
+        el('span', { class: 'prio ' + p.level + (p.overdue ? ' late' : '') }, p.overdue ? 'Late' : PRIORITY_TEXT[p.level]),
+        p.due ? el('span', { class: 'meta' }, 'Decide by ' + friendlyDate(p.due)) : null),
+      priorityBox(s, p, !followsHouse(s)));
+    fold.addEventListener('toggle', () => { state.prioOpen = fold.open ? s.id : null; });
+    return fold;
   }
 
   function setPriority(s, level, button) {
@@ -1985,7 +2271,7 @@ function bdSendToSelections(base, token) {
     const team = state.role === 'team';
     const list = phases();
     const s = sched();
-    setHeader('Schedule', state.project.name, team ? [el('button', { onclick: () => go({ view: 'import' }) }, 'Import')] : []);
+    setHeader('Schedule', projectTitle(), team ? [el('button', { onclick: () => go({ view: 'import' }) }, 'Import')] : []);
     if (!v.fresh) { v.fresh = true; refreshSchedule(); }
 
     main.appendChild(el('p', { class: 'hint' }, list.length
@@ -2100,7 +2386,7 @@ function bdSendToSelections(base, token) {
     const list = phases();
     const phase = v.id ? list.find(p => p.id === v.id) : null;
     if (v.id && !phase) { back(); return; }
-    setHeader(phase ? 'Change phase' : 'Add a phase', state.project.name);
+    setHeader(phase ? 'Change phase' : 'Add a phase', projectTitle());
 
     const name = el('input', { value: phase ? phase.name : '', required: true, maxlength: 120, autocomplete: 'off' });
     const start = el('input', { type: 'date', value: phase ? phase.start : todayDay(), required: true });
@@ -2181,7 +2467,7 @@ function bdSendToSelections(base, token) {
   /** Team: for each kind of item, the phase it must be decided before and the weeks it takes to order. */
   function renderLeads(main) {
     if (state.role !== 'team') { back(); return; }
-    setHeader('Lead times & links', state.project.name);
+    setHeader('Lead times & links', projectTitle());
     main.appendChild(el('p', { class: 'hint' }, 'For each kind of item: the phase it must be decided before, and about how many weeks it takes to order. ' +
       '"Auto" finds the phase by its name in the schedule. Leave weeks blank for the usual time (shown in grey).'));
     const open = {};
@@ -2229,7 +2515,7 @@ function bdSendToSelections(base, token) {
 
   function renderImport(main) {
     if (state.role !== 'team') { back(); return; }
-    setHeader('Import schedule', state.project.name);
+    setHeader('Import schedule', projectTitle());
     main.appendChild(el('p', { class: 'hint' }, 'In Buildertrend, open the job\'s Schedule, switch to the list view and export it to Excel. ' +
       'Choose that file here — or open it, copy the rows (with the header row) and paste them below.'));
     const file = el('input', { type: 'file', accept: '.xlsx,.xls,.csv,.tsv,.txt' });
@@ -2503,7 +2789,7 @@ function bdSendToSelections(base, token) {
   // Option pictures come from the server in batches (apiThumbs: our own copies, small), a few calls
   // at a time with one quiet retry, and are kept on the phone so the next visit shows them at once.
 
-  const THUMB_PX = 240;        // long side of a kept thumbnail (76px tiles on 3× screens)
+  const THUMB_PX = 240;        // long side of a kept thumbnail (tiles are 110px; Drive's own thumbnails are about 220px)
   const THUMB_BATCH = 12;      // pictures per apiThumbs call (the server's limit too)
   const PICTURE_CALLS = 3;     // picture calls running at once
 
@@ -2642,7 +2928,7 @@ function bdSendToSelections(base, token) {
   }
 
   /** Fills `holder` (a .thumb tile) with an option's picture: grey while loading, "tap to retry" if it fails. */
-  function loadThumb(image, holder, cls) {
+  function loadThumb(image, holder, cls, onOpen) {
     if (!image) return;
     cls = cls || 'thumb';
     holder.className = cls + ' loading';
@@ -2655,10 +2941,11 @@ function bdSendToSelections(base, token) {
       holder.title = "The picture didn't load — tap to try again";
       holder.replaceChildren(el('span', { class: 'again' }, '↻'));
       if (!/\bsm\b/.test(cls)) holder.appendChild(el('small', {}, 'Tap to retry'));
-      holder.onclick = ev => { ev.stopPropagation(); ev.preventDefault(); forgetThumb(image); loadThumb(image, holder, cls); };
+      holder.onclick = ev => { ev.stopPropagation(); ev.preventDefault(); forgetThumb(image); loadThumb(image, holder, cls, onOpen); };
     };
     const show = src => {
-      const img = el('img', { class: cls, src: src, alt: '', referrerpolicy: 'no-referrer' });
+      const img = el('img', { class: cls + (onOpen ? ' opens' : ''), src: src, alt: '', referrerpolicy: 'no-referrer' });
+      if (onOpen) tapToOpen(img, onOpen);
       img.addEventListener('error', () => { if (img.parentNode) img.replaceWith(holder); failed(); }, { once: true });
       if (holder.parentNode) holder.replaceWith(img);
     };
@@ -2669,9 +2956,68 @@ function bdSendToSelections(base, token) {
       else {
         holder.className = cls + ' empty';
         holder.title = 'No picture';
-        holder.replaceChildren(/\bsm\b/.test(cls) ? '' : '🖼');
+        holder.replaceChildren(/\bsm\b/.test(cls) ? '' : icon('picture'));
       }
     }).catch(failed);
+  }
+
+  /** Makes a picture open large on a tap, a click, or Enter. */
+  function tapToOpen(img, onOpen) {
+    img.setAttribute('role', 'button');
+    img.setAttribute('tabindex', '0');
+    img.setAttribute('aria-label', 'See the picture larger');
+    img.addEventListener('click', onOpen);
+    img.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } });
+  }
+
+  /** Fills `holder` with an option's picture as large as we have it: the small one at once, then the whole
+   *  photo (or the store's picture). If the large one doesn't come, the small one stays. */
+  function largePicture(image, holder, alt, onOpen) {
+    const none = text => { holder.classList.add('none'); holder.replaceChildren(icon('picture'), el('div', { class: 'meta' }, text)); };
+    if (!image) { none('No picture'); return; }
+    const folderId = state.project.folderId;
+    let shown = 0;
+    const put = (src, size) => {
+      if (size < shown) return;
+      shown = size;
+      const img = el('img', { src: src, alt: alt || '', referrerpolicy: 'no-referrer' });
+      if (onOpen) tapToOpen(img, onOpen);
+      holder.replaceChildren(img);
+    };
+    holder.replaceChildren(el('div', { class: 'spinner' }));
+    const small = thumbFor(image).then(r => { if (r && r.src) put(r.src, 1); }).catch(() => {});
+    const full = /^https?:\/\//i.test(image) ? webPicture(image)
+      : state.photoCache[image] ? Promise.resolve(state.photoCache[image])
+        : picCall('apiPhoto', BOOT.token, folderId, image).then(src => { if (src) state.photoCache[image] = src; return src; });
+    full.then(src => { if (src) put(src, 2); }).catch(() => {}).then(() => small)
+      .then(() => { if (!shown) none('The picture didn\'t load'); });
+  }
+
+  /** A store's picture, once it has really loaded (10 seconds at most). */
+  function webPicture(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const timer = setTimeout(reject, 10000);
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => { clearTimeout(timer); resolve(url); };
+      img.onerror = () => { clearTimeout(timer); reject(); };
+      img.src = url;
+    });
+  }
+
+  /** A picture over the whole screen; a tap anywhere or Esc closes it. */
+  function openPicture(image, title) {
+    const before = document.activeElement;
+    const pic = el('div', { class: 'lbpic' });
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey); if (before && before.focus) before.focus(); };
+    const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'Tab') { e.preventDefault(); button.focus(); } };
+    const button = el('button', { class: 'lbclose', type: 'button', 'aria-label': 'Close' }, '×');
+    const box = el('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Picture', onclick: close },
+      button, pic, title ? el('div', { class: 'lbtitle' }, title) : null);
+    document.body.appendChild(box);
+    document.addEventListener('keydown', onKey);
+    button.focus();
+    largePicture(image, pic, title);
   }
 
   /** The form's larger preview of a picture sent earlier: the whole photo, or the store's picture with
@@ -2739,7 +3085,7 @@ function bdSendToSelections(base, token) {
     const sub = lines.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ' and ' + (names.length - 4) + ' more' : '')
       : 'Add the showrooms and suppliers for this project';
     return el('button', { class: 'card sched', onclick: () => go({ view: 'vendors' }) },
-      el('span', { class: 'houseicon', 'aria-hidden': 'true' }, '🏬'),
+      cardIcon('store'),
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, 'Where to see your selections'),
         el('div', { class: 'meta' }, sub)),
@@ -2760,13 +3106,13 @@ function bdSendToSelections(base, token) {
 
   function phoneLinks(phones) {
     return (phones || []).map(p => el('a', { class: 'btn vbtn', href: 'tel:' + p.number.replace(/[^\d+]/g, '') },
-      '📞 ', p.label ? p.label + ' ' : '', p.number));
+      icon('call'), p.label ? p.label + ' ' : '', p.number));
   }
 
   function renderVendors(main) {
     const team = state.role === 'team';
     const data = state.project.vendors || { intro: '', lines: [] };
-    setHeader('Where to see your selections', state.project.name,
+    setHeader('Where to see your selections', projectTitle(),
       team ? [el('button', { onclick: () => go({ view: 'vendorsetup' }) }, 'Edit')] : []);
     if (data.intro) main.appendChild(el('div', { class: 'banner pre' }, data.intro));
     const lines = vendorLines();
@@ -2777,7 +3123,7 @@ function bdSendToSelections(base, token) {
       if (team) main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'vendorsetup' }) }, 'Add showrooms and suppliers'));
       return;
     }
-    main.appendChild(el('button', { class: 'btn ghost printbtn', type: 'button', onclick: printVendors }, '🖨 Print / Save as PDF'));
+    main.appendChild(el('button', { class: 'btn ghost printbtn', type: 'button', onclick: printVendors }, icon('print'), 'Print / Save as PDF'));
     main.appendChild(el('div', { class: 'list' }, lines.map(l => {
       const v = l.vendor || {};
       const phones = (l.phones && l.phones.length) ? l.phones : v.phones;
@@ -2798,10 +3144,10 @@ function bdSendToSelections(base, token) {
         team && v.teamNotes ? el('div', { class: 'pre meta teamnote' }, 'Team only: ' + v.teamNotes) : null,
         el('div', { class: 'vbtns' },
           phoneLinks(phones),
-          email ? el('a', { class: 'btn vbtn', href: 'mailto:' + email.split(',')[0].trim() }, '✉ Email') : null,
-          v.website ? el('a', { class: 'btn vbtn', href: v.website, target: '_blank', rel: 'noopener noreferrer' }, '🌐 Website') : null,
+          email ? el('a', { class: 'btn vbtn', href: 'mailto:' + email.split(',')[0].trim() }, icon('mail'), 'Email') : null,
+          v.website ? el('a', { class: 'btn vbtn', href: v.website, target: '_blank', rel: 'noopener noreferrer' }, icon('globe'), 'Website') : null,
           l.vendor && where && !/^several/i.test(v.location || '') ? el('a', { class: 'btn vbtn', target: '_blank', rel: 'noopener noreferrer',
-            href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address ? v.name + ', ' + v.address : where) }, '🗺 Directions') : null));
+            href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address ? v.name + ', ' + v.address : where) }, icon('map'), 'Directions') : null));
     })));
   }
 
@@ -2812,7 +3158,7 @@ function bdSendToSelections(base, token) {
     const short = { Office: 'O', Direct: 'D', Mobile: 'M', Cell: 'C', Showroom: 'S', Fax: 'F' };
     const sheet = el('div', { id: 'printsheet' },
       el('div', { class: 'ps-head' },
-        el('div', null, el('div', { class: 'ps-title' }, 'Where to see your selections'), el('div', null, state.project.name)),
+        el('div', null, el('div', { class: 'ps-title' }, 'Where to see your selections'), el('div', null, projectTitle())),
         el('div', { class: 'ps-by' }, 'Ballew Designs · ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))),
       data.intro ? el('div', { class: 'ps-intro pre' }, data.intro) : null,
       el('table', null,
@@ -2876,7 +3222,7 @@ function bdSendToSelections(base, token) {
 
   function renderVendorSetup(main, v) {
     if (state.role !== 'team') { back(); return; }
-    setHeader('Showrooms & suppliers', state.project.name);
+    setHeader('Showrooms & suppliers', projectTitle());
     if (!state.vbook) {
       main.appendChild(el('div', { class: 'center' }, 'Loading the vendor list…'));
       loadVendorBook().then(() => { if (current() === v) render(); }).catch(err => main.replaceChildren(el('div', { class: 'error' }, errorText(err))));
@@ -2974,8 +3320,8 @@ function bdSendToSelections(base, token) {
     main.appendChild(errorBox);
     main.appendChild(form);
     main.appendChild(el('div', { class: 'vbtns', style: 'margin-top:14px' },
-      el('button', { type: 'button', class: 'btn ghost', onclick: () => { collect(); go({ view: 'vendorbook' }); } }, '📇 Address book (add or fix a vendor)'),
-      el('button', { type: 'button', class: 'btn ghost', onclick: () => saveAsList(d, collect, errorBox) }, '💾 Save these lines as a builder\'s list')));
+      el('button', { type: 'button', class: 'btn ghost', onclick: () => { collect(); go({ view: 'vendorbook' }); } }, icon('book'), 'Address book (add or fix a vendor)'),
+      el('button', { type: 'button', class: 'btn ghost', onclick: () => saveAsList(d, collect, errorBox) }, icon('save'), 'Save these lines as a builder\'s list')));
   }
 
   function saveAsList(d, collect, errorBox) {
@@ -3232,7 +3578,7 @@ function bdSendToSelections(base, token) {
     if (editing) {
       form.appendChild(el('button', {
         type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: () => removeOption(editing, sendButton, errorBox)
-      }, '🗑 Remove this option'));
+      }, icon('trash'), 'Remove this option'));
     }
 
     main.appendChild(errorBox);
@@ -3382,9 +3728,9 @@ function bdSendToSelections(base, token) {
   // ───────────── owner link (team) ─────────────
 
   function renderShare(main) {
-    setHeader('Owner link', state.project.name);
+    setHeader('Owner link', projectTitle());
     main.appendChild(el('p', { class: 'hint' },
-      'Send this link to the owners of ' + state.project.name + '. It shows only this project — rooms, what still needs picking, and the options sent in. No costs or allowances.'));
+      'Send this link to the owners of ' + projectTitle() + '. It shows only this project — rooms, what still needs picking, and the options sent in. No costs or allowances.'));
     const box = el('div', { class: 'linkbox' }, 'Getting the link…');
     const copy = el('button', { class: 'btn secondary', disabled: true }, 'Copy link');
     const replace = el('button', { class: 'btn ghost' }, 'Replace link (turns the old one off)');
