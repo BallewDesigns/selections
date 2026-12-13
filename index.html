@@ -492,6 +492,19 @@
   .mhandle { position: absolute; right: -10px; bottom: -10px; width: 20px; height: 20px; border-radius: 5px; background: var(--brand); border: 2px solid #fff; cursor: nwse-resize;
     touch-action: none; pointer-events: auto; }
   .mhandle::after { content: ''; position: absolute; inset: -12px; }   /* easier to catch with a finger */
+  .planCrop { cursor: default; padding-top: calc(16px + env(safe-area-inset-top)); }
+  .cropholder { flex: 1; min-height: 0; width: 100%; max-width: 1100px; display: flex; align-items: center; justify-content: center; }
+  .cropstage { position: relative; overflow: hidden; background: #fff; flex: none; user-select: none; -webkit-user-select: none; }
+  .cropstage img { position: absolute; max-width: none; height: auto; display: block; pointer-events: none; }
+  .cropbox { position: absolute; box-sizing: border-box; border: 2px solid var(--brand); box-shadow: 0 0 0 4000px rgba(28,25,20,.5); cursor: move; touch-action: none; outline: none; }
+  .cropbox:focus-visible { border-color: #fff; outline: 2px solid var(--brand); }
+  .crophandle { position: absolute; width: 16px; height: 16px; margin: -9px; border-radius: 4px; background: var(--brand); border: 2px solid #fff; box-sizing: border-box; touch-action: none; }
+  .crophandle::after { content: ''; position: absolute; inset: -12px; }
+  .crophandle.nw, .crophandle.n, .crophandle.ne { top: 0; } .crophandle.sw, .crophandle.s, .crophandle.se { top: 100%; } .crophandle.w, .crophandle.e { top: 50%; }
+  .crophandle.nw, .crophandle.w, .crophandle.sw { left: 0; } .crophandle.ne, .crophandle.e, .crophandle.se { left: 100%; } .crophandle.n, .crophandle.s { left: 50%; }
+  .crophandle.nw, .crophandle.se { cursor: nwse-resize; } .crophandle.ne, .crophandle.sw { cursor: nesw-resize; } .crophandle.n, .crophandle.s { cursor: ns-resize; } .crophandle.w, .crophandle.e { cursor: ew-resize; }
+  .cropbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .cropbar .btn { width: auto; margin: 0; padding: 10px 18px; min-height: 44px; font-size: 15px; }
   .mempty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 20px; text-align: center; }
   .mnote { font: italic 400 18px/1.4 var(--serif); color: var(--soft-ink); margin: 0 0 10px; }
   input.mnote { background: transparent; border-color: transparent; padding: 6px 8px; margin-left: -8px; }
@@ -644,7 +657,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-eefe40ffb3.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-08ede0e33f.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1916,6 +1929,43 @@ function bdSendToSelections(base, token, toApp) {
     if (state.role === 'owner' && !isPhone()) side.appendChild(installCard());
   }
 
+  /** [{ name, rooms }] by floor (bottom up, as Selections Sync ordered them), each with its rooms in their own order. */
+  function floorsOf(rooms) {
+    const floors = [];
+    rooms.forEach(room => {
+      const name = room.level || 'Other';
+      let floor = floors.find(f => f.name === name);
+      if (!floor) floors.push(floor = { name, rooms: [] });
+      floor.rooms.push(room);
+    });
+    const levelOrder = (state.project.levels || []).map(l => l.name);
+    const rank = name => { const i = levelOrder.indexOf(name); return i < 0 ? 999 : i; };
+    return floors.sort((a, b) => rank(a.name) - rank(b.name));
+  }
+
+  function floorKey() { return 'bd-floor:' + state.project.folderId; }
+
+  /** The floor to show: the one last picked on this phone (Overview and Mood boards share it), else the first that's wanted. */
+  function shownFloor(floors, wanted) {
+    let saved = '';
+    try { saved = localStorage.getItem(floorKey()) || ''; } catch (e) { /* private mode */ }
+    return floors.find(f => f.name === saved) || floors.find(wanted) || floors[0];
+  }
+
+  /** A tab for each floor, when there's more than one. badge(floor): the small text after its name. */
+  function floorTabs(main, floors, shown, badge) {
+    if (floors.length < 2) return;
+    main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, floors.map(floor => {
+      const n = badge(floor);
+      return el('button', {
+        class: floor === shown ? 'on' : '', role: 'tab', 'aria-selected': String(floor === shown),
+        onclick: () => { const y = window.scrollY; try { localStorage.setItem(floorKey(), floor.name); } catch (e) { /* private mode */ } render(); window.scrollTo(0, y); }
+      }, floor.name, n ? ' ' : '', n ? el('span', { class: 'n' }, n) : null);
+    })));
+    // Keep the chosen tab in view when there are more floors than fit (sideways only: the page itself stays at the top).
+    requestAnimationFrame(() => { const on = main.querySelector('.seg.floors .on'); if (!on) return; const row = on.parentElement, a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.right > b.right) row.scrollLeft += a.right - b.right; else if (a.left < b.left) row.scrollLeft -= b.left - a.left; });
+  }
+
   /** The rooms: the whole-house picks, then one floor at a time. */
   function roomList(main) {
     const project = state.project;
@@ -1947,39 +1997,15 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(roomCard(project.houseRoom.name, 'Whole house', hs, 0, houseKinds(hs) + (hs.some(isSet) ? ' — each picked once' : ' — picked once for every room')));
     }
 
-    // By floor (bottom up, as Selections Sync ordered them), then room name.
-    const floors = [];
-    project.rooms.forEach(room => {
-      const name = room.level || 'Other';
-      let floor = floors.find(f => f.name === name);
-      if (!floor) floors.push(floor = { name, rooms: [] });
-      floor.rooms.push(room);
-    });
-    const levelOrder = (project.levels || []).map(l => l.name);
-    const rank = name => { const i = levelOrder.indexOf(name); return i < 0 ? 999 : i; };
-    floors.sort((a, b) => rank(a.name) - rank(b.name));
+    const floors = floorsOf(project.rooms);
 
     // One floor at a time, picked with tabs; each phone remembers the last floor per project.
     const counts = floor => {
       const sels = floor.rooms.flatMap(r => r.selections || []);
       return { toPick: sels.filter(s => stage(s) !== 'done').length, all: sels.length };
     };
-    const floorKey = 'bd-floor:' + project.folderId;
-    let saved = '';
-    try { saved = localStorage.getItem(floorKey) || ''; } catch (e) { /* private mode */ }
-    const shown = floors.find(f => f.name === saved) || floors.find(f => counts(f).toPick > 0) || floors[0];
-
-    if (floors.length > 1) {
-      main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, floors.map(floor => {
-        const c = counts(floor);
-        return el('button', {
-          class: floor === shown ? 'on' : '', role: 'tab', 'aria-selected': String(floor === shown),
-          onclick: () => { const y = window.scrollY; try { localStorage.setItem(floorKey, floor.name); } catch (e) { /* private mode */ } render(); window.scrollTo(0, y); }
-        }, floor.name, ' ', el('span', { class: 'n' }, c.all && !c.toPick ? '✓' : String(c.toPick)));
-      })));
-      // Keep the chosen tab in view when there are more floors than fit (sideways only: the page itself stays at the top).
-      requestAnimationFrame(() => { const on = main.querySelector('.seg.floors .on'); if (!on) return; const row = on.parentElement, a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.right > b.right) row.scrollLeft += a.right - b.right; else if (a.left < b.left) row.scrollLeft -= b.left - a.left; });
-    }
+    const shown = shownFloor(floors, f => counts(f).toPick > 0);
+    floorTabs(main, floors, shown, f => { const c = counts(f); return c.all && !c.toPick ? '✓' : String(c.toPick); });
 
     if (!shown) return;
     const c = counts(shown);
@@ -2221,10 +2247,10 @@ function bdSendToSelections(base, token, toApp) {
     return rooms[name] || (rooms[name] = { note: '', shared: false, stamp: '', pieces: [] });
   }
 
-  /** The rooms that have a board to open: for the team every room, for the owners the ones shared with them. */
+  /** The rooms that have a board to open, floor by floor (the PDF prints in this order too): for the team every room, for the owners the ones shared with them. */
   function moodRooms() {
     const m = moods();
-    return !m ? [] : state.project.rooms.filter(r => m.rooms[r.name] || (state.role === 'team' && (r.selections || []).length));
+    return !m ? [] : floorsOf(state.project.rooms).flatMap(f => f.rooms).filter(r => m.rooms[r.name] || (state.role === 'team' && (r.selections || []).length));
   }
 
   /** Takes prices out of typed text: a board, its schedule and its PDF never show one. */
@@ -2241,7 +2267,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /**
-   * Everything that can be on a room's board, in the order of the room's item list, then ideas, 3D views and swatches:
+   * Everything that can be on a room's board, in the order of the room's item list, then ideas, its floor plan, 3D views and swatches:
    * { id, type, ref, piece (saved place, or null), label, desc, status, image | file, color, round, options, at }.
    * A piece is tied to the item's Revit element, so it stays put when a sync changes the item's count or name.
    */
@@ -2276,6 +2302,12 @@ function bdSendToSelections(base, token, toApp) {
       used.add(p);
       cards.push({ id: p.id, piece: p, type: 'idea', ref: p.ref, label: noPrices(p.label) || 'Idea photo', desc: noPrices(p.desc), status: 'Client idea', image: p.ref, options: [], at: 0 });
     });
+    const plan = planFor(room.level);
+    if (plan) {
+      const p = claim(x => x.type === 'plan'), crop = p && (p.ref.match(/\|.*$/) || [''])[0] || '';
+      cards.push({ id: 'plan', piece: p, type: 'plan', ref: plan + crop, label: 'Floor plan', desc: 'The room on the ' + room.level.toLowerCase() + ' plan',
+        status: 'From the model', file: plan, crop: planCrop(room, crop), options: [], at: 0 });
+    }
     const views = room.views3d || [];
     views.forEach((view, i) => {
       const p = claim(x => x.type === 'model' && x.ref === view.file);
@@ -2403,13 +2435,15 @@ function bdSendToSelections(base, token, toApp) {
 
   /** A card's picture: onLook gets the small copy first, then the large one. Rejects when there's neither. */
   function moodPicture(card, onLook) {
-    const folderId = state.project.folderId, key = folderId + '|' + (card.file ? '3d:' + card.file : card.image);
+    const folderId = state.project.folderId, crop = card.crop;
+    const key = folderId + '|' + (crop ? ['plan', card.file, (state.project.pictures || {})['plans/' + card.file] || 0, crop.x0, crop.y0, crop.x1, crop.y1].join(':') : card.file ? '3d:' + card.file : card.image);
     if (moodLooks[key] && moodLooks[key].large) { onLook(moodLooks[key]); return Promise.resolve(); }
     const keep = (look, large) => {
       look.large = large;
       if (!moodLooks[key] || large) moodLooks[key] = look;
       onLook(moodLooks[key]);
     };
+    if (crop) return loadPicture('apiPlan', card.file).then(src => { if (!src) throw new Error('none'); return cropPicture(src, crop); }).then(look => keep(look, true));
     if (card.file) return loadPicture('apiView3d', card.file).then(src => { if (!src) throw new Error('none'); return moodLook(src); }).then(look => keep(look, true));
 
     const image = card.image;
@@ -2431,6 +2465,168 @@ function bdSendToSelections(base, token, toApp) {
       });
     }).then(look => { if (look) keep(look, true); }).catch(err => { if (!small) throw err; });
   }
+
+  // ── the room's floor plan, cropped ──
+  // The floor's plan picture from Selections Sync, cut down to the room when it's drawn. A crop the team sets is kept in
+  // the piece's SourceRef ("FIRST FLOOR.png|room:-0.1,0,1.2,1"), measured from the room's own box, so it still fits after
+  // a sync redraws the plan. With no crop set, it's the room and its walls.
+
+  /** The part of the plan to show: { x0, y0, x1, y1 } as fractions of the picture. */
+  function planCrop(room, ref) {
+    const pts = outlinesFor(room.level)[room.name], box = pts && pts.length > 5 ? bounds(pts) : null;
+    const m = String(ref || '').match(/\|(room|page):([\d.,-]+)$/), n = m ? m[2].split(',').map(Number) : [];
+    const inside = c => {
+      const x0 = Math.max(0, Math.min(0.98, c.x0)), y0 = Math.max(0, Math.min(0.98, c.y0));
+      return { x0: x0, y0: y0, x1: Math.min(1, Math.max(x0 + 0.02, c.x1)), y1: Math.min(1, Math.max(y0 + 0.02, c.y1)) };
+    };
+    if (n.length === 4 && n.every(isFinite) && (m[1] === 'page' || box)) {
+      const b = m[1] === 'page' ? { x: 0, y: 0, w: 1, h: 1 } : box;
+      return inside({ x0: b.x + n[0] * b.w, y0: b.y + n[1] * b.h, x1: b.x + n[2] * b.w, y1: b.y + n[3] * b.h });
+    }
+    const walls = 0.012;
+    return box ? inside({ x0: box.x - walls, y0: box.y - walls, x1: box.x + box.w + walls, y1: box.y + box.h + walls }) : { x0: 0, y0: 0, x1: 1, y1: 1 };
+  }
+
+  /** The SourceRef for a crop; crop null for the room as it comes. */
+  function planRef(room, file, crop) {
+    if (!crop) return file;
+    const pts = outlinesFor(room.level)[room.name], box = pts && pts.length > 5 ? bounds(pts) : null;
+    const b = box || { x: 0, y: 0, w: 1, h: 1 };
+    return file + (box ? '|room:' : '|page:') + [(crop.x0 - b.x) / b.w, (crop.y0 - b.y) / b.h, (crop.x1 - b.x) / b.w, (crop.y1 - b.y) / b.h].map(n => Number(n.toFixed(4))).join(',');
+  }
+
+  function cropPicture(src, c) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const w = (c.x1 - c.x0) * img.naturalWidth, h = (c.y1 - c.y0) * img.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * k));
+        canvas.height = Math.max(1, Math.round(h * k));
+        const g = canvas.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        g.drawImage(img, c.x0 * img.naturalWidth, c.y0 * img.naturalHeight, w, h, 0, 0, canvas.width, canvas.height);
+        resolve({ src: canvas.toDataURL('image/png'), ratio: canvas.height / canvas.width, cut: false });
+      };
+      img.src = src;
+    });
+  }
+
+  /** The plan over the whole screen with a box to drag around what should show. done(crop), or done(null) for the room as it comes. */
+  function openPlanCrop(room, card, done) {
+    const before = document.activeElement, hasRoom = (outlinesFor(room.level)[room.name] || []).length > 5;
+    let c = Object.assign({}, card.crop), asRoom = !/\|/.test(card.ref), whole = false, ratio = 1, win = null;
+    const frame = el('div', { class: 'cropbox', tabindex: '0', role: 'group', 'aria-label': 'The part that shows. Arrow keys move it, Shift and an arrow key resizes it.' },
+      ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(k => el('span', { class: 'crophandle ' + k, 'data-side': k })));
+    const img = el('img', { alt: 'Floor plan of ' + room.level, draggable: 'false' });
+    const stage = el('div', { class: 'cropstage' }, img, frame), holder = el('div', { class: 'cropholder' }, el('div', { class: 'spinner' }));
+
+    const look = () => {   // the part of the floor on screen: around the room, or all of it
+      if (whole) { win = { x0: 0, y0: 0, x1: 1, y1: 1 }; return; }
+      const r = planCrop(room, ''), x0 = Math.min(r.x0, c.x0), y0 = Math.min(r.y0, c.y0), x1 = Math.max(r.x1, c.x1), y1 = Math.max(r.y1, c.y1);
+      const pad = Math.max(x1 - x0, (y1 - y0) * ratio) * 0.45;
+      win = { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad / ratio), x1: Math.min(1, x1 + pad), y1: Math.min(1, y1 + pad / ratio) };
+    };
+    const place = () => {
+      const w = win.x1 - win.x0, h = win.y1 - win.y0, shape = h * ratio / w;
+      const width = Math.min(holder.clientWidth, holder.clientHeight / shape);
+      stage.style.width = width + 'px';
+      stage.style.height = width * shape + 'px';
+      img.style.width = 100 / w + '%';
+      img.style.left = -win.x0 / w * 100 + '%';
+      img.style.top = -win.y0 / h * 100 + '%';
+      frame.style.left = (c.x0 - win.x0) / w * 100 + '%';
+      frame.style.top = (c.y0 - win.y0) / h * 100 + '%';
+      frame.style.width = (c.x1 - c.x0) / w * 100 + '%';
+      frame.style.height = (c.y1 - c.y0) / h * 100 + '%';
+    };
+    /** Moves the whole box (side ''), or the named sides of it, staying on the part that's on screen. */
+    const shift = (from, side, dx, dy) => {
+      const least = 0.02, hold = (n, low, high) => Math.max(low, Math.min(high, n));
+      asRoom = false;
+      if (!side) {
+        dx = hold(dx, Math.min(0, win.x0 - from.x0), Math.max(0, win.x1 - from.x1));
+        dy = hold(dy, Math.min(0, win.y0 - from.y0), Math.max(0, win.y1 - from.y1));
+        c = { x0: from.x0 + dx, y0: from.y0 + dy, x1: from.x1 + dx, y1: from.y1 + dy };
+      } else {
+        c = Object.assign({}, from);
+        if (/w/.test(side)) c.x0 = hold(from.x0 + dx, win.x0, from.x1 - least);
+        if (/e/.test(side)) c.x1 = hold(from.x1 + dx, from.x0 + least, win.x1);
+        if (/n/.test(side)) c.y0 = hold(from.y0 + dy, win.y0, from.y1 - least);
+        if (/s/.test(side)) c.y1 = hold(from.y1 + dy, from.y0 + least, win.y1);
+      }
+      place();
+    };
+    frame.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault();
+      frame.focus({ preventScroll: true });
+      const side = e.target.dataset.side || '', from = c, box = stage.getBoundingClientRect(), id = e.pointerId;
+      const move = ev => {
+        if (ev.pointerId !== id) return;
+        const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+        if (dx || dy) shift(from, side, dx / box.width * (win.x1 - win.x0), dy / box.height * (win.y1 - win.y0));
+      };
+      const up = ev => {
+        if (ev.pointerId !== id) return;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    frame.addEventListener('keydown', e => {
+      const by = 0.005, d = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.key];
+      if (!d || !win) return;
+      e.preventDefault();
+      shift(c, e.shiftKey ? 'se' : '', d[0], d[1]);
+    });
+
+    const close = () => {
+      box.remove();
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onSize);
+      window.removeEventListener('popstate', close);
+      if (before && before.isConnected) before.focus();
+    };
+    const onSize = () => { if (win) place(); };
+    const onKey = e => {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      const stops = [frame].concat(Array.from(box.querySelectorAll('button:not(:disabled)'))), at = stops.indexOf(document.activeElement);
+      e.preventDefault();
+      stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+    };
+    const zoom = el('button', { class: 'btn secondary', type: 'button', onclick: () => { whole = !whole; zoom.textContent = whole ? 'Zoom to the room' : 'Show whole floor'; look(); place(); } }, 'Show whole floor');
+    const reset = hasRoom ? el('button', { class: 'btn secondary', type: 'button', onclick: () => { c = planCrop(room, ''); asRoom = true; look(); place(); } }, 'Just the room') : null;
+    const ok = el('button', { class: 'btn primary', type: 'button', onclick: () => { close(); done(asRoom ? null : c); } }, 'Done');
+    const tools = [reset, zoom, ok].filter(Boolean);
+    tools.forEach(b => { b.disabled = true; });
+    const box = el('div', { class: 'lightbox planCrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Crop the plan of ' + roomTitle(room.name) },
+      el('div', { class: 'lbtitle' }, 'Drag the corners and sides to what should show.'), holder,
+      el('div', { class: 'cropbar' }, tools[0], tools.length > 2 ? tools[1] : null, el('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Cancel'), ok));
+    document.body.appendChild(box);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onSize);
+    window.addEventListener('popstate', close);
+    const failed = () => holder.replaceChildren(el('div', { class: 'lbtitle' }, 'The plan didn\'t load. Close this and try again.'));
+    img.addEventListener('error', failed);
+    img.addEventListener('load', () => {
+      ratio = img.naturalHeight / img.naturalWidth || 1;
+      holder.replaceChildren(stage);
+      tools.forEach(b => { b.disabled = false; });
+      look();
+      place();
+      frame.focus({ preventScroll: true });
+    });
+    loadPicture('apiPlan', card.file).then(src => { if (src) img.src = src; else failed(); }).catch(failed);
+  }
+
+  // ── pieces ──
 
   function moodColor(card) { return MOOD_FINISHES[card.color] || card.color || ''; }
 
@@ -2485,12 +2681,17 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(el('p', { class: 'hint' }, team ? 'Each room\'s picks put together, to check they look right as a set.'
       : 'How each room\'s picks look together. Ask Ballew Designs about anything you\'d like to see differently.'));
     if (!rooms.length) { main.appendChild(el('div', { class: 'center' }, 'No mood boards to show yet.')); return; }
-    const levels = (state.project.levels || []).map(l => l.name), rank = r => (levels.indexOf(r.level) + 1) || 999;
-    main.appendChild(el('div', { class: 'list cols' }, rooms.slice().sort((a, b) => rank(a) - rank(b)).map(r => {
+    // One floor at a time, with the same tabs as the rooms on Overview. The number is how many boards have something on them.
+    const started = f => f.rooms.filter(r => moodCards(r).placed.length).length;
+    const floors = floorsOf(rooms), shown = shownFloor(floors, f => started(f) > 0), n = started(shown);
+    floorTabs(main, floors, shown, f => String(started(f) || ''));
+    main.appendChild(el('p', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + (floors.length > 1 ? ' on this floor' : '') +
+      (team ? ' · ' + (n ? n + ' started' : 'none started') : '')));
+    main.appendChild(el('div', { class: 'list cols' }, shown.rooms.map(r => {
       const n = moodCards(r).placed.length;
       return el('button', { class: 'card', onclick: () => go({ view: 'mood', room: r.name }) },
         el('div', { class: 'grow' }, el('div', { class: 'title' }, roomTitle(r.name)),
-          el('div', { class: 'meta' }, [r.level, n ? n + (n === 1 ? ' piece' : ' pieces') : 'Nothing on it yet'].filter(Boolean).join(' · '))),
+          el('div', { class: 'meta' }, n ? n + (n === 1 ? ' piece' : ' pieces') : 'Nothing on it yet')),
         team && moodOf(r.name).shared ? el('span', { class: 'chip approved' }, 'Owners see it') : null,
         el('span', { class: 'chev' }, '›'));
     })));
@@ -2607,8 +2808,9 @@ function bdSendToSelections(base, token, toApp) {
     function putOn(c) {
       let p = c.piece;
       if (!p) {
-        const w = c.type === 'model' ? 30 : c.image ? 22 : c.round ? 12 : 16;
+        const w = c.type === 'model' ? 30 : c.type === 'plan' ? 22 : c.image ? 22 : c.round ? 12 : 16;
         p = Object.assign({ id: c.id, type: c.type, ref: c.ref, w: w, opt: 0, color: '', label: c.label, desc: c.desc, status: c.status }, openSpot(w));
+        if (c.type === 'plan') p.y = Math.min(p.y, 50);   // often taller than it's wide: keep its foot on the board
         board.pieces.push(p);
       }
       p.on = true;
@@ -2652,6 +2854,7 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'mtitle' }, el('span', { class: 'mletter' }, c.letter), el('div', { class: 'grow' }, el('strong', null, c.label), el('div', { class: 'meta' }, c.desc))),
         c.options.length > 1 ? el('button', { class: 'btn primary', type: 'button', onclick: () => change(c, { type: 'option', ref: c.options[next].id, opt: next }) },
           'Try next option · ' + (c.at + 1) + ' of ' + c.options.length) : null,
+        c.type === 'plan' ? el('button', { class: 'btn primary', type: 'button', onclick: () => openPlanCrop(room, c, crop => change(c, { ref: planRef(room, c.file, crop) })) }, 'Crop the plan') : null,
         el('div', { class: 'mbtns' }, button('Smaller', () => grow(c, -3)), button('Bigger', () => grow(c, 3)), button('Bring to front', () => layer(c, true)), button('Send to back', () => layer(c, false))),
         own ? typed('Item', 'label', 160, c.type === 'idea' ? 'e.g. Their kitchen photo' : 'e.g. Walls') : null,
         own ? typed('Description', 'desc', 300, c.type === 'idea' ? 'What to look at' : 'e.g. SW 7008 Alabaster') : null,
@@ -2687,7 +2890,7 @@ function bdSendToSelections(base, token, toApp) {
         const pic = el('span', { class: 'thumb sm' + (c.round ? ' mround' : ''), style: c.image || c.file ? null : 'background:' + (moodColor(c) || MOOD_PLAIN) });
         const holder = el('span', { class: 'mthumb' }, pic);
         if (c.image) loadThumb(c.image, pic, 'thumb sm');
-        else if (c.file) loadPicture('apiView3d', c.file).then(src => { if (src) holder.replaceChildren(el('img', { class: 'thumb sm', src: src, alt: '' })); }).catch(() => {});
+        else if (c.file) moodPicture(c, look => holder.replaceChildren(el('img', { class: 'thumb sm', src: look.src, alt: '' }))).catch(() => {});
         return el('div', { class: 'mrow' }, holder, words(c.label, c.desc), c.type === 'idea' || c.type === 'swatch' ? remove(c.piece, c.label) : null,
           el('button', { class: 'btn secondary', type: 'button', 'aria-label': 'Add ' + c.label, onclick: () => putOn(c) }, 'Add'));
       }), cards.gone.map(p => el('div', { class: 'mrow' }, words(p.label || 'A piece', 'No longer in this room in the model'), remove(p, p.label || 'a piece'))));
