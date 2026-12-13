@@ -6,7 +6,7 @@
   <title>Selections — Ballew Designs</title>
   <meta name="description" content="Ballew Designs selections: rooms, options and decisions for your project.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#2d5b8a">
+  <meta name="theme-color" content="#fbfaf7">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14,47 +14,79 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Selections">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght%409..144,400..600&family=Inter:wght%40400..600&display=swap">
   <style>
+  /* "Studio": warm ivory, serif headings, white cards. Fonts come from Index.html / app/index.template.html; without them
+     the page falls back to Georgia and the phone's own font. */
   :root {
-    --ink: #1f2933;
-    --muted: #616e7c;
-    --line: #e4e7eb;
-    --bg: #f5f7fa;
+    --ink: #22201c;
+    --soft-ink: #4a4640;
+    --muted: #6b6660;
+    --line: #e7e1d6;
+    --edge: #d6cec0;
+    --bg: #f7f5f1;
+    --bar: #fbfaf7;
+    --fill: #efebe4;
     --card: #ffffff;
-    --brand: #2d5b8a;
+    --brand: #2f5d7c;
+    --brand-dark: #1f4560;
     --brand-ink: #ffffff;
-    --needs: #dfe7f0;
-    --sent: #fff3cd;
-    --picked: #d6e9f8;
-    --approved: #d4edda;
-    --done: #b8dabe;
+    --tint: #e9eef3;
+    --done: #3f7a57;
+    --wait: #c9953b;
+    --alert: #8a3b12;
+    --needs: #e9eef3;
+    --sent: #f8ebd2;
+    --picked: #e9eef3;
+    --approved: #e1efe6;
     --radius: 14px;
+    --serif: "Fraunces", Georgia, "Times New Roman", serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
-    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  body { padding-bottom: env(safe-area-inset-bottom); }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--sans); }
+  body { padding-bottom: env(safe-area-inset-bottom); -webkit-font-smoothing: antialiased; }
+  button { color: inherit; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-  header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
-    display: flex; align-items: center; gap: 8px; padding: 12px 14px; min-height: 56px; }
-  header h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  header .heron { height: 34px; width: auto; flex: none; margin: 0 4px 0 2px; }
-  header .sub { display: block; font-size: 12px; opacity: .8; font-weight: 400; }
-  header button { background: rgba(255,255,255,.15); color: inherit; border: 0; border-radius: 10px;
-    padding: 8px 12px; font-size: 15px; cursor: pointer; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bar); color: var(--ink); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px; min-height: 60px; }
+  header h1, header .brand { font: 500 18px/1.2 var(--serif); letter-spacing: -.01em; margin: 0; flex: 1; min-width: 0; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  header .heron { height: 34px; width: auto; flex: none; margin: 0 4px 0 2px; filter: brightness(0) opacity(.78); }
+  header .sub { display: block; font: 500 10.5px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; }
+  header button { background: #fff; color: var(--ink); border: 1px solid var(--edge); border-radius: 999px;
+    min-height: 40px; padding: 0 14px; font: 500 14px var(--sans); cursor: pointer; flex: none; }
+  header.withnav { flex-wrap: wrap; padding-bottom: 0; }
+  header.withnav .nav { order: 9; flex: 1 0 100%; margin: 0 -14px; padding: 0 14px; }
+  .nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  header .nav button { border: 0; border-radius: 0; background: none; min-height: 44px; padding: 0 10px; color: var(--muted); white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  header .nav button:focus-visible { outline-offset: -3px; }
+  header .nav button[aria-current] { color: var(--ink); border-bottom-color: var(--brand); }
+
+  .eyebrow { font: 600 11px/1.4 var(--sans); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+  .pagehead { margin: 10px 2px 14px; }
+  .pagehead h1 { font: 500 30px/1.15 var(--serif); letter-spacing: -.02em; margin: 4px 0 0; overflow-wrap: anywhere; text-wrap: balance; }
+  .num { font-variant-numeric: tabular-nums; }
+  .over, .card .meta.over { color: var(--alert); font-weight: 600; }
 
   main { max-width: 720px; margin: 0 auto; padding: 14px; }
   .hint { color: var(--muted); font-size: 14px; margin: 4px 2px 12px; }
-  .banner { background: #eef4fb; border: 1px solid #c9dcf0; border-radius: var(--radius); padding: 12px; margin-bottom: 12px; font-size: 14px; }
+  .banner { background: #f1eee8; border: 1px solid #d6cec0; border-radius: var(--radius); padding: 12px; margin-bottom: 12px; font-size: 14px; }
   .error { background: #fdecea; border: 1px solid #f5c2c7; color: #842029; border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
 
   .list { display: flex; flex-direction: column; gap: 10px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
     display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; font: inherit; color: inherit; }
-  button.card { cursor: pointer; }
+  button.card { cursor: pointer; transition: box-shadow .15s, border-color .15s; }
   /* Whole house (windows, doors, trim picked once for every room) */
-  .card.house { margin-bottom: 14px; border-color: #c9dcf0; background: #f6f9fd; }
+  .card.house { margin-bottom: 14px; }
   .houseicon { flex: none; line-height: 0; color: var(--brand); }
   .houseicon .icon { width: 28px; height: 28px; margin: 0; }
   .icon { width: 1.2em; height: 1.2em; margin-right: .35em; vertical-align: -.25em; flex: none;
@@ -63,50 +95,122 @@
   .jobno { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
 
   /* cover */
-  .cover { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
-  .covertop { position: relative; background: var(--brand); }
-  .coverpic { height: 200px; }
+  .cover { margin-bottom: 22px; }
+  .covertop { position: relative; background: var(--fill); border-radius: 20px; overflow: hidden; }
+  .coverpic { height: 220px; }
   .coverpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
   .coverpic.drawn { padding: 14px 10px 0; }
-  .coverpic.drawn svg { display: block; width: 100%; height: 100%; fill: none; stroke: rgba(255,255,255,.55); stroke-width: 2;
+  .coverpic.drawn svg { display: block; width: 100%; height: 100%; fill: none; stroke: #a89f8f; stroke-width: 2;
     stroke-linecap: round; stroke-linejoin: round; }
-  .covername { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 14px 10px; color: #fff; font-size: 22px; font-weight: 700;
-    line-height: 1.2; background: linear-gradient(to top, rgba(16,32,50,.82), rgba(16,32,50,0)); pointer-events: none; }
+  .coverbody { padding: 18px 2px 0; }
+  .covername { font: 500 36px/1.08 var(--serif); letter-spacing: -.02em; margin: 0 0 8px; overflow-wrap: anywhere; text-wrap: balance; }
+  .coverbody .hint { margin: 0 0 16px; font-size: 15px; max-width: 46ch; }
   .coverchange { position: absolute; top: 10px; right: 10px; }
-  .coverbtn { display: inline-flex; align-items: center; border: 0; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 13px;
-    font-weight: 600; color: #fff; background: rgba(16,32,50,.66); cursor: pointer; }
+  .coverbtn { display: inline-flex; align-items: center; border: 0; border-radius: 999px; min-height: 40px; padding: 0 14px; font: 500 13px var(--sans);
+    color: var(--ink); background: rgba(255,255,255,.92); cursor: pointer; }
   .coverbtn:disabled { opacity: .8; cursor: default; }
-  .coverprog { padding: 12px 14px; }
-  .coverprog .meta { color: var(--muted); font-size: 14px; margin-top: 7px; }
-  .coverprog .urgent { color: #a61b1b; font-weight: 600; }
-  .banner.done-banner { background: #eaf6ee; border-color: #b9dfc5; font-size: 15px; }
+  .coverprog { display: flex; align-items: center; gap: 20px; }
+  .ring { width: 96px; height: 96px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(#3f7a57 0 var(--at-done), var(--wait) 0 var(--at-wait), #e3ddd1 0); }
+  .ring span { width: 74px; height: 74px; border-radius: 50%; background: var(--bg); display: grid; place-items: center;
+    font: 500 22px var(--serif); font-variant-numeric: tabular-nums; }
+  .ringcounts { display: grid; gap: 4px; font-size: 15px; color: var(--soft-ink); }
+  .ringcount strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ringcount i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: #cfc7b8; }
+  .ringcount i.done { background: var(--done); } .ringcount i.wait { background: var(--wait); }
+  .coverprog .urgent { color: var(--alert); font-weight: 600; }
+
+  /* home */
+  h2.section { font: 500 24px/1.2 var(--serif); letter-spacing: -.015em; text-transform: none; color: var(--ink); margin: 30px 2px 12px; }
+  .sectionhead { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; margin: 30px 2px 12px; }
+  .sectionhead h2.section { margin: 0; }
+  .sectionhead .meta { color: var(--muted); font-size: 14px; flex: 1 1 auto; }
+  .home .homemain > .sectionhead:first-child { margin-top: 0; }
+  .homeside { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
+  .homeside .card { margin: 0 !important; }
+  .readygrid { display: grid; grid-auto-flow: column; grid-auto-columns: min(250px, 74vw); gap: 12px; overflow-x: auto; scroll-snap-type: x proximity;
+    margin: 0 -14px; padding: 2px 14px 10px; }
+  .readycard { display: flex; flex-direction: column; text-align: left; font: inherit; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; overflow: hidden; padding: 0; cursor: pointer; scroll-snap-align: center; transition: box-shadow .15s; }
+  .readyframe { height: 168px; width: 100%; background: #fff; border-bottom: 1px solid var(--line); }
+  .readypic { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .readypic.empty, .readypic.failed { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8f8676; font-size: 30px;
+    background: repeating-linear-gradient(45deg, #efebe4 0 10px, #e7e1d6 10px 20px); }
+  .readypic small { font-size: 12px; }
+  .readypic .icon { margin: 0; }
+  .readytext { padding: 12px 14px 14px; }
+  .readytext .title { font: 500 18px/1.25 var(--serif); margin: 3px 0 4px; }
+  .readytext .meta { font-size: 14px; color: var(--muted); }
+  .pkggrid { display: grid; gap: 12px; }
+  .pkgcard .progress { margin: 10px 0 8px; }
+  .pkgline { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+  .card .pkgline .meta { margin: 0; }
+  .belowgrid { margin-top: 18px; max-width: 460px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .panel .meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .panel .meta.small { font-size: 12px; margin-top: 10px; }
+  .bignum { font: 500 32px/1.2 var(--serif); letter-spacing: -.02em; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+  .bignum small { font: 400 14px var(--sans); letter-spacing: 0; color: var(--muted); }
+  .overnote { display: block; width: 100%; text-align: left; border: 0; border-radius: 10px; background: #fbeee6; color: var(--alert);
+    font: 400 14px/1.4 var(--sans); padding: 10px 12px; min-height: 44px; margin-top: 10px; cursor: pointer; }
+  .recent { display: flex; align-items: baseline; gap: 12px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none;
+    font: inherit; padding: 11px 0; cursor: pointer; }
+  .eyebrow + .recent { border-top: 0; margin-top: 4px; }
+  .recent:last-child { padding-bottom: 0; }
+  .recent .grow { flex: 1; min-width: 0; }
+  .recent .title { font-weight: 500; }
+  .recent .meta { margin: 0; white-space: nowrap; }
+  .recent .grow .meta { white-space: normal; }
+
+  /* lumber */
+  .ltwrap { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
+  .ltable { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .ltable th, .ltable td { text-align: left; padding: 9px 8px; border-top: 1px solid var(--line); vertical-align: baseline; }
+  .ltable th:first-child, .ltable td:first-child { padding-left: 14px; }
+  .ltable th:last-child, .ltable td:last-child { padding-right: 14px; }
+  .ltable .num { text-align: right; white-space: nowrap; }
+  .ltable thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .ltable .lgroup th { font: 500 17px var(--serif); background: #faf8f4; padding-top: 12px; }
+  .ltable .chip { margin-left: 8px; }
+  .ltable .note { color: var(--muted); font-size: 13px; max-width: 44ch; }
+  .ltable tr.off td { background: #fbeee6; }
+  .ltable tr.off .diff { color: var(--alert); font-weight: 600; }
+  .said.checks li { margin: 7px 0; }
+  @media (max-width: 760px) { .ltable .wide { display: none; } }
+
+  .banner.done-banner { background: #e1efe6; border-color: #9fc7ae; font-size: 15px; }
   .banner.house { display: flex; flex-direction: column; gap: 10px; }
   .bannerbtns { display: flex; flex-wrap: wrap; gap: 8px; }
   .bannerbtns .btn { flex: 1 1 auto; }
-  button.card:active { background: #f0f4f8; }
+  button.card:active { background: #faf8f4; }
   .card .grow { flex: 1; min-width: 0; }
   .card .title { font-weight: 600; }
   .card .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .chev { color: var(--muted); font-size: 22px; }
 
-  .chip { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 9px; background: #eef1f4; color: #3e4c59; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 9px; background: #efebe4; color: #4a4640; white-space: nowrap; }
   .chip.needs { background: var(--needs); } .chip.sent { background: var(--sent); }
   .chip.picked { background: var(--picked); } .chip.approved { background: var(--approved); }
-  .chip.done { background: var(--done); } .chip.pending { background: #e8e1f5; }
+  .chip.needs, .chip.picked { color: #3e5366; } .chip.sent { color: #7a5410; } .chip.approved { color: #2d5e41; }
+  .chip.done { background: var(--approved); color: #2d5e41; } .chip.pending { background: var(--sent); color: #7a5410; }
   .count { background: var(--brand); color: #fff; border-radius: 999px; min-width: 26px; text-align: center; padding: 2px 8px; font-size: 13px; }
 
   details.decided { margin-top: 18px; }
   details.decided summary { color: var(--muted); cursor: pointer; padding: 6px 2px; }
 
   .option { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; gap: 12px; }
-  .option.approved { border-color: #8fd19e; box-shadow: 0 0 0 2px #d4edda inset; }
-  .option.notchosen { opacity: .55; }
-  .thumb { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; background: #eef1f4; flex: none; }
-  .thumb.empty { display: flex; align-items: center; justify-content: center; color: #9aa5b1; font-size: 26px; }
+  .option.approved { border-color: #9fc7ae; box-shadow: 0 0 0 2px #e1efe6 inset; }
+  .option.notchosen { opacity: .6; }
+  .thumb { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; background: #efebe4; flex: none; }
+  .thumb.empty { display: flex; align-items: center; justify-content: center; color: #8f8676; font-size: 26px;
+    background: repeating-linear-gradient(45deg, #efebe4 0 10px, #e7e1d6 10px 20px); }
   .thumb.empty .icon { margin: 0; }
-  .option .thumb { width: 110px; height: 110px; }
+  .option .thumb { width: 120px; height: 120px; object-fit: contain; background-color: #fff; }
+  .optprice { font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .thumb.opens { cursor: zoom-in; }
   .option .grow { flex: 1; min-width: 0; }
+  .option .title { font: 500 18px/1.25 var(--serif); }
+  .option .meta { color: var(--muted); font-size: 14px; margin-top: 2px; }
   .opthead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
   /* compare: the same line of every option at the same height */
@@ -114,21 +218,21 @@
     column-gap: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; padding-bottom: 10px; }
   .cmpcol { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; align-content: start; row-gap: 8px; scroll-snap-align: start;
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 12px; min-width: 0; overflow-wrap: anywhere; }
-  .cmpcol.approved { border-color: #8fd19e; box-shadow: 0 0 0 2px #d4edda inset; }
+  .cmpcol.approved { border-color: #9fc7ae; box-shadow: 0 0 0 2px #e1efe6 inset; }
   .cmpcol .title { font-weight: 600; }
   .cmpcol a { color: var(--brand); }
   .cmppic { height: 220px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 10px; overflow: hidden; }
   .cmppic img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
-  .cmppic.none, .lbpic.none { flex-direction: column; color: #9aa5b1; font-size: 34px; background: #eef1f4; }
+  .cmppic.none, .lbpic.none { flex-direction: column; color: #8f8676; font-size: 34px; background: #efebe4; }
   .cmppic.none .icon, .lbpic.none .icon { margin: 0; }
   .cmppic.none .meta, .lbpic.none .meta { font-size: 13px; color: var(--muted); }
   .cmpchips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .star { color: #a66a00; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .star { color: #7a5410; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .cmpline { border-top: 1px solid var(--line); padding-top: 7px; font-size: 15px; }
   .cmpname { font-size: 12px; color: var(--muted); }
 
   /* one picture over the whole screen */
-  .lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(12,20,30,.92); display: flex; flex-direction: column; align-items: center;
+  .lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(28,25,20,.92); display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 12px; padding: 60px 14px calc(18px + env(safe-area-inset-bottom)); cursor: zoom-out; }
   .lbpic { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   .lbpic img { max-width: 100%; max-height: 100%; min-width: min(320px, 100%); object-fit: contain; border-radius: 8px; background: #fff; }
@@ -138,11 +242,11 @@
     background: rgba(255,255,255,.16); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
   .option a { color: var(--brand); }
 
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 2px 10px; }
+  h2 { font: 500 21px/1.25 var(--serif); letter-spacing: -.01em; color: var(--ink); margin: 26px 2px 10px; }
 
   form { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
-  input, textarea, select { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #cbd2d9; border-radius: 10px; background: #fff; color: var(--ink); }
+  input, textarea, select { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #d6cec0; border-radius: 10px; background: #fff; color: var(--ink); }
   textarea { min-height: 72px; resize: vertical; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; min-width: 0; }
@@ -150,9 +254,9 @@
   .inline { display: flex; gap: 8px; }
   .inline input { flex: 1; }
 
-  .btn { display: inline-block; border: 0; border-radius: 12px; padding: 13px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn { display: inline-block; border: 0; border-radius: 999px; padding: 11px 20px; min-height: 46px; font: inherit; font-weight: 500; cursor: pointer; }
   .btn.primary { background: var(--brand); color: #fff; width: 100%; margin-top: 16px; }
-  .btn.secondary { background: #e4ecf5; color: var(--brand); }
+  .btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--edge); }
   .btn.ghost { background: transparent; color: var(--brand); padding: 10px 4px; }
   .btn:disabled { opacity: .55; cursor: default; }
 
@@ -161,15 +265,19 @@
   .photo-preview { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 8px; display: block; }
 
   .center { text-align: center; padding: 40px 10px; color: var(--muted); }
-  .spinner { width: 28px; height: 28px; border: 3px solid #d9e2ec; border-top-color: var(--brand); border-radius: 50%;
+  .spinner { width: 28px; height: 28px; border: 3px solid #e7e1d6; border-top-color: var(--brand); border-radius: 50%;
     animation: spin .8s linear infinite; margin: 0 auto 12px; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-    background: #1f2933; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: 90vw; }
+    background: #22201c; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: 90vw; }
   /* progress */
-  .progress { height: 8px; background: #e4e7eb; border-radius: 999px; overflow: hidden; flex: 1; }
-  .progress > div { height: 100%; background: #3f9b5b; border-radius: 999px; transition: width .3s; }
+  .progress { height: 8px; background: #e7e1d6; border-radius: 999px; overflow: hidden; flex: 1; }
+  .progress > div { height: 100%; background: var(--done); border-radius: 999px; transition: width .3s; }
+  .progress.two { display: flex; gap: 2px; }
+  .progress.two > div.wait { background: var(--wait); }
+  .progress.money > div { background: var(--brand); }
+  .progress.money.over > div { background: #c2552b; }
   .roomprog { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
   .roomprog .progress { max-width: 160px; height: 6px; }
   .roomhead { margin: 2px 2px 14px; }
@@ -178,9 +286,9 @@
   /* filter */
   .seg { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 6px; padding-bottom: 2px; }
   .seg button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
-    padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; }
-  .seg button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .seg .n { opacity: .7; font-size: 12px; }
+    min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .seg button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .seg .n { opacity: .75; font-size: 12px; font-variant-numeric: tabular-nums; }
 
   /* categories */
   details.pkg { margin-top: 14px; }
@@ -188,39 +296,37 @@
   details.pkg > summary::-webkit-details-marker { display: none; }
   details.pkg > summary::before { content: '▸'; color: var(--muted); font-size: 12px; transition: transform .15s; display: inline-block; }
   details.pkg[open] > summary::before { transform: rotate(90deg); }
-  .pkgname { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #3e4c59; }
+  .pkgname { font: 500 20px/1.25 var(--serif); letter-spacing: -.01em; }
   .pkgcount { font-size: 13px; color: var(--muted); }
-  .pkgcount.ok { color: #2f7d47; }
+  .pkgcount.ok { color: #2d5e41; }
 
   /* item cards */
   .card.item { padding: 12px 14px; }
-  .card.item.done { background: #fbfdfb; }
-  .card .picked { color: #2f7d47; font-size: 14px; margin-top: 2px; font-weight: 500; }
+  .card.item.done { background: #fbfaf7; }
+  .card .picked { color: #2d5e41; font-size: 14px; margin-top: 2px; font-weight: 500; }
   .thumb.sm { width: 44px; height: 44px; border-radius: 8px; }
-  .thumb.loading { background: linear-gradient(90deg, #eef1f4 0%, #f7f9fa 50%, #eef1f4 100%); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+  .thumb.loading { background: linear-gradient(90deg, #efebe4 0%, #f7f5f1 50%, #efebe4 100%); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
   @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
   @media (prefers-reduced-motion: reduce) { .thumb.loading { animation: none; } }
-  .thumb.failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #6b7785; cursor: pointer; border: 1px dashed #c3ccd5; text-align: center; }
+  .thumb.failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #6b6660; cursor: pointer; border: 1px dashed #c9c1b3; text-align: center; }
   .thumb.failed .again { font-size: 20px; line-height: 1; }
   .thumb.sm.failed .again { font-size: 16px; }
   .thumb.failed small { font-size: 10px; line-height: 1.15; padding: 0 4px; }
   .meta.retry { cursor: pointer; text-decoration: underline; padding: 6px; text-align: center; }
   label.card.pick { cursor: pointer; margin: 0; font-size: 16px; color: var(--ink); }
   label.card.pick input { width: 22px; height: 22px; flex: none; accent-color: var(--brand); }
-  label.card.pick.on { border-color: var(--brand); box-shadow: 0 0 0 2px #c9dcf0 inset; }
+  label.card.pick.on { border-color: var(--brand); box-shadow: 0 0 0 2px #d6cec0 inset; }
   .selbar { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; background: var(--bg);
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 14px; border-top: 1px solid var(--line); }
   .selbar .btn.primary { margin-top: 0; flex: 1; }
   ul.targets { margin: 6px 0 0; padding-left: 20px; }
-  .meta.waitnote { color: #7a5d00; }
+  .meta.waitnote { color: #7a5410; }
   .selbar .btn.secondary { margin-top: 0; flex: 0 0 auto; }
   /* floors and plans */
-  .floorhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 2px 10px; }
   .seg.floors { padding: 2px 0 4px; margin-bottom: 4px; }
   .seg.floors { scrollbar-width: none; }
   .seg.floors::-webkit-scrollbar { display: none; }
-  .seg.floors button { font-size: 15px; padding: 8px 14px; }
-  .floorhead h2 { margin-bottom: 10px; }
+  .seg.floors button { font-size: 15px; padding: 0 16px; }
   .btn.ghost.planbtn { padding: 4px 2px; font-size: 14px; font-weight: 600; }
   .roomhead .btn.ghost.planbtn { margin-left: 8px; }
   .planwrap { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; max-height: calc(100vh - 150px);
@@ -232,7 +338,7 @@
   svg.planrooms .room { pointer-events: visiblePainted; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; fill-opacity: .18; stroke-opacity: .7; }
   svg.planrooms .room.done { fill: #2e8b57; stroke: #2e8b57; }
   svg.planrooms .room.waiting { fill: #e0a100; stroke: #c08a00; }
-  svg.planrooms .room.pick { fill: #2c5d8f; stroke: #2c5d8f; fill-opacity: .1; }
+  svg.planrooms .room.pick { fill: #2f5d7c; stroke: #2f5d7c; fill-opacity: .1; }
   svg.planrooms .room.here { fill: #e4572e; stroke: #e4572e; fill-opacity: .3; stroke-opacity: 1; stroke-width: 4; animation: herepulse 1.6s ease-in-out 3; }
   svg.planrooms .room.here.soft { fill-opacity: .1; stroke-width: 3; animation: none; }
   @keyframes herepulse { 50% { fill-opacity: .55; } }
@@ -241,7 +347,7 @@
     color: #fff; font: 700 11px/16px system-ui, sans-serif; text-align: center; pointer-events: none; animation: spotpulse 1.4s ease-in-out 3; }
   @keyframes spotpulse { 50% { box-shadow: 0 0 0 8px rgba(228,87,46,.35), 0 2px 6px rgba(0,0,0,.35); } }
   /* interior elevations strip */
-  .elevhead { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 2px 6px; }
+  .elevhead { font: 600 11px/1.4 var(--sans); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin: 14px 2px 8px; }
   .elevhead .n { margin-left: 6px; font-weight: 600; opacity: .7; }
   .elevstrip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 6px; scroll-snap-type: x proximity; }
   .elevcard { flex: none; width: 150px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
@@ -261,24 +367,24 @@
   .legend .key:first-child { margin-left: 0; }
   .legend .key.done { background: rgba(46,139,87,.35); border: 1px solid #2e8b57; }
   .legend .key.waiting { background: rgba(224,161,0,.35); border: 1px solid #c08a00; }
-  .legend .key.pick { background: rgba(44,93,143,.2); border: 1px solid #2c5d8f; }
+  .legend .key.pick { background: rgba(47,93,124,.2); border: 1px solid #2f5d7c; }
 
   .btn.ghost.edit { padding: 2px 6px; font-size: 14px; margin-left: auto; }
 
-  .linkbox { word-break: break-all; background: #f5f7fa; border: 1px dashed #cbd2d9; border-radius: 10px; padding: 10px; font-size: 13px; margin: 8px 0; }
+  .linkbox { word-break: break-all; background: #f7f5f1; border: 1px dashed #d6cec0; border-radius: 10px; padding: 10px; font-size: 13px; margin: 8px 0; }
 
   /* priority */
   .priorow { margin-top: 5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .prio { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
-  .prio.first { background: #fde2e1; color: #a61b1b; }
+  .prio.first { background: #fbeee6; color: #9c2f16; }
   .prio.late { background: #b42318; color: #fff; }
-  .prio.normal { background: #e6eef8; color: #2d5b8a; }
-  .prio.later { background: #eef1f4; color: #52606d; }
-  .meta.urgent, .card .meta.urgent { color: #a61b1b; font-weight: 600; }
+  .prio.normal { background: #e9eef3; color: #2f5d7c; }
+  .prio.later { background: #efebe4; color: #6b6660; }
+  .meta.urgent, .card .meta.urgent { color: #9c2f16; font-weight: 600; }
   .card.sched { margin-bottom: 10px; }
   .dueline { font-size: 15px; margin: 0 2px 12px; }
   .dueline .icon { color: var(--brand); }
-  .dueline.urgent, .dueline.urgent .icon { color: #a61b1b; }
+  .dueline.urgent, .dueline.urgent .icon { color: #9c2f16; }
   .dueline.urgent { font-weight: 600; }
   details.priofold { margin-top: 18px; }
   details.priofold > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; padding: 8px 2px; list-style: none; }
@@ -290,29 +396,29 @@
   details.priofold .prio-box { margin: 6px 0 0; }
   .prio-box { display: flex; flex-direction: column; gap: 6px; }
   .prio-box .seg { margin: 4px 0 0; }
-  .btn.danger { color: #a61b1b; width: 100%; }
+  .btn.danger { color: #9c2f16; width: 100%; }
 
   /* schedule (Gantt) */
   .gantt { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 4px; }
   .gscale { position: relative; height: 18px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 2px; overflow: hidden; }
   .gscale span { position: absolute; top: 0; padding-left: 3px; border-left: 1px solid var(--line); white-space: nowrap; }
-  .gt-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #f0f2f4; padding: 8px 0; font: inherit; color: inherit; }
+  .gt-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #f1eee8; padding: 8px 0; font: inherit; color: inherit; }
   .gt-row:last-child { border-bottom: 0; }
   button.gt-row { cursor: pointer; }
-  button.gt-row:active { background: #f5f8fb; }
+  button.gt-row:active { background: #faf8f4; }
   .ghead { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
   .gname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gdates { color: var(--muted); font-size: 12px; white-space: nowrap; }
-  .gtrack { position: relative; height: 12px; margin-top: 5px; background: #f3f5f7; border-radius: 6px; }
-  .gbar { position: absolute; top: 0; bottom: 0; background: #8fb3d9; border-radius: 6px; min-width: 6px; }
+  .gtrack { position: relative; height: 12px; margin-top: 5px; background: #f1eee8; border-radius: 6px; }
+  .gbar { position: absolute; top: 0; bottom: 0; background: #9db7c9; border-radius: 6px; min-width: 6px; }
   .gt-row.now .gbar { background: var(--brand); }
-  .gt-row.done .gbar { background: #c5ccd3; }
+  .gt-row.done .gbar { background: #cfc7b8; }
   .gt-row.done .gname { color: var(--muted); font-weight: 500; }
   .gtoday { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #d64545; z-index: 1; }
   .gdue { position: absolute; top: 50%; width: 10px; height: 10px; background: #e8a33d; border: 1px solid #fff; transform: translate(-50%, -50%) rotate(45deg); z-index: 2; }
   .gdue.late { background: #b42318; }
   .gnote { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .gnote.late { color: #a61b1b; font-weight: 600; }
+  .gnote.late { color: #9c2f16; font-weight: 600; }
   .glegend { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 14px; margin: 6px 2px 0; flex-wrap: wrap; }
   .glegend i { display: inline-block; vertical-align: middle; }
   .lg-today { width: 2px; height: 12px; background: #d64545; }
@@ -324,18 +430,18 @@
   .ordernum { flex: 0 0 auto; min-width: 28px; height: 28px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 700;
     display: inline-flex; align-items: center; justify-content: center; font-size: 14px; padding: 0 6px; }
   .vnote { font-size: 14px; }
-  .teamnote { color: #7a5b00; }
+  .teamnote { color: #7a5410; }
 
   /* exterior and construction */
-  .marktag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.5; border: 1.5px solid #c0392b; color: #a61b1b; background: #fff;
+  .marktag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.5; border: 1.5px solid #c0392b; color: #9c2f16; background: #fff;
     padding: 0 5px; margin-right: 8px; white-space: nowrap; }
   .meta.strong { color: var(--ink); }
   .card.item.off { opacity: .6; }
   .said { margin: 4px 0 2px; padding-left: 18px; font-size: 14px; line-height: 1.45; }
   .said li { margin: 3px 0; overflow-wrap: anywhere; }
   .said.big { font-size: 16px; margin: 0; }
-  .title.big { font-size: 18px; font-weight: 600; }
-  .vline.teamonly { margin-top: 12px; background: #fffbee; border-color: #eadfb8; font-size: 14px; }
+  .title.big { font: 500 22px/1.25 var(--serif); }
+  .vline.teamonly { margin-top: 12px; background: #fdf8ec; border-color: #e8d9b5; font-size: 14px; }
   .specpic { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; min-height: 120px;
     display: flex; align-items: center; justify-content: center; flex-direction: column; }
   .specpic img { display: block; max-width: 100%; max-height: 420px; }
@@ -344,10 +450,10 @@
   .comments form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   .comments form .btn { align-self: flex-start; width: auto; }
   .comment { border-radius: var(--radius); padding: 10px 12px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
-  .comment.team { background: #eef4fb; border-color: #c9dcf0; }
+  .comment.team { background: #f1eee8; border-color: #d6cec0; }
   .comment .del { float: right; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 4px; }
   .vbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .btn.vbtn { width: auto; padding: 8px 12px; font-size: 14px; background: #eef4fb; color: var(--brand); border: 1px solid #c9dcf0; text-decoration: none; }
+  .btn.vbtn { width: auto; padding: 8px 12px; font-size: 14px; background: #f1eee8; color: var(--brand); border: 1px solid #d6cec0; text-decoration: none; }
   .seeat { margin: -4px 0 12px; font-size: 14px; }
   .btn.ghost.linkbtn { padding: 0; font-size: 14px; font-weight: 600; width: auto; }
   details.cats summary { cursor: pointer; font-size: 14px; color: var(--brand); padding: 6px 0; }
@@ -362,13 +468,13 @@
     body.printing > *:not(#printsheet) { display: none !important; }
     body.printing { background: #fff; padding: 0; margin: 0; }
     body.printing #printsheet { display: block; color: #000; font-size: 10.5px; line-height: 1.3; }
-    #printsheet .ps-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2d5b8a; padding-bottom: 6px; margin-bottom: 8px; }
-    #printsheet .ps-title { font-size: 18px; font-weight: 700; color: #2d5b8a; }
+    #printsheet .ps-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2f5d7c; padding-bottom: 6px; margin-bottom: 8px; }
+    #printsheet .ps-title { font-size: 18px; font-weight: 700; color: #2f5d7c; }
     #printsheet .ps-by { color: #555; }
     #printsheet .ps-intro { margin-bottom: 8px; font-weight: 600; }
     #printsheet table { width: 100%; border-collapse: collapse; }
-    #printsheet th { text-align: left; background: #e8eef5; border: 1px solid #b8c4d0; padding: 4px 5px; }
-    #printsheet td { border: 1px solid #b8c4d0; padding: 4px 5px; vertical-align: top; }
+    #printsheet th { text-align: left; background: #f1eee8; border: 1px solid #c9c1b3; padding: 4px 5px; }
+    #printsheet td { border: 1px solid #c9c1b3; padding: 4px 5px; vertical-align: top; }
     #printsheet tr { break-inside: avoid; }
     #printsheet .ps-n { text-align: center; font-weight: 700; width: 22px; }
     #printsheet .ps-what { font-weight: 600; width: 15%; }
@@ -384,30 +490,49 @@
 
   /* computers: a wider page with cards side by side (phones and tablets keep the single column) */
   @media screen and (min-width: 1000px) {
-    main { max-width: 1128px; }
+    main { max-width: 1228px; }
     main.narrow { max-width: 720px; }
-    header { padding-left: max(14px, calc((100% - 1100px) / 2)); padding-right: max(14px, calc((100% - 1100px) / 2)); }
-    .coverpic { height: 440px; }
-    .covername { font-size: 30px; padding: 70px 20px 16px; }
-    .coverprog { padding: 14px 20px; }
-    .topcards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
-    .topcards .card { margin: 0; }
+    header { padding-left: max(14px, calc((100% - 1200px) / 2)); padding-right: max(14px, calc((100% - 1200px) / 2)); min-height: 68px; }
+    header.withnav { flex-wrap: nowrap; padding-bottom: 10px; }
+    header.withnav .nav { order: 0; flex: 0 1 auto; margin: 0; padding: 0; }
+    header .nav button { border: 0; border-radius: 999px; padding: 0 14px; min-height: 40px; }
+    header .nav button:hover { color: var(--ink); }
+    header .nav button[aria-current] { background: var(--fill); }
+    .pagehead { margin: 22px 2px 18px; }
+    .pagehead h1 { font-size: 40px; }
+    .cover { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 44px; align-items: center; margin: 14px 0 36px; }
+    .coverpic { height: 400px; }
+    .coverbody { padding: 0; }
+    .covername { font-size: 52px; line-height: 1.04; margin-bottom: 12px; }
+    .ring { width: 124px; height: 124px; }
+    .ring span { width: 98px; height: 98px; font-size: 28px; }
+    .readygrid { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; overflow: visible; }
+    .home { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; margin-top: 36px; }
+    .homeside { margin-top: 0; }
+    .pkggrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .list.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     main:not(.narrow) > .btn { max-width: 420px; }
     .compare { grid-auto-columns: minmax(250px, 1fr); }
     .cmppic { height: 280px; }
-    button.card:hover { border-color: #b9cce0; }
+    /* options: the picture first, three across */
+    .list.cols:has(> .option) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .list.cols > .option { flex-direction: column; padding: 14px; border-radius: 16px; }
+    .list.cols > .option .thumb { width: 100%; height: 230px; }
+    .list.cols > .option .grow { width: 100%; }
+    main > .pkggrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    button.card:hover, .readycard:hover { border-color: var(--edge); box-shadow: 0 6px 20px rgba(40,34,24,.08); }
+    .btn.primary:hover { background: var(--brand-dark); }
   }
 </style>
 
   <style>
     .app-update { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50;
-      display: flex; align-items: center; gap: 10px; background: #1f2a37; color: #fff; border-radius: 12px;
+      display: flex; align-items: center; gap: 10px; background: #22201c; color: #fff; border-radius: 12px;
       padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 15px; max-width: 520px; margin: 0 auto; }
     .app-update span { flex: 1; }
     .app-update button { border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600;
-      background: #fff; color: #1f2a37; cursor: pointer; }
-    .app-update button.later { background: transparent; color: #cbd5e1; font-weight: 400; padding: 8px 6px; }
+      background: #fff; color: #22201c; cursor: pointer; }
+    .app-update button.later { background: transparent; color: #d6cec0; font-weight: 400; padding: 8px 6px; }
   </style>
 </head>
 <body>
@@ -416,7 +541,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-7a8fd1ef7d.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-61e1747195.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -672,6 +797,7 @@ function bdSendToSelections(base, token, toApp) {
     book: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8.5h6M9 12.5h6',
     save: 'M4.5 3.5H16L19.5 7v13.5h-15zM8 3.5v5h7v-5M8 20.5V14h8v6.5',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13.5h10L18 7M10 11v6M14 11v6',
+    boards: 'M3 6h18v4H3zM3 10h18v4H3zM3 14h18v4H3zM8 6v4M15 10v4M6.5 14v4',
     compare: 'M4.5 5h5A1.5 1.5 0 0 1 11 6.5v11A1.5 1.5 0 0 1 9.5 19h-5A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5zM14.5 5h5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 14.5 5z'
   };
   function icon(name) {
@@ -1023,14 +1149,48 @@ function bdSendToSelections(base, token, toApp) {
 
   function setHeader(title, sub, actions) {
     const header = document.getElementById('header');
+    const main = document.getElementById('main');
     const v = current();
-    const top = state.stack.length <= 1 && !!v && /^(projects|rooms|link|loading|error)$/.test(v.view);
+    const view = v ? v.view : '';
+    const inProject = !!state.project && state.stack.some(x => x.view === 'rooms');
+    // Pictures, the walk-through and the browser button's small window need the height: their name goes in the bar.
+    const compact = !!state.capture || /^(plan|elev|walk)$/.test(view);
+    const deep = state.stack.length > 1;
+    const word = el(compact ? 'h1' : 'div', { class: 'brand' },
+      compact ? title : inProject && view !== 'rooms' ? projectTitle() : 'Ballew Designs',
+      el('span', { class: 'sub' }, compact ? sub || '' : 'Selections'));
+    const nav = inProject && !compact && NAV_VIEWS.test(view) ? navBar(view) : null;
+    header.className = nav ? 'withnav' : '';
     header.replaceChildren(...[
-      top ? el('img', { class: 'heron', src: HERON, alt: 'Ballew Designs' }) : null,
-      state.stack.length > 1 ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
-      el('h1', null, title, sub ? el('span', { class: 'sub' }, sub) : null),
-      ...(actions || [])
+      el('img', { class: 'heron' + (deep ? ' deep' : ''), src: HERON, alt: '' }),
+      deep ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
+      word, nav, ...(actions || [])
     ].filter(Boolean));
+
+    main.querySelectorAll('.pagehead').forEach(x => x.remove());
+    if (compact || /^(rooms|loading|error|link)$/.test(view)) return;
+    const line = (sub || '').split(' · ').filter(t => t && t !== projectTitle() && t !== 'Ballew Designs').join(' · ');
+    main.prepend(el('div', { class: 'pagehead' }, line ? el('div', { class: 'eyebrow' }, line) : null, el('h1', null, title)));
+  }
+
+  // The project's main screens, always one tap apart.
+  const NAV_VIEWS = /^(rooms|packages|schedule|vendors|specs|lumber)$/;
+  function navBar(view) {
+    const items = [['rooms', 'Overview'], ['packages', 'Packages']];
+    if (!looking()) items.push(['schedule', 'Schedule']);
+    if (specs().length) items.push(['specs', 'Exterior & construction']);
+    if (vendorLines().length || state.role === 'team') items.push(['vendors', looking() ? 'Suppliers' : 'Where to shop']);
+    if (lumber()) items.push(['lumber', 'Lumber']);
+    const bar = el('nav', { class: 'nav', 'aria-label': 'This project' }, items.map(([to, text]) =>
+      el('button', { type: 'button', 'aria-current': to === view ? 'page' : null, onclick: () => navTo(to) }, text)));
+    requestAnimationFrame(() => { const on = bar.querySelector('[aria-current]'); if (on) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 40); });
+    return bar;
+  }
+  function navTo(view) {
+    const at = state.stack.map(x => x.view).lastIndexOf('rooms');
+    state.stack = state.stack.slice(0, at + 1);
+    state.filter = 'all';
+    if (view === 'rooms') { render(); window.scrollTo(0, 0); } else go({ view: view });
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
@@ -1086,6 +1246,9 @@ function bdSendToSelections(base, token, toApp) {
       case 'spec': return renderSpec(main, v);
       case 'sys': return renderSystem(main, v);
       case 'specedit': return renderSpecEdit(main, v);
+      case 'packages': return renderPackages(main);
+      case 'package': return renderPackage(main, v);
+      case 'lumber': return renderLumber(main);
     }
   }
 
@@ -1606,33 +1769,58 @@ function bdSendToSelections(base, token, toApp) {
         el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: () => location.reload() }, '‹ Back to all projects')));
     }
     main.appendChild(coverCard());
-    main.appendChild(el('p', { class: 'hint' }, state.role === 'owner'
-      ? 'Pick a room to see what still needs choosing. Add products you like — Ballew Designs will review them.'
-      : looking() ? 'What\'s been decided so far, room by room. Items marked “Not picked yet” aren\'t ready to order.' +
-        (project.generatedAt ? ' List from ' + friendlyDate(project.generatedAt) + '.' : '')
-      : 'Pick a room to see its selections and add options.'));
+    if (state.capture) { roomList(main); return; }   // the browser button's small window: straight to the rooms
 
-    const topCards = el('div', { class: 'topcards' }, looking() ? null : scheduleCard(), vendorsCard(), specsCard());
-    main.appendChild(topCards);
+    const ready = decisionCards();
+    if (ready) main.appendChild(ready);
+
+    const left = el('div', { class: 'homemain' }), side = el('aside', { class: 'homeside' });
+    main.appendChild(el('div', { class: 'home' }, left, side));
+    roomList(left);
+    const packages = packageStats();
+    if (packages.length) {
+      left.appendChild(el('h2', { class: 'section' }, 'Packages'));
+      left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
+    }
+
+    [budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
+    else if (state.role === 'team') {
+      side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
+    }
+    if (state.role !== 'team' && canInstallApp()) side.appendChild(appCard());
+    if (state.role === 'owner' && !isPhone()) side.appendChild(installCard());
+  }
+
+  /** The rooms: the whole-house picks, then one floor at a time. */
+  function roomList(main) {
+    const project = state.project;
+    const head = el('div', { class: 'sectionhead' }, el('h2', { class: 'section' }, 'Rooms'));
+    main.appendChild(head);
+
+    const roomCard = (name, title, sels, extra, about) => {
+      const done = sels.filter(s => stage(s) === 'done').length;
+      const toPick = sels.filter(s => stage(s) === 'pick').length;
+      const waiting = sels.filter(s => stage(s) === 'waiting').length + extra;
+      const meta = [toPick ? toPick + toPickText() : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
+      const urgent = countFirst(sels);
+      const all = done === sels.length && sels.length;
+      return el('button', { class: 'card' + (about ? ' house' : ''), onclick: () => { state.filter = 'all'; go({ view: 'room', room: name }); } },
+        about ? cardIcon('house') : null,
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, title),
+          about ? el('div', { class: 'meta' }, about) : null,
+          meta ? el('div', { class: 'meta' }, meta) : null,
+          urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
+          all && !waiting ? null : el('div', { class: 'roomprog' }, twoBar(done, waiting, sels.length + extra), el('span', null, done + ' of ' + sels.length + ' decided'))),
+        all ? el('span', { class: 'chip approved' }, 'All decided') : null,
+        el('span', { class: 'chev' }, '›'));
+    };
 
     // Whole house: windows, doors, trim, recessed lights, switches and outlets… picked once for every room.
     if (project.houseRoom) {
       const hs = project.houseRoom.selections;
-      const done = hs.filter(s => stage(s) === 'done').length;
-      const toPick = hs.filter(s => stage(s) === 'pick').length;
-      const waiting = hs.filter(s => stage(s) === 'waiting').length;
-      const meta = [toPick ? toPick + toPickText() : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
-      const urgent = countFirst(hs);
-      topCards.appendChild(el('button', { class: 'card house', onclick: () => { state.filter = 'all'; go({ view: 'room', room: project.houseRoom.name }); } },
-        cardIcon('house'),
-        el('div', { class: 'grow' },
-          el('div', { class: 'title' }, 'Whole house'),
-          el('div', { class: 'meta' }, houseKinds(hs) + ' — picked once for every room'),
-          meta ? el('div', { class: 'meta' }, meta) : null,
-          urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
-          el('div', { class: 'roomprog' }, progressBar(done, hs.length), el('span', null, done + ' of ' + hs.length + ' decided'))),
-        done === hs.length ? el('span', { class: 'chip approved' }, 'All decided') : null,
-        el('span', { class: 'chev' }, '›')));
+      main.appendChild(roomCard(project.houseRoom.name, 'Whole house', hs, 0, houseKinds(hs) + ' — picked once for every room'));
     }
 
     // By floor (bottom up, as Selections Sync ordered them), then room name.
@@ -1662,44 +1850,227 @@ function bdSendToSelections(base, token, toApp) {
         const c = counts(floor);
         return el('button', {
           class: floor === shown ? 'on' : '', role: 'tab', 'aria-selected': String(floor === shown),
-          onclick: () => { try { localStorage.setItem(floorKey, floor.name); } catch (e) { /* private mode */ } render(); }
+          onclick: () => { const y = window.scrollY; try { localStorage.setItem(floorKey, floor.name); } catch (e) { /* private mode */ } render(); window.scrollTo(0, y); }
         }, floor.name, ' ', el('span', { class: 'n' }, c.all && !c.toPick ? '✓' : String(c.toPick)));
       })));
       // Keep the chosen tab in view when there are more floors than fit (sideways only: the page itself stays at the top).
       requestAnimationFrame(() => { const on = main.querySelector('.seg.floors .on'); if (!on) return; const row = on.parentElement, a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.right > b.right) row.scrollLeft += a.right - b.right; else if (a.left < b.left) row.scrollLeft -= b.left - a.left; });
     }
 
-    if (shown) {
-      const plan = planFor(shown.name);
-      const c = counts(shown);
-      main.appendChild(el('div', { class: 'floorhead' },
-        el('div', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + ' · ' +
-          (c.toPick ? c.toPick + ' still open' : 'all decided')),
-        plan ? el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, icon('map'), 'Floor plan') : null));
+    if (!shown) return;
+    const c = counts(shown);
+    head.appendChild(el('span', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + (floors.length > 1 ? ' on this floor' : '') + ' · ' +
+      (c.toPick ? c.toPick + ' still open' : 'all decided')));
+    if (planFor(shown.name)) head.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, icon('map'), 'Floor plan'));
+    main.appendChild(el('div', { class: 'list cols' }, shown.rooms.map(room => roomCard(room.name, roomTitle(room.name), room.selections || [], newItemsPending(room.name).length, ''))));
+  }
 
-      main.appendChild(el('div', { class: 'list cols' }, shown.rooms.map(room => {
-        const sels = room.selections || [];
-        const done = sels.filter(s => stage(s) === 'done').length;
-        const toPick = sels.filter(s => stage(s) === 'pick').length;
-        const waiting = sels.filter(s => stage(s) === 'waiting').length + newItemsPending(room.name).length;
-        const meta = [toPick ? toPick + toPickText() : '', waiting ? waiting + ' waiting for approval' : ''].filter(Boolean).join(' · ');
-        const urgent = countFirst(sels);
-        return el('button', { class: 'card', onclick: () => { state.filter = 'all'; go({ view: 'room', room: room.name }); } },
-          el('div', { class: 'grow' },
-            el('div', { class: 'title' }, roomTitle(room.name)),
-            meta ? el('div', { class: 'meta' }, meta) : null,
-            urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
-            el('div', { class: 'roomprog' }, progressBar(done, sels.length), el('span', null, done + ' of ' + sels.length + ' decided'))),
-          done === sels.length && sels.length ? el('span', { class: 'chip approved' }, 'All decided') : null,
-          el('span', { class: 'chev' }, '›'));
+  // ───────────── home: decisions, packages, budget ─────────────
+
+  function money(n) { return (n < 0 ? '−$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+
+  /** Green for decided, amber for waiting, the rest still to pick. */
+  function twoBar(done, waiting, total) {
+    const pct = n => (total ? Math.min(100, n * 100 / total) : 0) + '%';
+    return el('div', { class: 'progress two', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done },
+      el('div', { style: 'width:' + pct(done) }), waiting ? el('div', { class: 'wait', style: 'width:' + pct(waiting) }) : null);
+  }
+
+  /** Every item once, with its room. One that follows a whole-house pick counts there. */
+  function everyItem() {
+    const seen = new Set(), out = [];
+    allRooms().forEach(room => (room.selections || []).forEach(s => {
+      if (seen.has(s.id) || followsHouse(s)) return;
+      seen.add(s.id);
+      out.push({ s, room });
+    }));
+    return out;
+  }
+
+  /** The next items that have options to choose between, with a picture. */
+  function decisionCards() {
+    if (looking()) return null;
+    const live = s => optionsFor(s).filter(o => o.status !== 'Not Chosen');
+    const ready = nextDecisions().filter(x => stage(x.s) === 'pick' && live(x.s).length).slice(0, 4);
+    if (!ready.length) return null;
+    return el('section', { class: 'ready' },
+      el('h2', { class: 'section' }, state.role === 'owner' ? 'Ready for your decision' : 'Ready for a decision'),
+      el('div', { class: 'readygrid' }, ready.map(({ s, room, p }) => {
+        const options = live(s);
+        const lead = options.find(o => o.image) || {};
+        const pic = el('div', { class: 'readypic empty' }, icon('picture'));
+        if (lead.image) loadThumb(lead.image, pic, 'readypic');
+        return el('button', { class: 'readycard', onclick: () => go({ view: 'item', id: s.id }) },
+          el('div', { class: 'readyframe' }, pic),
+          el('div', { class: 'readytext' },
+            el('div', { class: 'eyebrow' }, roomTitle(room.name)),
+            el('div', { class: 'title' }, s.label),
+            el('div', { class: 'meta' }, options.length + (options.length === 1 ? ' option' : ' options') + ' to look at'),
+            p.due ? el('div', { class: 'meta' + (p.level === 'first' || p.overdue ? ' urgent' : '') }, p.overdue ? 'Was due ' + friendlyDate(p.due) : 'Decide by ' + friendlyDate(p.due)) : null));
       })));
+  }
+
+  /** { name, all, done, waiting, pick, budget } for each package with something in it, in the workbook's order. */
+  function packageStats() {
+    const order = state.project.packages || [], by = {};
+    everyItem().forEach(({ s }) => {
+      const name = s.package || 'Other';
+      const p = by[name] = by[name] || { name: name, all: 0, done: 0, waiting: 0, pick: 0 };
+      p.all++;
+      p[stage(s)]++;
+    });
+    (((state.project.budget || {}).packages) || []).forEach(b => { if (by[b.package]) by[b.package].budget = b; });
+    return Object.keys(by).sort((a, b) => ((order.indexOf(a) + 1) || 999) - ((order.indexOf(b) + 1) || 999) || a.localeCompare(b)).map(k => by[k]);
+  }
+
+  function budgetLine(b) {
+    if (!b) return '';
+    return b.allowance == null ? money(b.committed) + ' committed' : money(b.committed) + ' of ' + money(b.allowance);
+  }
+  function isOver(b) { return !!b && b.allowance != null && b.committed > b.allowance; }
+
+  function packageCard(p) {
+    const left = [p.pick ? p.pick + toPickText() : '', p.waiting ? p.waiting + ' waiting' : ''].filter(Boolean).join(' · ');
+    return el('button', { class: 'card pkgcard', onclick: () => { state.filter = 'all'; go({ view: 'package', name: p.name }); } },
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, p.name),
+        twoBar(p.done, p.waiting, p.all),
+        el('div', { class: 'pkgline' }, el('span', { class: 'meta' }, left || 'All decided'),
+          p.budget ? el('span', { class: 'meta num' + (isOver(p.budget) ? ' over' : '') }, budgetLine(p.budget)) : null)));
+  }
+
+  function renderPackages(main) {
+    setHeader('Packages', '');
+    main.appendChild(el('p', { class: 'hint' }, looking() ? 'Everything in the house by kind: what\'s decided, and what isn\'t yet.'
+      : 'Everything in the house by kind, room by room. Green is decided, amber is waiting for approval.'));
+    main.appendChild(el('div', { class: 'pkggrid' }, packageStats().map(packageCard)));
+    const budget = budgetCard();
+    if (budget) main.appendChild(el('div', { class: 'belowgrid' }, budget));
+  }
+
+  /** The "All / To pick / Waiting / Decided" pills; counts = { all, first, pick, waiting, done }. */
+  function filterPills(counts) {
+    const filters = [['all', 'All']].concat(counts.first ? [['first', 'Decide first']] : [],
+      looking() ? [['done', 'Decided'], ['pick', 'Not picked yet']] : [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
+    return el('div', { class: 'seg', role: 'tablist' }, filters.map(([key, text]) =>
+      el('button', {
+        role: 'tab', 'aria-selected': String(state.filter === key), class: state.filter === key ? 'on' : '',
+        onclick: () => { state.filter = key; render(); }
+      }, text + ' ', el('span', { class: 'n' }, counts[key]))));
+  }
+
+  /** One package across the whole house. */
+  function renderPackage(main, v) {
+    const items = everyItem().filter(x => (x.s.package || 'Other') === v.name);
+    if (!items.length) { back(); return; }
+    setHeader(v.name, '');
+    const p = packageStats().find(x => x.name === v.name);
+    main.appendChild(el('div', { class: 'roomhead' },
+      twoBar(p.done, p.waiting, p.all),
+      el('div', { class: 'meta' }, p.done + ' of ' + p.all + ' decided' + (p.waiting ? ' · ' + p.waiting + ' waiting for approval' : ''),
+        p.budget ? el('span', { class: isOver(p.budget) ? 'over' : '' }, ' · ' + budgetLine(p.budget) +
+          (isOver(p.budget) ? ', ' + money(p.budget.committed - p.budget.allowance) + ' over' : '')) : null)));
+
+    const isFirst = s => { const x = priorityOf(s); return !!x && x.level === 'first'; };
+    const counts = { all: items.length, first: items.filter(x => isFirst(x.s)).length, pick: p.pick, waiting: p.waiting, done: p.done };
+    if (state.filter === 'first' && !counts.first) state.filter = 'all';
+    main.appendChild(filterPills(counts));
+
+    const rank = s => { const x = priorityOf(s); return x ? PRIORITY_RANK[x.level] : 9; };
+    const due = s => { const x = priorityOf(s); return (x && x.due) || '9999'; };
+    const shown = items.filter(x => state.filter === 'all' || (state.filter === 'first' ? isFirst(x.s) : stage(x.s) === state.filter))
+      .sort((a, b) => rank(a.s) - rank(b.s) || due(a.s).localeCompare(due(b.s)) || a.s.label.localeCompare(b.s.label) || roomTitle(a.room.name).localeCompare(roomTitle(b.room.name)));
+    main.appendChild(shown.length ? el('div', { class: 'list cols' }, shown.map(x => selectionCard(x.s, roomTitle(x.room.name))))
+      : el('div', { class: 'center' }, 'Nothing here.'));
+  }
+
+  /** Team only (the server sends no budget on any other link): allowances against what's been committed. */
+  function budgetCard() {
+    const b = state.project.budget;
+    const list = (b && b.packages) || [];
+    if (state.role !== 'team' || !list.length) return null;
+    const set = list.filter(p => p.allowance != null);
+    const allowance = set.reduce((n, p) => n + p.allowance, 0), committed = set.reduce((n, p) => n + p.committed, 0);
+    const other = list.filter(p => p.allowance == null).reduce((n, p) => n + p.committed, 0);
+    const over = list.filter(isOver).sort((x, y) => (y.committed - y.allowance) - (x.committed - x.allowance));
+    const left = allowance - committed;
+    return el('section', { class: 'panel budget' },
+      el('div', { class: 'eyebrow' }, 'Budget · team only'),
+      set.length ? el('div', { class: 'bignum' }, money(Math.abs(left)), el('small', null, left < 0 ? ' over allowances' : ' left of allowances')) : null,
+      set.length ? el('div', { class: 'progress money' + (left < 0 ? ' over' : '') }, el('div', { style: 'width:' + (allowance ? Math.min(100, committed * 100 / allowance) : 100) + '%' })) : null,
+      set.length ? el('div', { class: 'meta' }, money(committed) + ' committed of ' + money(allowance)) : null,
+      other ? el('div', { class: 'meta' }, money(other) + ' committed in packages with no allowance') : null,
+      over.map(p => el('button', { class: 'overnote', type: 'button', onclick: () => { state.filter = 'all'; if (packageStats().some(x => x.name === p.package)) go({ view: 'package', name: p.package }); } },
+        el('strong', null, p.package), ' is ' + money(p.committed - p.allowance) + ' over its allowance')),
+      b.generatedAt ? el('div', { class: 'meta small' }, 'From the workbook, ' + friendlyDate(b.generatedAt)) : null);
+  }
+
+  function recentlyDecided() {
+    const done = everyItem().filter(x => x.s.decided && stage(x.s) === 'done').sort((a, b) => String(b.s.decided).localeCompare(String(a.s.decided))).slice(0, 4);
+    if (!done.length) return null;
+    return el('section', { class: 'panel' }, el('div', { class: 'eyebrow' }, 'Recently decided'),
+      done.map(({ s, room }) => el('button', { class: 'recent', type: 'button', onclick: () => go({ view: 'item', id: s.id }) },
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), el('div', { class: 'meta' }, [roomTitle(room.name), selectedText(s)].filter(Boolean).join(' · '))),
+        el('span', { class: 'meta' }, friendlyDate(s.decided)))));
+  }
+
+  // ───────────── lumber ─────────────
+  // state.project.lumber: the estimate from Selections Sync. The team's has the quote typed in the workbook and what to
+  // check; the builder's is the list alone; the owners never get it.
+
+  function lumber() {
+    const l = state.project && state.project.lumber;
+    return (looking() || state.role === 'team') && l && (l.lines || []).length ? l : null;
+  }
+
+  function lumberCard() {
+    const l = lumber();
+    if (!l) return null;
+    const off = l.lines.filter(x => x.off).length;
+    return el('button', { class: 'card sched', onclick: () => go({ view: 'lumber' }) },
+      cardIcon('boards'),
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, 'Lumber estimate'),
+        el('div', { class: 'meta' }, Number(l.boardFeet).toLocaleString() + ' board feet, counted from the model'),
+        off ? el('div', { class: 'meta urgent' }, 'The quote is off on ' + off + (off === 1 ? ' line' : ' lines')) : null),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderLumber(main) {
+    const l = lumber();
+    if (!l) { back(); return; }
+    setHeader('Lumber estimate', '');
+    const team = state.role === 'team';
+    const quoted = team && l.lines.some(x => x.quote != null);
+    main.appendChild(el('p', { class: 'hint' }, Number(l.boardFeet).toLocaleString() + ' board feet' + (l.generatedAt ? ', from the model on ' + friendlyDate(l.generatedAt) : '') + '. ' +
+      (team ? (quoted ? 'Lines where the quote is off by more than ' + l.markOver + '% are marked.' : 'Type the builder\'s count on the Lumber sheet of the workbook to compare it here.')
+        : 'An estimate for pricing, not a framing plan: check it against the drawings before you order.')));
+
+    const groups = [];
+    l.lines.forEach(x => { let g = groups.find(y => y.name === x.group); if (!g) groups.push(g = { name: x.group, lines: [] }); g.lines.push(x); });
+    const num = n => Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 });
+    main.appendChild(el('div', { class: 'ltwrap' }, el('table', { class: 'ltable' },
+      el('thead', null, el('tr', null, el('th', null, 'Size'), el('th', null, 'Length'), el('th', { class: 'num' }, 'Count'),
+        quoted ? el('th', { class: 'num' }, 'Quote') : null, quoted ? el('th', { class: 'num' }, 'Difference') : null, el('th', { class: 'num wide' }, 'Board feet'), el('th', { class: 'wide' }, 'Notes'))),
+      groups.map(g => el('tbody', null,
+        el('tr', { class: 'lgroup' }, el('th', { colspan: quoted ? 7 : 5, scope: 'rowgroup' }, g.name)),
+        g.lines.map(x => el('tr', { class: x.off ? 'off' : '' },
+          el('td', null, x.size, x.treated ? el('span', { class: 'chip' }, 'Treated') : null),
+          el('td', null, x.length),
+          el('td', { class: 'num' }, x.quoteOnly ? '—' : num(x.count)),
+          quoted ? el('td', { class: 'num' }, x.quote == null ? '' : num(x.quote)) : null,
+          quoted ? el('td', { class: 'num diff' }, x.quote == null ? '' : (x.quote > x.count ? '+' : x.quote < x.count ? '−' : '') + num(Math.abs(x.quote - x.count))) : null,
+          el('td', { class: 'num wide' }, x.boardFeet ? num(x.boardFeet) : ''),
+          el('td', { class: 'wide note' }, [x.from, x.note].filter(Boolean).join('. ')))))))));
+
+    if (team && (l.checks || []).length) {
+      main.appendChild(el('h2', { class: 'section' }, 'Look at before relying on it'));
+      main.appendChild(el('ul', { class: 'said checks' }, l.checks.map(t => el('li', null, t))));
     }
-    if (!state.capture && state.project.walkthrough) main.appendChild(walkCard('See the whole house as it\'s designed.'));
-    else if (!state.capture && state.role === 'team') {
-      main.appendChild(el('button', { class: 'btn ghost planbtn', style: 'margin-top:12px', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
+    if ((l.basis || []).length) {
+      main.appendChild(el('h2', { class: 'section' }, 'What the count rests on'));
+      main.appendChild(el('ul', { class: 'said' }, l.basis.map(t => el('li', null, t))));
     }
-    if (state.role !== 'team' && !state.capture && canInstallApp()) main.appendChild(appCard());
-    if (state.role === 'owner' && !state.capture && !isPhone()) main.appendChild(installCard());
   }
 
   // ───────────── cover ─────────────
@@ -1709,7 +2080,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The whole project in numbers. A room's item that follows a whole-house pick counts once, there. */
   function projectTotals() {
     const seen = new Set();
-    const t = { all: 0, done: 0, waiting: 0, first: nextDecisions().filter(x => x.p.level === 'first').length };
+    const t = { all: 0, done: 0, waiting: 0, waitingItems: 0, first: nextDecisions().filter(x => x.p.level === 'first').length };
     allRooms().forEach(room => {
       (room.selections || []).forEach(s => {
         if (seen.has(s.id) || followsHouse(s)) return;
@@ -1717,7 +2088,7 @@ function bdSendToSelections(base, token, toApp) {
         t.all++;
         const st = stage(s);
         if (st === 'done') t.done++;
-        else if (st === 'waiting') t.waiting++;
+        else if (st === 'waiting') { t.waiting++; t.waitingItems++; }
       });
       if (!room.house) t.waiting += newItemsPending(room.name).length;
     });
@@ -1742,15 +2113,25 @@ function bdSendToSelections(base, token, toApp) {
       } else {
         draw();
       }
-      card.appendChild(el('div', { class: 'covertop' }, pic, el('div', { class: 'covername' }, projectTitle()),
+      card.appendChild(el('div', { class: 'covertop' }, pic,
         state.role === 'team' ? changeCoverButton() : null));
     }
 
-    card.appendChild(el('div', { class: 'coverprog' },
-      progressBar(t.done, t.all),
-      el('div', { class: 'meta' }, t.done + ' of ' + t.all + ' decided',
-        t.first ? ' · ' : null, t.first ? el('span', { class: 'urgent' }, t.first + ' to decide first') : null,
-        t.waiting ? ' · ' + t.waiting + ' waiting' : null)));
+    const toPick = Math.max(0, t.all - t.done - t.waitingItems);
+    const pct = t.all ? Math.round(t.done * 100 / t.all) : 0, wait = t.all ? Math.round((t.done + t.waitingItems) * 100 / t.all) : 0;
+    const count = (n, text, cls) => el('div', { class: 'ringcount' }, el('i', { class: cls }), el('strong', null, String(n)), ' ' + text);
+    card.appendChild(el('div', { class: 'coverbody' },
+      state.capture ? null : el('h1', { class: 'covername' }, projectTitle()),
+      state.capture ? null : el('p', { class: 'hint' }, state.role === 'owner'
+        ? 'See what\'s ready to choose, add products you like, and Ballew Designs will review them.'
+        : looking() ? 'What\'s been decided so far. Items marked “Not picked yet” aren\'t ready to order.' + (state.project.generatedAt ? ' List from ' + friendlyDate(state.project.generatedAt) + '.' : '')
+        : state.project.generatedAt ? 'Synced from Revit ' + friendlyDate(state.project.generatedAt) + '.' : ''),
+      el('div', { class: 'coverprog' },
+        el('div', { class: 'ring', role: 'img', 'aria-label': t.done + ' of ' + t.all + ' decided', style: '--at-done:' + pct + '%;--at-wait:' + wait + '%' }, el('span', null, pct + '%')),
+        el('div', { class: 'ringcounts' }, count(t.done, 'decided', 'done'),
+          looking() ? null : count(t.waiting, 'waiting for approval', 'wait'),
+          count(looking() ? t.all - t.done : toPick, looking() ? 'not picked yet' : 'to pick', 'pick'),
+          t.first ? el('div', { class: 'urgent' }, t.first + ' to decide first') : null))));
     return card;
   }
 
@@ -1892,7 +2273,7 @@ function bdSendToSelections(base, token, toApp) {
 
     // Progress
     main.appendChild(el('div', { class: 'roomhead' },
-      progressBar(counts.done, counts.all),
+      twoBar(counts.done, counts.waiting, counts.all),
       el('div', { class: 'meta' }, counts.done + ' of ' + counts.all + ' decided' +
         (counts.waiting ? ' · ' + counts.waiting + ' waiting for approval' : ''),
         !room.house && !picking && whereViews({ level: room.level, room: room.name }).length ? el('button', {
@@ -1930,13 +2311,7 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'hint', style: 'margin:4px 0 0' }, 'Both sinks or the faucets: add one option for all of them. ' +
           'A vanity, its top and faucet: combine them into one selection with one pick and one price.')));
     } else {
-      // Filter
-      const filters = [['all', 'All']].concat(counts.first ? [['first', 'Decide first']] : [], looking() ? [['done', 'Decided'], ['pick', 'Not picked yet']] : [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
-      main.appendChild(el('div', { class: 'seg', role: 'tablist' }, filters.map(([key, text]) =>
-        el('button', {
-          role: 'tab', 'aria-selected': String(state.filter === key), class: state.filter === key ? 'on' : '',
-          onclick: () => { state.filter = key; render(); }
-        }, text + ' ', el('span', { class: 'n' }, counts[key])))));
+      main.appendChild(filterPills(counts));
     }
 
     const visible = picking ? openSels : sels.filter(s => state.filter === 'all' || (state.filter === 'first' ? isFirst(s) : stage(s) === state.filter));
@@ -2006,7 +2381,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** An item in a room: what it is, and what was picked or how many options it has. */
-  function selectionCard(s) {
+  function selectionCard(s, where) {
     const st = stage(s);
     const opts = optionsFor(s);
     const live = opts.filter(o => o.status !== 'Not Chosen');
@@ -2045,7 +2420,7 @@ function bdSendToSelections(base, token, toApp) {
 
     // Short chips so names have room on a phone; decided items say it with the green ✓ line instead.
     const short = st === 'done' ? null
-      : st === 'waiting' ? el('span', { class: 'chip ' + (s.status === 'Client Selected' ? 'picked' : 'pending') }, 'Waiting')
+      : st === 'waiting' ? el('span', { class: 'chip pending' }, 'Waiting')
         : s.status === 'Options Sent' ? el('span', { class: 'chip sent' }, 'Options')
           : el('span', { class: 'chip needs' }, looking() ? 'Not yet' : 'To pick');
 
@@ -2053,7 +2428,7 @@ function bdSendToSelections(base, token, toApp) {
 
     return el('button', { class: 'card item ' + st, onclick: () => go({ view: 'item', id: s.id }) },
       thumb,
-      el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), where ? el('div', { class: 'meta' }, where) : null, line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null),
       short,
       el('span', { class: 'chev' }, '›'));
   }
@@ -2248,6 +2623,16 @@ function bdSendToSelections(base, token, toApp) {
     return others;
   }
 
+  /** "$99.50 / SF", for the team only: from the workbook, or as sent in. */
+  function priceText(o) {
+    if (state.role !== 'team') return '';
+    const known = (((state.project.budget || {}).prices) || {})[o.id];
+    const price = known ? known.price : o.price, unit = (known ? known.unit : o.priceUnit) || '';
+    const n = Number(String(price == null ? '' : price).replace(/[$,\s]/g, ''));
+    if (!n) return '';
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + (unit && unit !== 'EA' ? ' / ' + unit : '');
+  }
+
   function optionCard(o, selection) {
     const thumb = el('div', { class: 'thumb empty' }, icon('picture'));
     if (o.image) loadThumb(o.image, thumb, 'thumb', () => openPicture(o.image, optionTitle(o)));
@@ -2259,6 +2644,7 @@ function bdSendToSelections(base, token, toApp) {
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, (o.favorite ? '★ ' : '') + optionTitle(o)),
         el('div', { class: 'meta' }, (looking() ? [o.finish && 'Finish: ' + o.finish, o.size && 'Size: ' + o.size, o.supplier && 'From ' + o.supplier] : [o.supplier, by, friendlyDate(o.submittedAt || o.submittedDate)]).filter(Boolean).join(' · ')),
+        priceText(o) ? el('div', { class: 'optprice' }, priceText(o)) : null,
         also.length ? el('div', { class: 'meta' }, 'Also for: ' + also.join(', ')) : null,
         o.notes && o.notes !== o.summary ? el('div', { class: 'meta' }, o.notes) : null,
         o.editPending ? el('div', { class: 'meta' }, 'Changed by ' + (o.editPending.editedBy || 'someone') + ' — Ballew Designs will review the change.') : null,
@@ -2284,7 +2670,7 @@ function bdSendToSelections(base, token, toApp) {
 
     // A line appears when any of the options has it, so the same thing sits at the same height in every column.
     const lines = [['Manufacturer', o => o.manufacturer], ['Product', o => o.product], ['Finish', o => o.finish], ['Size', o => o.size],
-      ['Supplier', o => o.supplier], ['Notes', o => (o.notes !== o.summary ? o.notes : '')]].filter(([, get]) => options.some(get));
+      ['Price', priceText], ['Supplier', o => o.supplier], ['Notes', o => (o.notes !== o.summary ? o.notes : '')]].filter(([, get]) => options.some(get));
 
     main.appendChild(el('div', {
       class: 'compare', style: '--cols:' + options.length + ';--lines:' + (lines.length + 4), tabindex: '0', role: 'group', 'aria-label': 'Options side by side'
@@ -4452,7 +4838,7 @@ function bdSendToSelections(base, token, toApp) {
 
     main.appendChild(el('h2', { style: 'margin-top:28px' }, 'Builder'));
     main.appendChild(el('p', { class: 'hint' },
-      'For looking only. It shows what\'s been decided in each room, exterior and construction with sizes and quantities, the plans and elevations, and the suppliers. ' +
+      'For looking only. It shows what\'s been decided in each room, exterior and construction with sizes and quantities, the lumber estimate, the plans and elevations, and the suppliers. ' +
       'It leaves out options still being looked at, prices, allowances, deadlines, comments and your private notes.'));
     const part = el('div');
     main.appendChild(part);
