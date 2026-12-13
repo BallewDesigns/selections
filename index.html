@@ -472,6 +472,92 @@
   .catpick input { width: 18px; height: 18px; flex: none; padding: 0; accent-color: var(--brand); }
   .vedit .row { align-items: flex-end; }
   .btn.ghost.printbtn { width: auto; padding: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .listbtns { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; }
+  .listbtns .btn.ghost { width: auto; margin: 0; padding: 8px 0; min-height: 44px; font-size: 15px; font-weight: 600; }
+  /* mood boards: a 4:3 sheet; places and widths are percents of it, so it looks the same on any screen and on paper */
+  .mboard, .mp-board { position: relative; isolation: isolate; aspect-ratio: 4 / 3; background: #fff; overflow: hidden; }
+  .mboard { border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(40,34,24,.08); user-select: none; -webkit-user-select: none; }
+  .mpiece { position: absolute; border-radius: 3px; overflow: hidden; box-shadow: 0 6px 16px rgba(40,34,24,.16); background: #fff; }
+  .mpiece img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .mpiece.cut { mix-blend-mode: multiply; box-shadow: none; border-radius: 0; }
+  .mpiece.waiting { background: var(--fill); box-shadow: none; }
+  .mpiece.round, .mframe.round { border-radius: 50%; }
+  .mboard.edit .mpiece { cursor: grab; touch-action: none; }
+  .mboard.dragging .mpiece { cursor: grabbing; }
+  .mmarks { position: absolute; inset: 0; z-index: 1000; pointer-events: none; }
+  .mletter { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid #fff;
+    background: #22201c; color: #fff; font: 600 11px/1 var(--sans); }
+  .mmarks .mletter, .mp-board .mletter { position: absolute; z-index: 1000; }
+  .mframe { position: absolute; outline: 2px dashed var(--brand); outline-offset: 3px; }
+  .mhandle { position: absolute; right: -10px; bottom: -10px; width: 20px; height: 20px; border-radius: 5px; background: var(--brand); border: 2px solid #fff; cursor: nwse-resize;
+    touch-action: none; pointer-events: auto; }
+  .mhandle::after { content: ''; position: absolute; inset: -12px; }   /* easier to catch with a finger */
+  .mempty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 20px; text-align: center; }
+  .mnote { font: italic 400 18px/1.4 var(--serif); color: var(--soft-ink); margin: 0 0 10px; }
+  input.mnote { background: transparent; border-color: transparent; padding: 6px 8px; margin-left: -8px; }
+  input.mnote:hover, input.mnote:focus { background: #fff; border-color: var(--edge); }
+  .mbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 44px; font-size: 14px; color: var(--muted); }
+  .moodsaved { margin-left: auto; } .moodsaved.bad { color: var(--alert); margin-left: 0; }
+  .mside { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+  .mpanel[hidden] { display: none; }
+  .mtitle { display: flex; gap: 10px; align-items: flex-start; }
+  .mbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .mside .btn.secondary, .mpdf .btn.secondary { padding: 8px 12px; font-size: 14px; min-height: 44px; }
+  .mpanel .btn.primary { margin-top: 12px; }
+  .mpanel .moff { width: 100%; margin-top: 12px; color: var(--alert); }
+  .mpanel label input, .mpanel label select, .mpdf label input, .mpdf label select { margin-top: 4px; }
+  .mlabel { font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  .mcolors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mcolors input[type=color] { width: 44px; height: 44px; padding: 3px; }
+  .mfinish { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--edge); cursor: pointer; padding: 0; }
+  .mfinish.on { box-shadow: 0 0 0 2px var(--brand); }
+  .mown { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 4px 0; }
+  .mown .btn, .mbar .btn { min-height: 40px; }
+  .mtraylist { max-height: 420px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+  .mrow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .mrow .grow, .mtitle .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mrow .meta { margin: 0; font-size: 13px; }
+  .mthumb { flex: none; line-height: 0; } .mthumb .thumb { display: inline-block; } .mthumb .thumb.failed { display: inline-flex; }
+  .mround { border-radius: 50% !important; }
+  .mshare { display: flex; gap: 12px; align-items: flex-start; margin: 0; font-size: 16px; color: var(--ink); cursor: pointer; }
+  .mshare input { width: 22px; height: 22px; flex: none; accent-color: var(--brand); }
+  .mshare .meta { display: block; }
+  .msched { overflow-x: auto; }
+  .mood:not(.look) .msched tbody tr { cursor: pointer; }
+  .msched tr.on td { background: var(--tint); }
+  .msched button.mletter { cursor: pointer; width: 28px; height: 28px; }
+  .mst { font-weight: 600; color: #52697b; } .mst.done { color: var(--done); } .mst.wait { color: #8a6320; }
+  main > .mpdf { max-width: 460px; margin-top: 24px; }
+  @media screen and (min-width: 1000px) {
+    .mood { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+    .mood.look { display: block; max-width: 900px; }
+    .mside { margin-top: 0; }
+  }
+
+  /* the mood board PDF: one room per page */
+  #printsheet.moodprint { --pw: 10.2in; --ph: 7.6in; --board: 6.7in; font-family: var(--sans); color: #22201c; line-height: 1.3; }
+  #printsheet.moodprint.tabloid { --pw: 16.2in; --ph: 10.1in; --board: 11in; }
+  #printsheet.moodprint.measure { display: block; position: absolute; left: -10000px; top: 0; visibility: hidden; }
+  .mp-page { width: var(--pw); height: var(--ph); display: flex; flex-direction: column; overflow: hidden; break-after: page; break-inside: avoid; }
+  .mp-page:last-child { break-after: auto; }
+  .mp-page, .mp-page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 1.5pt solid #22201c; padding-bottom: 6pt; }
+  .mp-project { font-size: 8.5pt; color: #6b6660; text-transform: uppercase; letter-spacing: .08em; }
+  .mp-title { font: 500 21pt/1.15 var(--serif); }
+  .mp-by { text-align: right; font-size: 8.5pt; color: #4a4640; white-space: nowrap; } .mp-by strong { font: 600 12pt var(--serif); color: #22201c; }
+  .mp-note { font: italic 400 11pt/1.35 var(--serif); color: #4a4640; margin: 7pt 0 0; }
+  .mp-body { flex: 1; min-height: 0; display: flex; gap: .25in; align-items: stretch; padding-top: 9pt; }
+  .mp-board { width: var(--board); flex: none; align-self: flex-start; }
+  .mp-board .mletter { width: 15pt; height: 15pt; font-size: 7.5pt; border-width: 1pt; }
+  .mp-list { flex: 1; min-width: 0; overflow: hidden; border-left: .75pt solid #e7e1d6; padding-left: .15in; font-size: 9pt; }
+  .tabloid .mp-list { font-size: 10.5pt; }
+  .moodprint .mp-list.small { font-size: 7.5pt; } .moodprint .mp-list.tiny { font-size: 6.5pt; }
+  .mp-list.wide { columns: 2; column-fill: auto; column-gap: .3in; border: 0; padding: 0; }
+  .mp-row { display: flex; gap: 6pt; padding: 3.5pt 0; border-bottom: .5pt solid #e7e1d6; break-inside: avoid; }
+  .small .mp-row { padding: 2.5pt 0; } .tiny .mp-row { padding: 1.5pt 0; }
+  .mp-row .mletter { width: 13pt; height: 13pt; font-size: 6.5pt; border: 0; }
+  .mp-row em { color: #6b6660; }
+  .mp-foot { font-size: 7.5pt; color: #6b6660; border-top: .5pt solid #e7e1d6; padding-top: 4pt; margin-top: 6pt; }
   #printsheet { display: none; }
   @media print {
     @page { size: landscape; margin: 0.4in; }
@@ -486,6 +572,13 @@
     #printsheet th { text-align: left; background: #f1eee8; border: 1px solid #c9c1b3; padding: 4px 5px; }
     #printsheet td { border: 1px solid #c9c1b3; padding: 4px 5px; vertical-align: top; }
     #printsheet tr { break-inside: avoid; }
+    #printsheet .ps-part + .ps-part { break-before: page; }
+    #printsheet h2 { font-size: 14px; margin: 0 0 4px; }
+    #printsheet .ps-part table { margin-top: 8px; font-size: 9.5px; line-height: 1.25; table-layout: fixed; }
+    #printsheet .ps-part th, #printsheet .ps-part td { padding: 2px 5px; overflow-wrap: break-word; }
+    #printsheet .ps-group { break-after: avoid; }
+    #printsheet .ps-group th { border-color: #c9c1b3; font-size: 11px; padding-top: 5px; color: #2f5d7c; background: none; }
+    #printsheet thead { display: table-header-group; }
     #printsheet .ps-n { text-align: center; font-weight: 700; width: 22px; }
     #printsheet .ps-what { font-weight: 600; width: 15%; }
     #printsheet .ps-ph { white-space: nowrap; }
@@ -551,7 +644,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-78adee60ba.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-eefe40ffb3.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -808,6 +901,7 @@ function bdSendToSelections(base, token, toApp) {
     save: 'M4.5 3.5H16L19.5 7v13.5h-15zM8 3.5v5h7v-5M8 20.5V14h8v6.5',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13.5h10L18 7M10 11v6M14 11v6',
     boards: 'M3 6h18v4H3zM3 10h18v4H3zM3 14h18v4H3zM8 6v4M15 10v4M6.5 14v4',
+    collage: 'M3.5 4.5h10v8h-10zM10.5 9.5h10v10h-10zM4.5 15.5H8v4H4.5z',
     compare: 'M4.5 5h5A1.5 1.5 0 0 1 11 6.5v11A1.5 1.5 0 0 1 9.5 19h-5A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5zM14.5 5h5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 14.5 5z'
   };
   function icon(name) {
@@ -1070,6 +1164,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Whole-house picks shown as their own list, like a room. */
   function setProject(project) {
+    keepUnsavedMoods(state.project, project);
     project.house = project.house || [];
     project.scopes = project.scopes || [];
     project.combines = project.combines || [];
@@ -1198,9 +1293,10 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // The project's main screens, always one tap apart.
-  const NAV_VIEWS = /^(rooms|packages|schedule|vendors|specs|lumber)$/;
+  const NAV_VIEWS = /^(rooms|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
+    if (moodRooms().length) items.push(['moods', 'Mood boards']);
     if (!looking()) items.push(['schedule', 'Schedule']);
     if (specs().length) items.push(['specs', 'Exterior & construction']);
     if (vendorLines().length || state.role === 'team') items.push(['vendors', looking() ? 'Suppliers' : 'Where to shop']);
@@ -1222,7 +1318,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(moods|mood|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1275,6 +1371,8 @@ function bdSendToSelections(base, token, toApp) {
       case 'packages': return renderPackages(main);
       case 'package': return renderPackage(main, v);
       case 'lumber': return renderLumber(main);
+      case 'moods': return renderMoods(main);
+      case 'mood': return renderMood(main, v);
     }
   }
 
@@ -1809,7 +1907,7 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
       side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
@@ -1969,6 +2067,8 @@ function bdSendToSelections(base, token, toApp) {
     setHeader('Packages', '');
     main.appendChild(el('p', { class: 'hint' }, looking() ? 'Everything in the house by kind: what\'s decided, and what isn\'t yet.'
       : 'Everything in the house by kind, room by room. Green is decided, amber is waiting for approval.'));
+    const keep = listButtons(selectionsList);
+    if (keep) main.appendChild(keep);
     main.appendChild(el('div', { class: 'pkggrid' }, packageStats().map(packageCard)));
     const budget = budgetCard();
     if (budget) main.appendChild(el('div', { class: 'belowgrid' }, budget));
@@ -2070,7 +2170,9 @@ function bdSendToSelections(base, token, toApp) {
     const quoted = team && l.lines.some(x => x.quote != null);
     main.appendChild(el('p', { class: 'hint' }, Number(l.boardFeet).toLocaleString() + ' board feet' + (l.generatedAt ? ', from the model on ' + friendlyDate(l.generatedAt) : '') + '. ' +
       (team ? (quoted ? 'Lines where the quote is off by more than ' + l.markOver + '% are marked.' : 'Type the builder\'s count on the Lumber sheet of the workbook to compare it here.')
-        : 'An estimate for pricing, not a framing plan: check it against the drawings before you order.')));
+        : LUMBER_NOTE)));
+    const keep = listButtons(lumberList);
+    if (keep) main.appendChild(keep);
 
     const groups = [];
     l.lines.forEach(x => { let g = groups.find(y => y.name === x.group); if (!g) groups.push(g = { name: x.group, lines: [] }); g.lines.push(x); });
@@ -2097,6 +2199,856 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('h2', { class: 'section' }, 'What the count rests on'));
       main.appendChild(el('ul', { class: 'said' }, l.basis.map(t => el('li', null, t))));
     }
+  }
+
+  // ───────────── mood boards ─────────────
+  // One board per room: the room's real picks put together on a 4:3 sheet to see whether they look right as a set. The
+  // team arranges it; the owners can be shown a board to look at. Prices are never on one. Places and sizes are percents
+  // of the board, so a board looks the same on any screen and on paper. Saved by apiSaveMoodBoard, a room at a time.
+
+  const MOOD_FINISHES = {
+    Brass: 'linear-gradient(135deg, #dcb873, #a77b39)', Bronze: 'linear-gradient(135deg, #7a5f48, #42311f)', Copper: 'linear-gradient(135deg, #d99a73, #9c5a35)',
+    Nickel: 'linear-gradient(135deg, #d3cfc7, #98938a)', Chrome: 'linear-gradient(135deg, #f1f4f6, #a9b1b7)', Black: 'linear-gradient(135deg, #4a4846, #1c1b1a)'
+  };
+  const MOOD_PLAIN = 'repeating-linear-gradient(45deg, #efebe4 0 10px, #e7e1d6 10px 20px)';   // an item with no picture or color yet
+  const MOOD_FOOTER = 'Colors on screen and paper vary. Check real samples before you decide.';
+
+  /** The boards, or null when this link has none (the builder's, or a Google script from before mood boards). */
+  function moods() { return looking() ? null : (state.project && state.project.moods) || null; }
+
+  function moodOf(name) {
+    const rooms = moods().rooms;
+    return rooms[name] || (rooms[name] = { note: '', shared: false, stamp: '', pieces: [] });
+  }
+
+  /** The rooms that have a board to open: for the team every room, for the owners the ones shared with them. */
+  function moodRooms() {
+    const m = moods();
+    return !m ? [] : state.project.rooms.filter(r => m.rooms[r.name] || (state.role === 'team' && (r.selections || []).length));
+  }
+
+  /** Takes prices out of typed text: a board, its schedule and its PDF never show one. */
+  function noPrices(text) {
+    return String(text || '').replace(/(US)?\$\s*\d[\d,]*(\.\d+)?\s*k?(\s*(\/|per)\s*[a-z.]+)?/gi, '').replace(/\b\d[\d,]*(\.\d+)?\s*(dollars|USD)\b/gi, '')
+      .replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/ +([.,;:])/g, '$1').replace(/^[\s,;:]+|[\s,;:]+$/g, '');
+  }
+
+  /** Where an item stands, worked out fresh (the sheet only has what was true at the last save). */
+  function moodStatus(s) {
+    if (stage(s) === 'done') return 'Decided';
+    if (s.status === 'Client Selected' || pendingFor(s).some(o => o.role === 'owner')) return 'Waiting for approval';
+    return compareList(s).length ? 'Waiting on client' : 'To pick';
+  }
+
+  /**
+   * Everything that can be on a room's board, in the order of the room's item list, then ideas, 3D views and swatches:
+   * { id, type, ref, piece (saved place, or null), label, desc, status, image | file, color, round, options, at }.
+   * A piece is tied to the item's Revit element, so it stays put when a sync changes the item's count or name.
+   */
+  function moodCards(room) {
+    const saved = moodOf(room.name).pieces, used = new Set(), cards = [];
+    const claim = test => { const p = saved.find(x => !used.has(x) && test(x)); if (p) used.add(p); return p || null; };
+    const plain = t => String(t || '').replace(/\s*×\s*\d+$/, '').toLowerCase();
+    const isItem = p => p.type === 'selection' || p.type === 'option';
+    const order = state.project.packages || [], rank = s => (order.indexOf(s.package) + 1) || 999;
+    const items = (room.selections || []).slice().sort((a, b) => rank(a) - rank(b));
+    const found = new Map();
+    items.forEach(s => { const ids = new Set((s.keys || []).map(k => 'item:' + k).concat('item:' + s.id)); found.set(s, claim(p => isItem(p) && ids.has(p.id))); });
+    items.forEach(s => { if (!found.get(s)) found.set(s, claim(p => isItem(p) && plain(p.label) === plain(noPrices(s.label)))); });
+
+    items.forEach(s => {
+      const piece = found.get(s), from = followsHouse(s) ? houseOf(s) : s;   // a whole-house pick's options are on the whole-house item
+      const done = stage(from) === 'done';
+      const live = compareList(from);
+      const options = done ? live.filter(o => o.status === 'Approved') : live;   // once decided, the board shows what was decided
+      const tried = piece && piece.type === 'option' && !done ? options.findIndex(o => o.id === piece.ref) : -1;
+      const at = Math.max(0, tried);
+      const o = options[at];
+      cards.push({
+        id: piece ? piece.id : 'item:' + ((s.keys || [])[0] || s.id), piece: piece, type: tried >= 0 ? 'option' : 'selection', ref: tried >= 0 ? o.id : s.id,
+        label: noPrices(s.label), desc: noPrices(done ? selectedText(from) || (o && optionTitle(o)) || 'Decided' : o ? optionTitle(o) : noOptionsText()),
+        status: moodStatus(from), image: (o && o.image) || '', color: (piece && piece.color) || '', round: s.package === 'Paint', options: options, at: at
+      });
+    });
+
+    const own = type => saved.filter(p => p.type === type);
+    own('idea').forEach(p => {
+      used.add(p);
+      cards.push({ id: p.id, piece: p, type: 'idea', ref: p.ref, label: noPrices(p.label) || 'Idea photo', desc: noPrices(p.desc), status: 'Client idea', image: p.ref, options: [], at: 0 });
+    });
+    const views = room.views3d || [];
+    views.forEach((view, i) => {
+      const p = claim(x => x.type === 'model' && x.ref === view.file);
+      cards.push({ id: 'model:' + view.file, piece: p, type: 'model', ref: view.file, label: '3D view' + (views.length > 1 ? ' ' + (i + 1) : ''), desc: 'The room as it\'s drawn',
+        status: 'From the model', file: view.file, options: [], at: 0 });
+    });
+    own('swatch').forEach(p => {
+      used.add(p);
+      cards.push({ id: p.id, piece: p, type: 'swatch', ref: '', label: noPrices(p.label) || 'Color', desc: noPrices(p.desc), status: p.status || 'To pick', color: p.color, round: true, options: [], at: 0 });
+    });
+
+    const placed = cards.filter(c => c.piece && c.piece.on);
+    placed.forEach((c, i) => { c.letter = (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26); });
+    // gone: an item or 3D view that's left the model. Kept for the team to clear away, never shown on the board.
+    return { placed: placed, tray: cards.filter(c => !(c.piece && c.piece.on)), gone: saved.filter(p => !used.has(p)) };
+  }
+
+  // ── saving ──
+
+  const moodSaving = {};   // folder|room → { timer, running, again, send }
+
+  /** A project loaded again doesn't lose changes still on their way to Drive. */
+  function keepUnsavedMoods(old, next) {
+    if (!old || !old.moods || !next.moods || old.folderId !== next.folderId) return;
+    Object.keys(old.moods.rooms).forEach(name => { if (old.moods.rooms[name].unsaved) next.moods.rooms[name] = old.moods.rooms[name]; });
+  }
+  window.addEventListener('beforeunload', e => {
+    const m = state.project && state.project.moods;
+    if (m && Object.values(m.rooms).some(r => r.unsaved)) e.preventDefault();
+  });
+
+  /** Saves a room's board: right away, or after `wait` ms when more changes are likely (arrow keys). One call at a time per room. */
+  function saveMood(name, wait) {
+    const project = state.project, board = moodOf(name), key = project.folderId + '|' + name;
+    const job = moodSaving[key] || (moodSaving[key] = {});
+    const say = text => {
+      board.saying = text;
+      document.querySelectorAll('.moodsaved').forEach(x => { if (x.dataset.room === name) showMoodSaved(x, board, name); });
+    };
+    board.unsaved = (board.unsaved || 0) + 1;
+    clearTimeout(job.timer);
+
+    /** The pieces as they go on the sheet, with words and statuses as they are now so it reads well on its own. */
+    const rows = () => {
+      const room = project.rooms.find(r => r.name === name), now = {};
+      if (room && state.project === project) {
+        const c = moodCards(room);
+        c.placed.concat(c.tray).forEach(x => { if (x.piece) now[x.piece.id] = x; });
+      }
+      return board.pieces.map(p => {
+        const c = now[p.id];
+        if (!c || p.type === 'idea' || p.type === 'swatch') return Object.assign({}, p);
+        return Object.assign({}, p, { type: c.type, ref: c.ref, opt: c.at, label: c.label, desc: c.desc, status: c.status });
+      });
+    };
+
+    job.send = () => {
+      if (job.running) { job.again = true; return; }
+      if (board.conflict) return;
+      job.running = true;
+      job.again = false;
+      const upTo = board.unsaved;
+      say('Saving…');
+      call('apiSaveMoodBoard', BOOT.token, project.folderId, name, { note: board.note, shared: board.shared, pieces: rows() }, myName(), board.stamp || '').then(saved => {
+        job.running = false;
+        if (saved.conflict) { board.conflict = { room: saved.room }; say(''); return; }
+        board.stamp = saved.stamp;
+        if (board.unsaved === upTo) { board.unsaved = 0; say('Saved'); }
+        else if (job.again) job.send();
+      }).catch(err => { job.running = false; board.failed = errorText(err); say('failed'); });
+    };
+    if (wait) job.timer = setTimeout(job.send, wait); else job.send();
+  }
+
+  function showMoodSaved(holder, board, name) {
+    const job = moodSaving[state.project.folderId + '|' + name];
+    holder.className = 'moodsaved' + (board.conflict || board.saying === 'failed' ? ' bad' : '');
+    if (board.conflict) {
+      holder.replaceChildren('Someone else changed this board while you were working. ',
+        el('button', { class: 'btn ghost linkbtn', onclick: () => {
+          state.project.moods.rooms[name] = board.conflict.room || { note: '', shared: false, stamp: '', pieces: [] };
+          render();
+        } }, 'Show theirs'), ' ',
+        el('button', { class: 'btn ghost linkbtn', onclick: () => { board.stamp = (board.conflict.room || {}).stamp || ''; board.conflict = null; saveMood(name); } }, 'Keep mine'));
+    } else if (board.saying === 'failed') {
+      holder.replaceChildren('Not saved. ' + (board.failed || '') + ' ', el('button', { class: 'btn ghost linkbtn', onclick: () => job && job.send() }, 'Try again'));
+    } else holder.replaceChildren(board.saying || '');
+  }
+
+  // ── drawing ──
+
+  const moodLooks = {};   // picture → { src, ratio (height / width), cut (a product on white), large }, once loaded
+
+  /** The shape of a picture, and whether it's a product on white (its edges nearly all white), so the white can drop out. */
+  function moodLook(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let cut = false;
+        try {
+          const n = 24, canvas = document.createElement('canvas');
+          canvas.width = canvas.height = n;
+          const g = canvas.getContext('2d');
+          g.fillStyle = '#fff';
+          g.fillRect(0, 0, n, n);
+          g.drawImage(img, 0, 0, n, n);
+          const d = g.getImageData(0, 0, n, n).data;
+          let edge = 0, white = 0;
+          for (let y = 0; y < n; y++) {
+            for (let x = 0; x < n; x++) {
+              if (x && y && x < n - 1 && y < n - 1) continue;
+              const i = (y * n + x) * 4;
+              edge++;
+              if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) white++;
+            }
+          }
+          cut = white / edge > 0.85;
+        } catch (e) { /* couldn't be looked into: shown as it is */ }
+        resolve({ src: src, ratio: (img.naturalHeight || 3) / (img.naturalWidth || 4), cut: cut });
+      };
+      img.src = src;
+    });
+  }
+
+  /** A card's picture: onLook gets the small copy first, then the large one. Rejects when there's neither. */
+  function moodPicture(card, onLook) {
+    const folderId = state.project.folderId, key = folderId + '|' + (card.file ? '3d:' + card.file : card.image);
+    if (moodLooks[key] && moodLooks[key].large) { onLook(moodLooks[key]); return Promise.resolve(); }
+    const keep = (look, large) => {
+      look.large = large;
+      if (!moodLooks[key] || large) moodLooks[key] = look;
+      onLook(moodLooks[key]);
+    };
+    if (card.file) return loadPicture('apiView3d', card.file).then(src => { if (!src) throw new Error('none'); return moodLook(src); }).then(look => keep(look, true));
+
+    const image = card.image;
+    let small = null;
+    const first = thumbFor(image).then(r => r && r.src ? moodLook(r.src).then(look => { small = look; keep(look, false); }) : null).catch(() => null);
+    const store = /^https?:\/\//i.test(image);
+    const full = store ? webPicture(image)
+      : state.photoCache[image] ? Promise.resolve(state.photoCache[image])
+        : picCall('apiPhoto', BOOT.token, folderId, image).then(src => { if (src) state.photoCache[image] = src; return src; });
+    return Promise.all([full.catch(() => ''), first]).then(([src]) => {
+      if (!src) { if (!small) throw new Error('none'); return null; }
+      if (!store) return moodLook(src);
+      return new Promise((resolve, reject) => {   // a store's own link can be shown but not looked into: go by our small copy
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = reject;
+        img.onload = () => resolve({ src: src, ratio: img.naturalHeight / img.naturalWidth, cut: !!small && small.cut });
+        img.src = src;
+      });
+    }).then(look => { if (look) keep(look, true); }).catch(err => { if (!small) throw err; });
+  }
+
+  function moodColor(card) { return MOOD_FINISHES[card.color] || card.color || ''; }
+
+  function moodPlace(node, p) {
+    node.style.left = p.x + '%';
+    node.style.top = p.y + '%';
+    node.style.width = p.w + '%';
+    node.style.zIndex = p.z;
+  }
+
+  /** One piece's picture or swatch, placed on the board. `ready` resolves once its best picture is in. */
+  function moodPieceNode(card, onShape) {
+    const node = el('div', { class: 'mpiece', 'data-id': card.piece.id });
+    const swatch = () => {
+      node.className = 'mpiece swatch' + (card.round ? ' round' : '');
+      node.style.aspectRatio = '1 / 1';
+      node.style.background = moodColor(card) || MOOD_PLAIN;
+      card.ratio = 1;
+      if (onShape) onShape(card);
+    };
+    moodPlace(node, card.piece);
+    let ready = Promise.resolve();
+    if (!card.image && !card.file) swatch();
+    else {
+      node.classList.add('waiting');
+      node.style.aspectRatio = '4 / 3';
+      card.ratio = 0.75;
+      ready = moodPicture(card, look => {
+        node.className = 'mpiece' + (look.cut ? ' cut' : '');
+        node.style.aspectRatio = '1 / ' + look.ratio;
+        card.ratio = look.ratio;
+        node.replaceChildren(el('img', { src: look.src, alt: card.label, draggable: 'false', referrerpolicy: 'no-referrer' }));
+        if (onShape) onShape(card);
+      }).catch(swatch);
+    }
+    return { node: node, ready: ready };
+  }
+
+  /** Letters sit above every piece, so one under another can still be found. */
+  function moodLetter(card) {
+    return el('span', { class: 'mletter', style: 'left:max(2px, calc(' + card.piece.x + '% - 9px));top:max(2px, calc(' + card.piece.y + '% - 9px))', 'aria-hidden': 'true' }, card.letter);
+  }
+
+  function moodStatusClass(status) { return ({ 'Decided': 'done', 'Waiting on client': 'wait', 'Waiting for approval': 'wait' })[status] || ''; }
+
+  // ── screens ──
+
+  /** Every room's board, and (team) one PDF of them all. */
+  function renderMoods(main) {
+    setHeader('Mood boards', projectTitle());
+    const team = state.role === 'team', rooms = moodRooms();
+    main.appendChild(el('p', { class: 'hint' }, team ? 'Each room\'s picks put together, to check they look right as a set.'
+      : 'How each room\'s picks look together. Ask Ballew Designs about anything you\'d like to see differently.'));
+    if (!rooms.length) { main.appendChild(el('div', { class: 'center' }, 'No mood boards to show yet.')); return; }
+    const levels = (state.project.levels || []).map(l => l.name), rank = r => (levels.indexOf(r.level) + 1) || 999;
+    main.appendChild(el('div', { class: 'list cols' }, rooms.slice().sort((a, b) => rank(a) - rank(b)).map(r => {
+      const n = moodCards(r).placed.length;
+      return el('button', { class: 'card', onclick: () => go({ view: 'mood', room: r.name }) },
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, roomTitle(r.name)),
+          el('div', { class: 'meta' }, [r.level, n ? n + (n === 1 ? ' piece' : ' pieces') : 'Nothing on it yet'].filter(Boolean).join(' · '))),
+        team && moodOf(r.name).shared ? el('span', { class: 'chip approved' }, 'Owners see it') : null,
+        el('span', { class: 'chev' }, '›'));
+    })));
+    if (team) main.appendChild(moodPdfPanel(null));
+  }
+
+  function renderMood(main, v) {
+    const room = moodRooms().find(r => r.name === v.room);
+    if (!room) { back(); return; }
+    const team = state.role === 'team', board = moodOf(room.name);
+    setHeader(roomTitle(room.name) + ' mood board', [room.level, projectTitle()].filter(Boolean).join(' · '));
+
+    let cards = moodCards(room);
+    const picked = () => (team && cards.placed.find(c => c.piece.id === v.sel)) || null;
+    const save = wait => saveMood(room.name, wait);
+    const clamp = (n, low, high) => Math.round(Math.max(low, Math.min(high, n)) * 10) / 10;
+
+    const pieces = el('div', { class: 'mpieces' }), marks = el('div', { class: 'mmarks' });
+    const sheet = el('div', { class: 'mboard' + (team ? ' edit' : ''), tabindex: team ? '0' : null, role: 'group',
+      'aria-label': roomTitle(room.name) + ' mood board' + (team ? '. Choose a piece in the schedule, then use the arrow keys to move it.' : '') }, pieces, marks);
+    const panel = el('div', { class: 'panel mpanel' }), tray = el('div', { class: 'panel mtray' }), schedule = el('div', { class: 'msched' });
+    const nodeOf = c => Array.from(pieces.children).find(n => n.dataset.id === c.piece.id);
+
+    function drawMarks() {
+      const c = picked();
+      marks.replaceChildren(...(v.noLetters ? [] : cards.placed.map(moodLetter)).concat(c ? [frameFor(c)] : []));
+    }
+
+    function drawPieces() {
+      pieces.replaceChildren(...cards.placed.map(c => {
+        const made = moodPieceNode(c, x => { if (picked() === x) drawMarks(); });
+        if (team) made.node.addEventListener('pointerdown', e => grab(e, c, false));
+        return made.node;
+      }));
+      if (!cards.placed.length) pieces.appendChild(el('div', { class: 'mempty' }, team ? 'Add pieces from the “Not on the board” list.' : 'Nothing here yet.'));
+    }
+
+    function drawAll() { cards = moodCards(room); drawPieces(); drawMarks(); drawPanel(); drawTray(); drawSchedule(); }
+    function select(id) { if (v.sel === id) return; v.sel = id; drawMarks(); drawPanel(); drawSchedule(); }
+
+    /** The dashed outline and its corner handle, above the pieces. */
+    function frameFor(c) {
+      const p = c.piece, handle = el('span', { class: 'mhandle', title: 'Drag to resize' });
+      handle.addEventListener('pointerdown', e => grab(e, c, true));
+      return el('div', { class: 'mframe' + (c.round && !c.image ? ' round' : ''), style: 'left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;aspect-ratio:1 / ' + (c.ratio || 1) }, handle);
+    }
+
+    /** Drag a piece to move it, or its corner to resize it. Saved once, when it's let go. */
+    function grab(e, c, sizing) {
+      if (e.button) return;
+      e.preventDefault();
+      e.stopPropagation();
+      select(c.piece.id);
+      sheet.focus({ preventScroll: true });
+      const box = sheet.getBoundingClientRect(), p = c.piece, from = { x: p.x, y: p.y, w: p.w }, node = nodeOf(c), id = e.pointerId;
+      let moved = false;
+      const move = ev => {
+        if (ev.pointerId !== id) return;
+        if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 3) return;   // a tap only chooses it
+        moved = true;
+        const dx = (ev.clientX - e.clientX) * 100 / box.width, dy = (ev.clientY - e.clientY) * 100 / box.height;
+        if (sizing) p.w = clamp(from.w + dx, 4, 100);
+        else moveTo(p, from.x + dx, from.y + dy);
+        moodPlace(node, p);
+        sheet.classList.add('dragging');
+        drawFrame(c);
+      };
+      const up = ev => {
+        if (ev.pointerId !== id) return;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        sheet.classList.remove('dragging');
+        if (moved) save();
+      };
+      // On the window, so letting go outside the board still ends it.
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }
+
+    /** A piece can hang off an edge, but never so far that it can't be caught again. */
+    function moveTo(p, x, y) { p.x = clamp(x, Math.min(0, 4 - p.w), 96); p.y = clamp(y, Math.min(0, 4 - p.w), 95); }
+
+    /** Keeps the outline and letter with a piece being dragged (the handle in use must not be replaced). */
+    function drawFrame(c) {
+      const p = c.piece, frame = marks.querySelector('.mframe'), letter = marks.querySelectorAll('.mletter')[cards.placed.indexOf(c)];
+      if (frame) { frame.style.left = p.x + '%'; frame.style.top = p.y + '%'; frame.style.width = p.w + '%'; }
+      if (letter) letter.setAttribute('style', moodLetter(c).getAttribute('style'));
+    }
+
+    function change(c, fields, wait) { Object.assign(c.piece, fields); drawAll(); save(wait); }
+    function takeOff(c) { v.sel = null; change(c, { on: false }); }
+    function grow(c, by) { change(c, { w: clamp(c.piece.w + by, 4, 100) }, 600); }
+
+    /** Layers are kept as 1, 2, 3… from the back. */
+    function layer(c, front) {
+      const rest = cards.placed.filter(x => x !== c).sort((a, b) => a.piece.z - b.piece.z);
+      (front ? rest.concat(c) : [c].concat(rest)).forEach((x, i) => { x.piece.z = i + 1; });
+      drawAll();
+      save();
+    }
+
+    /** Somewhere open on the board for a new piece. */
+    function openSpot(w) {
+      const fit = (x, y) => ({ x: Math.max(0, Math.min(x, 98 - w)), y: y });
+      for (const y of [5, 37, 68]) {
+        for (const x of [4, 28, 52, 76]) if (!cards.placed.some(c => Math.abs(c.piece.x - x) < 14 && Math.abs(c.piece.y - y) < 18)) return fit(x, y);
+      }
+      const n = cards.placed.length % 8;
+      return fit(10 + n * 6, 10 + n * 6);
+    }
+
+    function putOn(c) {
+      let p = c.piece;
+      if (!p) {
+        const w = c.type === 'model' ? 30 : c.image ? 22 : c.round ? 12 : 16;
+        p = Object.assign({ id: c.id, type: c.type, ref: c.ref, w: w, opt: 0, color: '', label: c.label, desc: c.desc, status: c.status }, openSpot(w));
+        board.pieces.push(p);
+      }
+      p.on = true;
+      p.z = cards.placed.filter(x => x.piece !== p).sort((a, b) => a.piece.z - b.piece.z).reduce((n, x) => (x.piece.z = n, n + 1), 1);   // on top
+      v.sel = p.id;
+      drawAll();
+      save();
+    }
+
+    /** An idea photo, or a color of the team's own. */
+    function addOwn(fields) {
+      const p = Object.assign({ id: fields.type + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ref: '', opt: 0, color: '', desc: '' }, openSpot(fields.w), fields);
+      board.pieces.push(p);
+      putOn({ piece: p });
+    }
+
+    function forget(p) {
+      if (!confirm('Remove “' + (p.label || 'this piece') + '” from this room\'s mood board for good?')) return;
+      board.pieces = board.pieces.filter(x => x !== p);
+      drawAll();
+      save();
+    }
+
+    function drawPanel() {
+      const c = picked();
+      panel.hidden = !c;
+      if (!c) return;
+      const p = c.piece, own = c.type === 'idea' || c.type === 'swatch', colored = !c.image && !c.file;
+      const button = (text, fn, cls) => el('button', { class: 'btn secondary' + (cls || ''), type: 'button', onclick: fn }, text);
+      const typed = (label, key, max, placeholder) => {
+        const input = el('input', { value: p[key] || '', maxlength: max, placeholder: placeholder });
+        input.addEventListener('change', () => { p[key] = input.value.trim(); cards = moodCards(room); drawSchedule(); save(); });
+        return el('label', null, label, input);
+      };
+      const hex = el('input', { type: 'color', value: /^#/.test(p.color || '') ? p.color : '#cbbdaa', 'aria-label': 'Color' });
+      hex.addEventListener('change', () => change(c, { color: hex.value }));
+      const status = el('select', null, ['To pick', 'Waiting on client', 'Decided'].map(t => el('option', { selected: (p.status || 'To pick') === t }, t)));
+      status.addEventListener('change', () => change(c, { status: status.value }));
+      const next = (c.at + 1) % (c.options.length || 1);
+      panel.replaceChildren(...[
+        el('div', { class: 'mtitle' }, el('span', { class: 'mletter' }, c.letter), el('div', { class: 'grow' }, el('strong', null, c.label), el('div', { class: 'meta' }, c.desc))),
+        c.options.length > 1 ? el('button', { class: 'btn primary', type: 'button', onclick: () => change(c, { type: 'option', ref: c.options[next].id, opt: next }) },
+          'Try next option · ' + (c.at + 1) + ' of ' + c.options.length) : null,
+        el('div', { class: 'mbtns' }, button('Smaller', () => grow(c, -3)), button('Bigger', () => grow(c, 3)), button('Bring to front', () => layer(c, true)), button('Send to back', () => layer(c, false))),
+        own ? typed('Item', 'label', 160, c.type === 'idea' ? 'e.g. Their kitchen photo' : 'e.g. Walls') : null,
+        own ? typed('Description', 'desc', 300, c.type === 'idea' ? 'What to look at' : 'e.g. SW 7008 Alabaster') : null,
+        colored ? el('div', { class: 'mlabel' }, c.type === 'swatch' ? 'Color or finish' : 'Color, until there\'s a picture') : null,
+        colored ? el('div', { class: 'mcolors' }, hex, Object.keys(MOOD_FINISHES).map(f => el('button', {
+          type: 'button', class: 'mfinish' + (p.color === f ? ' on' : ''), style: 'background:' + MOOD_FINISHES[f], title: f, 'aria-label': f, 'aria-pressed': String(p.color === f), onclick: () => change(c, { color: f })
+        }))) : null,
+        c.type === 'swatch' ? el('label', null, 'Status', status) : null,
+        button('Take off the board', () => takeOff(c), ' moff')].filter(Boolean));
+    }
+
+    function drawTray() {
+      const at = (tray.querySelector('.mtraylist') || {}).scrollTop || 0;
+      const photo = el('input', { type: 'file', accept: 'image/*', style: 'display:none', 'aria-label': 'Idea photo' });
+      const addPhoto = el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => photo.click() }, '+ Idea photo');
+      photo.addEventListener('change', () => {
+        const file = photo.files && photo.files[0], project = state.project;
+        photo.value = '';
+        if (!file) return;
+        addPhoto.disabled = true;
+        addPhoto.textContent = 'Adding…';
+        resizeImage(file).catch(() => { throw new Error('That photo couldn\'t be opened. Use a JPG or PNG.'); })
+          .then(r => call('apiAddIdeaPhoto', BOOT.token, project.folderId, { data: r.dataUrl.split(',')[1] }).then(saved => {
+            if (state.project !== project) return;
+            state.photoCache[saved.name] = r.dataUrl;
+            keepThumb(saved.name, r.dataUrl);
+            addOwn({ type: 'idea', ref: saved.name, label: 'Idea photo', status: 'Client idea', w: 26 });
+          })).catch(err => { addPhoto.disabled = false; addPhoto.textContent = '+ Idea photo'; toast(errorText(err)); });
+      });
+      const remove = (p, label) => el('button', { class: 'btn ghost linkbtn', type: 'button', 'aria-label': 'Remove ' + label, onclick: () => forget(p) }, 'Remove');
+      const words = (label, text) => el('div', { class: 'grow' }, el('strong', null, label), el('div', { class: 'meta' }, text));
+      const list = el('div', { class: 'mtraylist' }, cards.tray.map(c => {
+        const pic = el('span', { class: 'thumb sm' + (c.round ? ' mround' : ''), style: c.image || c.file ? null : 'background:' + (moodColor(c) || MOOD_PLAIN) });
+        const holder = el('span', { class: 'mthumb' }, pic);
+        if (c.image) loadThumb(c.image, pic, 'thumb sm');
+        else if (c.file) loadPicture('apiView3d', c.file).then(src => { if (src) holder.replaceChildren(el('img', { class: 'thumb sm', src: src, alt: '' })); }).catch(() => {});
+        return el('div', { class: 'mrow' }, holder, words(c.label, c.desc), c.type === 'idea' || c.type === 'swatch' ? remove(c.piece, c.label) : null,
+          el('button', { class: 'btn secondary', type: 'button', 'aria-label': 'Add ' + c.label, onclick: () => putOn(c) }, 'Add'));
+      }), cards.gone.map(p => el('div', { class: 'mrow' }, words(p.label || 'A piece', 'No longer in this room in the model'), remove(p, p.label || 'a piece'))));
+      tray.replaceChildren(
+        el('div', { class: 'eyebrow' }, 'Not on the board'),
+        el('div', { class: 'mown' }, addPhoto, photo,
+          el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => addOwn({ type: 'swatch', label: 'Color', status: 'To pick', color: '#cbbdaa', w: 12 }) }, '+ Color or finish')),
+        cards.tray.length ? '' : el('p', { class: 'meta' }, 'Everything for this room is on the board.'), list);
+      list.scrollTop = at;
+    }
+
+    function drawSchedule() {
+      schedule.replaceChildren(el('table', { class: 'ltable' },
+        el('thead', null, el('tr', null, ['Mark', 'Item', 'Description', 'Status'].map(t => el('th', null, t)))),
+        el('tbody', null, cards.placed.map(c => {
+          const on = team && c.piece.id === v.sel;
+          return el('tr', { class: on ? 'on' : '', onclick: team ? () => { select(c.piece.id); sheet.focus({ preventScroll: true }); } : null },
+            el('td', null, team ? el('button', { class: 'mletter', type: 'button', 'aria-label': 'Choose ' + c.letter + ', ' + c.label, 'aria-pressed': String(on) }, c.letter) : el('span', { class: 'mletter' }, c.letter)),
+            el('td', null, el('strong', null, c.label)), el('td', null, c.desc), el('td', { class: 'mst ' + moodStatusClass(c.status) }, c.status));
+        }))));
+    }
+
+    function shareBox() {
+      const box = el('input', { type: 'checkbox', checked: board.shared });
+      box.addEventListener('change', () => { board.shared = box.checked; save(); });
+      return el('label', { class: 'panel mshare' }, box,
+        el('span', null, el('strong', null, 'Show to the owners'), el('span', { class: 'meta' }, 'The board and its schedule, to look at only. No prices.')));
+    }
+
+    if (team) {
+      sheet.addEventListener('pointerdown', e => { if (!e.target.closest('.mpiece, .mhandle')) select(null); });
+      sheet.addEventListener('keydown', e => {
+        const c = picked();
+        if (!c || e.ctrlKey || e.metaKey || e.altKey) return;
+        const by = e.shiftKey ? 5 : 1, d = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.key];
+        if (d) {
+          e.preventDefault();
+          moveTo(c.piece, c.piece.x + d[0], c.piece.y + d[1]);
+          moodPlace(nodeOf(c), c.piece);
+          drawFrame(c);
+          save(600);
+        } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); takeOff(c); }
+      });
+    }
+
+    let note = board.note ? el('p', { class: 'mnote' }, noPrices(board.note)) : null;
+    if (team) {
+      note = el('input', { class: 'mnote', value: board.note || '', maxlength: 300, placeholder: 'Room note: the feel you\'re after', 'aria-label': 'Room note' });
+      note.addEventListener('change', () => { board.note = note.value.trim(); save(); });
+    }
+    const saved = el('span', { class: 'moodsaved', 'data-room': room.name, role: 'status' });
+    if (team) showMoodSaved(saved, board, room.name);
+    const letters = el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => {
+      v.noLetters = !v.noLetters;
+      letters.textContent = v.noLetters ? 'Show letters' : 'Hide letters';
+      drawMarks();
+    } }, v.noLetters ? 'Show letters' : 'Hide letters');
+    main.appendChild(el('div', { class: 'mood' + (team ? '' : ' look') },
+      el('div', { class: 'mmain' }, note, sheet,
+        el('div', { class: 'mbar' }, letters, team ? el('span', null, 'Drag to move, corner to resize, arrow keys to nudge.') : null, saved),
+        el('h2', { class: 'section' }, 'Schedule'), schedule),
+      team ? el('aside', { class: 'mside' }, panel, tray, shareBox(), moodPdfPanel(room)) : null));
+    drawAll();
+  }
+
+  // ── PDF ──
+
+  const MOOD_PAPER = { letter: { name: 'Letter, landscape', css: '11in 8.5in' }, tabloid: { name: '11 × 17, landscape', css: '17in 11in' } };
+
+  /** Paper size, address and the print buttons. room: null on the list of boards (all rooms only). */
+  function moodPdfPanel(room) {
+    const paper = el('select', null, Object.keys(MOOD_PAPER).map(k => el('option', { value: k, selected: state.moodPaper === k }, MOOD_PAPER[k].name)));
+    paper.addEventListener('change', () => { state.moodPaper = paper.value; });
+    const m = moods(), address = el('input', { value: m.address || '', maxlength: 160, placeholder: 'Street and city' });
+    address.addEventListener('change', () => {
+      m.address = address.value.trim();
+      call('apiSaveMoodAddress', BOOT.token, state.project.folderId, m.address).then(() => toast('Address saved.')).catch(err => toast('The address wasn\'t saved. ' + errorText(err)));
+    });
+    const button = (text, rooms) => {
+      const words = document.createTextNode(text), b = el('button', { class: 'btn secondary', type: 'button', onclick: () => {
+        const filled = rooms().filter(r => moodCards(r).placed.length);
+        if (!filled.length) { toast('Put something on a board first.'); return; }
+        b.disabled = true;
+        words.textContent = 'One moment…';
+        printMoods(filled, paper.value).catch(err => toast(errorText(err))).then(() => { b.disabled = false; words.textContent = text; });
+      } }, icon('print'), words);
+      return b;
+    };
+    return el('section', { class: 'panel mpdf' }, el('div', { class: 'eyebrow' }, 'Print / Save as PDF'),
+      el('label', null, 'Paper', paper), el('label', null, 'Address at the top', address),
+      el('div', { class: 'mbtns' }, room ? button('This room', () => [room]) : null, button('All rooms', moodRooms)));
+  }
+
+  /** One page per room, just as arranged, with the schedule beside it. A schedule too long for its page carries on to the next. */
+  async function printMoods(rooms, paper) {
+    const day = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    const sheet = el('div', { id: 'printsheet', class: 'moodprint measure ' + paper });
+    const old = document.getElementById('printsheet');
+    if (old) old.remove();
+    document.body.appendChild(sheet);   // out of sight, so the schedule can be measured
+
+    const page = (room, body, more) => {
+      const note = more ? '' : noPrices(moodOf(room.name).note);
+      sheet.appendChild(el('section', { class: 'mp-page' },
+        el('div', { class: 'mp-head' },
+          el('div', null, el('div', { class: 'mp-project' }, [projectTitle(), moods().address].filter(Boolean).join(' · ')),
+            el('div', { class: 'mp-title' }, roomTitle(room.name) + ' mood board' + (more ? ', continued' : ''))),
+          el('div', { class: 'mp-by' }, el('strong', null, 'Ballew Designs'), el('div', null, day))),
+        note ? el('p', { class: 'mp-note' }, note) : null,
+        el('div', { class: 'mp-body' }, body), el('div', { class: 'mp-foot' }, MOOD_FOOTER)));
+    };
+    const line = c => el('div', { class: 'mp-row' }, el('span', { class: 'mletter' }, c.letter),
+      el('div', null, el('strong', null, c.label), el('div', null, c.desc ? c.desc + ' · ' : '', el('em', null, c.status))));
+    const fits = box => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
+    const loading = [];
+
+    for (const room of rooms) {
+      const cards = moodCards(room).placed, list = el('div', { class: 'mp-list' }, cards.map(line));
+      const drawn = cards.map(c => { const made = moodPieceNode(c); loading.push(made.ready); return made.node; });
+      page(room, [el('div', { class: 'mp-board' }, drawn, cards.map(moodLetter)), list]);
+      for (const size of ['small', 'tiny']) if (!fits(list)) list.className = 'mp-list ' + size;
+      const rest = [];
+      while (!fits(list) && list.children.length > 1) { rest.unshift(list.lastChild); list.lastChild.remove(); }
+      while (rest.length) {
+        const more = el('div', { class: 'mp-list wide' });
+        page(room, more, true);
+        while (rest.length && fits(more)) more.appendChild(rest.shift());
+        if (!fits(more) && more.children.length > 1) { rest.unshift(more.lastChild); more.lastChild.remove(); }
+      }
+    }
+
+    await Promise.race([Promise.all(loading), new Promise(r => setTimeout(r, 25000))]);
+    await Promise.all(Array.from(sheet.querySelectorAll('img')).map(i => i.decode().catch(() => {})));
+    if (!sheet.isConnected) return;
+    sheet.classList.remove('measure');
+    const size = el('style', null, '@page { size: ' + MOOD_PAPER[paper].css + '; margin: 0.4in; }'), title = document.title;
+    document.head.appendChild(size);
+    document.title = projectTitle() + ' - ' + (rooms.length === 1 ? roomTitle(rooms[0].name) + ' mood board' : 'Mood boards');   // the PDF's file name
+    sendToPrinter(sheet, () => { size.remove(); document.title = title; });
+  }
+
+  // ───────────── lists to keep (builder) ─────────────
+  // The builder's lists as an Excel file or on paper, made in the browser from what their link already shows. So
+  // anything kept off their link (prices, the quote, open options) can't be in the file either.
+
+  const LUMBER_NOTE = 'An estimate for pricing, not a framing plan: check it against the drawings before you order.';
+
+  /** 'Whole house: Kitchen (3), Bath 2', or the room's name. */
+  function whereText(s, room) {
+    const rooms = (s.rooms || []).map(r => roomTitle(r.name) + (r.count > 1 ? ' (' + r.count + ')' : ''));
+    return roomTitle(room.name) + (rooms.length ? ': ' + rooms.join(', ') : '');
+  }
+
+  function pickStatus(s) {
+    return stage(s) !== 'done' ? 'Not picked yet' : s.changing ? 'Being changed: check before ordering' : s.noted ? 'Decided: ask about the note before ordering' : 'Decided';
+  }
+
+  /** A pick's product details. Two approved products on one item share its line. */
+  function pickDetails(s) {
+    const chosen = stage(s) === 'done' ? (s.options || []).filter(o => o.status === 'Approved') : [];
+    const all = name => Array.from(new Set(chosen.map(o => o[name]).filter(Boolean))).join('; ');
+    return {
+      picked: stage(s) === 'done' ? s.selected || all('summary') : '', manufacturer: all('manufacturer'), product: all('product'),
+      finish: all('finish'), size: all('size'), supplier: all('supplier'), link: all('link')
+    };
+  }
+
+  /** { title, file, sheets: [{ name, notes, cols: [{ name, width, num, print }], rows }] }. print: false leaves a column off the paper. */
+  function selectionsList() {
+    const order = state.project.packages || [], rank = p => (order.indexOf(p) + 1) || 999;
+    const each = n => (n ? Math.round(n * 10) / 10 : '');
+    const picks = everyItem().filter(x => !x.room.spec)   // the exterior picks are on their own sheet, with sizes
+      .sort((a, b) => rank(a.s.package) - rank(b.s.package) || String(a.s.package).localeCompare(String(b.s.package)));
+    const sheets = [{
+      name: 'Selections', notes: ['Don\'t order anything marked Not picked yet: a product named under Item is only a stand-in from the model until something is Selected.',
+        'Quantities are from the model, without waste. Check them before ordering.'],
+      cols: [{ name: 'Package', width: 20 }, { name: 'Item', width: 38 }, { name: 'Where', width: 26 }, { name: 'Status', width: 18 }, { name: 'Selected', width: 34 },
+        { name: 'Manufacturer', width: 18, print: false }, { name: 'Product', width: 28, print: false }, { name: 'Finish', width: 18 }, { name: 'Size', width: 16 },
+        { name: 'Supplier', width: 18 }, { name: 'Qty', width: 8, num: true }, { name: 'Unit', width: 7 }, { name: 'Link', width: 40, print: false }],
+      rows: picks.map(({ s, room }) => {
+        const d = pickDetails(s);
+        return [s.package || 'Other', s.label + (s.parts ? ' (' + partsText(s) + ')' : ''), whereText(s, room), pickStatus(s), d.picked, d.manufacturer, d.product, d.finish, d.size,
+          d.supplier, s.unit === 'EA' ? Math.round(s.quantity || 0) || '' : each(s.quantity), s.unit || '', d.link];
+      })
+    }];
+    const lines = ['Exterior', 'Construction'].flatMap(section => specSystems(section).flatMap(sys => sys.lines));
+    if (lines.length) {
+      sheets.push({
+        name: 'Exterior & construction', notes: [MEASURED],
+        cols: [{ name: 'Section', width: 13 }, { name: 'Part', width: 20 }, { name: 'Mark', width: 8 }, { name: 'Item', width: 34 }, { name: 'Details', width: 34 }, { name: 'Status', width: 18 },
+          { name: 'Product', width: 34 }, { name: 'Supplier', width: 18 }, { name: 'Qty', width: 9, num: true }, { name: 'Unit', width: 7 }, { name: 'Notes', width: 34 }, { name: 'Link', width: 40, print: false }],
+        rows: lines.map(l => {
+          const pick = specPick(l), d = pick ? pickDetails(pick) : {};
+          return [l.section, l.system, l.mark || '', l.section === 'Construction' ? l.name || l.shown : l.shown, l.detail || '',
+            l.undecided ? 'Not picked yet' : pick ? pickStatus(pick) : '', d.picked || specProduct(l), d.supplier || l.supplier || '',
+            l.quantity ? Math.round(l.quantity) : '', l.unit || '', l.notes || '', d.link || l.link || ''];
+        })
+      });
+    }
+    return { title: 'Selections', file: 'Selections', from: state.project.generatedAt, sheets: sheets };
+  }
+
+  function lumberList() {
+    const l = lumber();
+    return {
+      title: 'Lumber estimate', file: 'Lumber estimate', from: l.generatedAt,
+      sheets: [{
+        name: 'Lumber', notes: [LUMBER_NOTE, Number(l.boardFeet).toLocaleString() + ' board feet, not counting sheathing, trusses and engineered lumber. Waste is already in Count.'].concat(l.basis || []),
+        cols: [{ name: 'Group', width: 20 }, { name: 'Size', width: 32 }, { name: 'Length', width: 14 }, { name: 'Treated', width: 9 }, { name: 'Count', width: 9, num: true },
+          { name: 'Board feet', width: 11, num: true }, { name: 'From', width: 11 }, { name: 'Notes', width: 60 }],
+        rows: l.lines.map(x => [x.group, x.size, x.length, x.treated ? 'Yes' : '', x.count, x.boardFeet || '', x.from, x.note])
+      }]
+    };
+  }
+
+  function listHead(list) {
+    const day = iso => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return (list.from ? 'From the model on ' + day(list.from) + '. ' : '') + 'Saved ' + day(new Date()) + '.';
+  }
+
+  /** "Excel" and "Print / Save as PDF" for a list (a function, so it's made when asked for). Builder's link only. */
+  function listButtons(make) {
+    if (!looking()) return null;
+    return el('div', { class: 'listbtns' },
+      el('button', { class: 'btn ghost', type: 'button', onclick: () => {
+        try { saveList(make()); } catch (e) { toast('The Excel file couldn\'t be made here. Try Print / Save as PDF.'); }
+      } }, icon('save'), 'Excel'),
+      el('button', { class: 'btn ghost', type: 'button', onclick: () => printList(make()) }, icon('print'), 'Print / Save as PDF'));
+  }
+
+  function listsCard() {
+    if (!looking()) return null;
+    return el('section', { class: 'panel' }, el('div', { class: 'eyebrow' }, 'Lists to keep'),
+      el('div', { class: 'title' }, 'Selections'), listButtons(selectionsList),
+      lumber() ? [el('div', { class: 'title' }, 'Lumber estimate'), listButtons(lumberList)] : null);
+  }
+
+  /** On paper the first column becomes a heading over its rows, and a column with nothing in it is left out. */
+  function printList(list) {
+    printSheet(list.title, '', list.sheets.map(s => {
+      const keep = s.cols.map((c, i) => i).filter(i => i && s.cols[i].print !== false && s.rows.some(r => r[i] !== '' && r[i] != null));
+      const total = keep.reduce((n, i) => n + s.cols[i].width, 0);
+      const groups = [];
+      s.rows.forEach(r => { const g = groups[groups.length - 1]; if (g && g.name === r[0]) g.rows.push(r); else groups.push({ name: r[0], rows: [r] }); });
+      return el('section', { class: 'ps-part' },
+        s.name !== list.title && list.sheets.length > 1 ? el('h2', null, s.name) : null,
+        [listHead(list)].concat(s.notes).map(t => el('div', null, t)),
+        el('table', null,
+          el('thead', null, el('tr', null, keep.map(i => el('th', { style: 'width:' + (s.cols[i].width * 100 / total) + '%' }, s.cols[i].name)))),
+          groups.map(g => el('tbody', null, el('tr', { class: 'ps-group' }, el('th', { colspan: keep.length }, g.name)),
+            g.rows.map(r => el('tr', null, keep.map(i => el('td', null, typeof r[i] === 'number' ? r[i].toLocaleString() : r[i] || ''))))))));
+    }));
+  }
+
+  /** Hands over the .xlsx: the share sheet on a phone (Files, Mail…), a download on a computer. */
+  function saveList(list) {
+    const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const name = (projectTitle() + ' - ' + list.file + ' ' + todayDay()).replace(/[\\/:*?"<>|]+/g, ' ') + '.xlsx';
+    const blob = new Blob([writeXlsx(list)], { type: type });
+    const download = () => {
+      const url = URL.createObjectURL(blob);
+      const a = el('a', { href: url, download: name, style: 'display:none' });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast('Saved ' + name);
+    };
+    let file = null;
+    try { file = new File([blob], name, { type: type }); } catch (e) { /* no File here: download */ }
+    if (file && isPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(e => { if (!e || e.name !== 'AbortError') download(); });
+    } else {
+      download();
+    }
+  }
+
+  /** An .xlsx (a zip of XML files) with a title, notes and a table on each sheet. Text is stored as text, never as a formula. */
+  function writeXlsx(list) {
+    const esc = t => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const col = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
+    const cell = (ref, v, style) => (v === '' || v == null ? '<c r="' + ref + '" s="' + style + '"/>'
+      : typeof v === 'number' ? '<c r="' + ref + '" s="' + style + '"><v>' + v + '</v></c>'
+      : '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>');
+    const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PKG = 'http://schemas.openxmlformats.org/package/2006/';
+    const quoted = name => '\'' + name.replace(/'/g, '\'\'') + '\'';
+    const files = {}, names = [];
+
+    list.sheets.forEach((s, n) => {
+      const top = [[projectTitle() + ': ' + (list.sheets.length > 1 ? s.name : list.title), 1], ['Ballew Designs. ' + listHead(list), 2]].concat(s.notes.map(t => [t, 2]));
+      const head = top.length + 2, last = col(s.cols.length - 1), end = head + s.rows.length, links = [];
+      const rows = top.map(([t, style], i) => '<row r="' + (i + 1) + '">' + cell('A' + (i + 1), t, style) + '</row>');
+      rows.push('<row r="' + head + '">' + s.cols.map((c, i) => cell(col(i) + head, c.name, 3)).join('') + '</row>');
+      s.rows.forEach((r, j) => {
+        const at = head + 1 + j;
+        rows.push('<row r="' + at + '">' + r.map((v, i) => {
+          const url = s.cols[i].name === 'Link' && /^https?:\/\/[^\s;]+$/i.test(v) && v.length < 2000;
+          if (url) links.push([col(i) + at, v]);
+          return cell(col(i) + at, v, url ? 6 : s.cols[i].num ? 5 : 4);
+        }).join('') + '</row>');
+      });
+      files['xl/worksheets/sheet' + (n + 1) + '.xml'] = X + '<worksheet xmlns="' + MAIN + '" xmlns:r="' + REL + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+        '<sheetViews><sheetView workbookViewId="0"' + (n ? '' : ' tabSelected="1"') + '><pane ySplit="' + head + '" topLeftCell="A' + (head + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+        '<cols>' + s.cols.map((c, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c.width + '" customWidth="1"/>').join('') + '</cols>' +
+        '<sheetData>' + rows.join('') + '</sheetData><autoFilter ref="A' + head + ':' + last + end + '"/>' +
+        (links.length ? '<hyperlinks>' + links.map((l, i) => '<hyperlink ref="' + l[0] + '" r:id="rId' + (i + 1) + '"/>').join('') + '</hyperlinks>' : '') +
+        '<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+      if (links.length) {
+        files['xl/worksheets/_rels/sheet' + (n + 1) + '.xml.rels'] = X + '<Relationships xmlns="' + PKG + 'relationships">' +
+          links.map((l, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + '/hyperlink" Target="' + esc(l[1]) + '" TargetMode="External"/>').join('') + '</Relationships>';
+      }
+      names.push('<definedName name="_xlnm._FilterDatabase" localSheetId="' + n + '" hidden="1">' + esc(quoted(s.name)) + '!$A$' + head + ':$' + last + '$' + end + '</definedName>',
+        '<definedName name="_xlnm.Print_Titles" localSheetId="' + n + '">' + esc(quoted(s.name)) + '!$' + head + ':$' + head + '</definedName>');
+    });
+
+    const each = make => list.sheets.map((s, i) => make(s, i + 1)).join('');
+    files['xl/workbook.xml'] = X + '<workbook xmlns="' + MAIN + '" xmlns:r="' + REL + '"><sheets>' +
+      each((s, n) => '<sheet name="' + esc(s.name) + '" sheetId="' + n + '" r:id="rId' + n + '"/>') + '</sheets><definedNames>' + names.join('') + '</definedNames></workbook>';
+    files['xl/_rels/workbook.xml.rels'] = X + '<Relationships xmlns="' + PKG + 'relationships">' +
+      each((s, n) => '<Relationship Id="rId' + n + '" Type="' + REL + '/worksheet" Target="worksheets/sheet' + n + '.xml"/>') +
+      '<Relationship Id="rId' + (list.sheets.length + 1) + '" Type="' + REL + '/styles" Target="styles.xml"/></Relationships>';
+    const font = (size, extra) => '<font>' + (extra || '') + '<sz val="' + size + '"/>' + (/color/.test(extra || '') ? '' : '<color rgb="FF22262A"/>') + '<name val="Calibri"/><family val="2"/></font>';
+    const xf = (f, fill, border, align) => '<xf numFmtId="0" fontId="' + f + '" fillId="' + fill + '" borderId="' + border + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1"' +
+      (align ? ' applyAlignment="1"><alignment vertical="top"' + (align === 'num' ? '' : ' wrapText="1"') + '/></xf>' : '/>');
+    const side = n => '<' + n + ' style="thin"><color rgb="FFD9D4CA"/></' + n + '>';
+    files['xl/styles.xml'] = X + '<styleSheet xmlns="' + MAIN + '"><fonts count="5">' +
+      font(11) + font(16, '<b/>') + font(10, '<i/>') + font(11, '<b/>') + '<font><u/><sz val="11"/><color rgb="FF2F5D7C"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1EEE8"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>' + ['left', 'right', 'top', 'bottom'].map(side).join('') + '<diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">' +
+      xf(0, 0, 0) + xf(1, 0, 0) + xf(2, 0, 0) + xf(3, 2, 1, 'text') + xf(0, 0, 1, 'text') + xf(0, 0, 1, 'num') + xf(4, 0, 1, 'text') + '</cellXfs></styleSheet>';
+    files['_rels/.rels'] = X + '<Relationships xmlns="' + PKG + 'relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    const part = (name, kind) => '<Override PartName="/' + name + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.' + kind + '+xml"/>';
+    const types = X + '<Types xmlns="' + PKG + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      part('xl/workbook.xml', 'sheet.main') + part('xl/styles.xml', 'styles') + each((s, n) => part('xl/worksheets/sheet' + n + '.xml', 'worksheet')) + '</Types>';
+    return zipFiles(Object.assign({ '[Content_Types].xml': types }, files));
+  }
+
+  /** { path: text } as an uncompressed zip. */
+  function zipFiles(files) {
+    const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    const crcOf = bytes => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = table[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const d = new Date(), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, day = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+    const pack = parts => { const out = new DataView(new ArrayBuffer(parts.reduce((n, p) => n + p[1], 0))); let at = 0; parts.forEach(([v, size]) => { if (size === 4) out.setUint32(at, v, true); else out.setUint16(at, v, true); at += size; }); return new Uint8Array(out.buffer); };
+    const enc = new TextEncoder(), body = [], dir = [];
+    let at = 0;
+    Object.keys(files).forEach(path => {
+      const name = enc.encode(path), data = enc.encode(files[path]);
+      const about = [[20, 2], [0x0800, 2], [0, 2], [time, 2], [day, 2], [crcOf(data), 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2]];
+      const head = pack([[0x04034b50, 4]].concat(about));
+      body.push(head, name, data);
+      dir.push(pack([[0x02014b50, 4], [20, 2]].concat(about, [[0, 2], [0, 2], [0, 2], [0, 4], [at, 4]])), name);
+      at += head.length + name.length + data.length;
+    });
+    const size = dir.reduce((n, b) => n + b.length, 0), count = dir.length / 2;
+    const all = body.concat(dir, [pack([[0x06054b50, 4], [0, 2], [0, 2], [count, 2], [count, 2], [size, 4], [at, 4], [0, 2]])]);
+    const out = new Uint8Array(all.reduce((n, b) => n + b.length, 0));
+    let to = 0;
+    all.forEach(b => { out.set(b, to); to += b.length; });
+    return out;
   }
 
   // ───────────── cover ─────────────
@@ -2304,7 +3256,10 @@ function bdSendToSelections(base, token, toApp) {
         (counts.waiting ? ' · ' + counts.waiting + ' waiting for approval' : ''),
         !room.house && !picking && whereViews({ level: room.level, room: room.name }).length ? el('button', {
           class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: room.level, room: room.name })
-        }, icon('map'), 'Where is this?') : null)));
+        }, icon('map'), 'Where is this?') : null,
+        !picking && moodRooms().includes(room) ? el('button', {
+          class: 'btn ghost planbtn', onclick: () => go({ view: 'mood', room: room.name })
+        }, icon('collage'), 'Mood board') : null)));
 
     if (room.house && !picking) {
       const button = acrossButton();
@@ -4481,12 +5436,7 @@ function bdSendToSelections(base, token, toApp) {
   function printVendors() {
     const data = state.project.vendors || { intro: '', lines: [] };
     const short = { Office: 'O', Direct: 'D', Mobile: 'M', Cell: 'C', Showroom: 'S', Fax: 'F' };
-    const sheet = el('div', { id: 'printsheet' },
-      el('div', { class: 'ps-head' },
-        el('div', null, el('div', { class: 'ps-title' }, vendorsTitle()), el('div', null, projectTitle())),
-        el('div', { class: 'ps-by' }, 'Ballew Designs · ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))),
-      data.intro ? el('div', { class: 'ps-intro pre' }, data.intro) : null,
-      el('table', null,
+    printSheet(vendorsTitle(), data.intro, el('table', null,
         el('thead', null, el('tr', null, ['#', 'What to pick', 'Where', 'Ask for', 'Phone', 'Notes'].map(h => el('th', null, h)))),
         el('tbody', null, vendorLines().map(l => {
           const v = l.vendor || {};
@@ -4503,11 +5453,26 @@ function bdSendToSelections(base, token, toApp) {
               email ? email.split(',').map(e => el('div', { class: 'ps-mail' }, e.trim())) : null),
             el('td', { class: 'pre' }, [l.note, v.notes, v.hours ? 'Hours: ' + v.hours : ''].filter(Boolean).join('\n')));
         }))));
+  }
+
+  /** Prints one sheet (or saves it as a PDF): the heading every sheet has, then what's given. */
+  function printSheet(title, intro, content) {
+    const sheet = el('div', { id: 'printsheet' },
+      el('div', { class: 'ps-head' },
+        el('div', null, el('div', { class: 'ps-title' }, title), el('div', null, projectTitle())),
+        el('div', { class: 'ps-by' }, 'Ballew Designs · ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))),
+      intro ? el('div', { class: 'ps-intro pre' }, intro) : null,
+      content);
+    sendToPrinter(sheet);
+  }
+
+  /** Opens the browser's print window (which can save a PDF) with just this sheet. after: runs once it closes. */
+  function sendToPrinter(sheet, after) {
     const old = document.getElementById('printsheet');
-    if (old) old.remove();
-    document.body.appendChild(sheet);
+    if (old && old !== sheet) old.remove();
+    if (!sheet.isConnected) document.body.appendChild(sheet);
     document.body.classList.add('printing');
-    const done = () => { document.body.classList.remove('printing'); sheet.remove(); window.removeEventListener('afterprint', done); };
+    const done = () => { document.body.classList.remove('printing'); sheet.remove(); window.removeEventListener('afterprint', done); if (after) after(); };
     window.addEventListener('afterprint', done);
     setTimeout(() => {
       try { window.print(); } catch (e) { toast('Printing isn\'t available here — open Selections in your browser to print.'); done(); }
