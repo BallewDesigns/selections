@@ -61,6 +61,10 @@
     overflow: hidden; text-overflow: ellipsis; }
   header button { background: #fff; color: var(--ink); border: 1px solid var(--edge); border-radius: 999px;
     min-height: 40px; padding: 0 14px; font: 500 14px var(--sans); cursor: pointer; flex: none; }
+  header .refresh { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; }
+  header .refresh .icon { width: 18px; height: 18px; flex: none; }
+  header .refresh.busy .icon { animation: spin 1s linear infinite; }
+  @media (max-width: 720px) { header .refresh { padding: 0; } header .refresh span { display: none; } }
   header.withnav { flex-wrap: wrap; padding-bottom: 0; }
   header.withnav .nav { order: 9; flex: 1 0 100%; margin: 0 -14px; padding: 0 14px; }
   .nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -474,6 +478,27 @@
   .btn.ghost.printbtn { width: auto; padding: 0 0 10px; font-size: 14px; font-weight: 600; }
   .listbtns { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; }
   .listbtns .btn.ghost { width: auto; margin: 0; padding: 8px 0; min-height: 44px; font-size: 15px; font-weight: 600; }
+  /* products from a PDF */
+  .qdrop { display: grid; place-items: center; gap: 10px; padding: 44px 16px; border-style: dashed; border-width: 2px; text-align: center; }
+  .qdrop.over { border-color: var(--brand); background: var(--tint); }
+  .qdrop .btn { width: auto; margin: 0; }
+  .qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
+  .qgrid.three { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .qgrid[hidden] { display: none; }
+  .qgrid label input, .qgrid label select { margin-top: 4px; }
+  .qlist { display: grid; gap: 14px; margin: 16px 0; }
+  .qhead { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; color: var(--ink); }
+  .qhead input { width: 22px; height: 22px; flex: none; padding: 0; accent-color: var(--brand); }
+  .qcard.off .qbody { opacity: .45; }
+  .qband { margin: 12px 0 4px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .qband img { display: block; width: 100%; max-height: 420px; object-fit: contain; }
+  .qpart { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }
+  .qpic { display: grid; place-items: center; aspect-ratio: 1; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .qpic img { width: 100%; height: 100%; object-fit: contain; }
+  .qside .btn { display: block; min-height: 40px; margin: 0; }
+  .qsend { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bar) 30%); }
+  .qsend .btn { margin: 0; }
+  @media (max-width: 560px) { .qpart { grid-template-columns: 1fr; } .qpic { max-width: 180px; } }
   /* mood boards: a 4:3 sheet; places and widths are percents of it, so it looks the same on any screen and on paper */
   .mboard, .mp-board { position: relative; isolation: isolate; aspect-ratio: 4 / 3; background: #fff; overflow: hidden; }
   .mboard { border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(40,34,24,.08); user-select: none; -webkit-user-select: none; }
@@ -503,6 +528,7 @@
   .crophandle.nw, .crophandle.n, .crophandle.ne { top: 0; } .crophandle.sw, .crophandle.s, .crophandle.se { top: 100%; } .crophandle.w, .crophandle.e { top: 50%; }
   .crophandle.nw, .crophandle.w, .crophandle.sw { left: 0; } .crophandle.ne, .crophandle.e, .crophandle.se { left: 100%; } .crophandle.n, .crophandle.s { left: 50%; }
   .crophandle.nw, .crophandle.se { cursor: nwse-resize; } .crophandle.ne, .crophandle.sw { cursor: nesw-resize; } .crophandle.n, .crophandle.s { cursor: ns-resize; } .crophandle.w, .crophandle.e { cursor: ew-resize; }
+  .cropbar .lbtitle { align-self: center; }
   .cropbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .cropbar .btn { width: auto; margin: 0; padding: 10px 18px; min-height: 44px; font-size: 15px; }
   .mempty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 20px; text-align: center; }
@@ -657,7 +683,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-08ede0e33f.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-81645a2adb.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -893,6 +919,8 @@ function bdSendToSelections(base, token, toApp) {
 
   // Line icons (24 × 24, drawn in the text color around them).
   const ICONS = {
+    file: 'M6.5 3.5h7.5l4.5 4.5v12.5h-12zM14 3.5V8h4.5M12.5 17.5v-6M9.8 14l2.7-2.7 2.7 2.7',
+    refresh: 'M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.8 3.8v4h-4',
     calendar: 'M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4',
     wall: 'M3.5 5h17v14h-17zM3.5 9.7h17M3.5 14.3h17M9 5v4.7M15 5v4.7M12 9.7v4.6M6.5 9.7v4.6M17.5 9.7v4.6M9 14.3V19M15 14.3V19',
     chat: 'M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7l-4.5 3.8v-3.8H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 9.3h8M8 12.6h5',
@@ -1296,13 +1324,36 @@ function bdSendToSelections(base, token, toApp) {
     header.replaceChildren(...[
       el('img', { class: 'heron' + (deep ? ' deep' : ''), src: HERON, alt: '' }),
       deep ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
-      word, nav, ...(actions || [])
+      word, nav, ...(actions || []), inProject && !state.capture && !NO_REFRESH.test(view) ? refreshButton() : null
     ].filter(Boolean));
 
     main.querySelectorAll('.pagehead').forEach(x => x.remove());
     if (compact || /^(rooms|loading|error|link)$/.test(view)) return;
     const line = (sub || '').split(' · ').filter(t => t && t !== projectTitle() && t !== 'Ballew Designs').join(' · ');
     main.prepend(el('div', { class: 'pagehead' }, line ? el('div', { class: 'eyebrow' }, line) : null, el('h1', null, title)));
+  }
+
+  // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
+  const NO_REFRESH = /^(loading|error|link|quote|form|combine|across|acrossname|sent|share|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+
+  function refreshButton() {
+    return el('button', { class: 'refresh', type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
+  }
+
+  /** Gets the project again (a new sync, or what others sent since it was opened) and stays on the same screen. */
+  function refreshProject(button) {
+    const was = state.project, view = current();
+    button.disabled = true;
+    button.classList.add('busy');
+    call('apiProject', BOOT.token, was.folderId).then(project => {
+      if (state.project !== was) return;   // moved to another project meanwhile
+      const y = window.scrollY;
+      setProject(project);
+      if (current() === view) { render(); window.scrollTo(0, y); }
+      const at = new Date(project.generatedAt), same = project.generatedAt === was.generatedAt;
+      toast((same ? 'Up to date.' : 'Updated.') + (isNaN(at) || !project.generatedAt ? '' : ' Last synced from Revit ' + friendlyDate(project.generatedAt) + ', ' + at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '.'));
+    }).catch(err => toast('Couldn\'t refresh. ' + errorText(err)))
+      .then(() => { button.disabled = false; button.classList.remove('busy'); });
   }
 
   // The project's main screens, always one tap apart.
@@ -1331,7 +1382,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(moods|mood|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(moods|mood|quote|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1386,6 +1437,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'lumber': return renderLumber(main);
       case 'moods': return renderMoods(main);
       case 'mood': return renderMood(main, v);
+      case 'quote': return renderQuote(main, v);
     }
   }
 
@@ -1877,7 +1929,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function renderProjects(main) {
     setHeader('Projects', 'Ballew Designs', [
-      el('button', { onclick: refreshProjects }, '↻')
+      el('button', { class: 'refresh', type: 'button', 'aria-label': 'Refresh', onclick: refreshProjects }, icon('refresh'), el('span', null, 'Refresh'))
     ]);
     if (state.projects.length === 0) {
       main.appendChild(el('div', { class: 'center' }, 'No projects yet. Run Selections Sync in Revit and the project shows up here.'));
@@ -1969,7 +2021,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The rooms: the whole-house picks, then one floor at a time. */
   function roomList(main) {
     const project = state.project;
-    const head = el('div', { class: 'sectionhead' }, el('h2', { class: 'section' }, 'Rooms'), acrossButton());
+    const head = el('div', { class: 'sectionhead' }, el('h2', { class: 'section' }, 'Rooms'), acrossButton(), pdfButton());
     main.appendChild(head);
 
     const roomCard = (name, title, sels, extra, about) => {
@@ -2436,7 +2488,7 @@ function bdSendToSelections(base, token, toApp) {
   /** A card's picture: onLook gets the small copy first, then the large one. Rejects when there's neither. */
   function moodPicture(card, onLook) {
     const folderId = state.project.folderId, crop = card.crop;
-    const key = folderId + '|' + (crop ? ['plan', card.file, (state.project.pictures || {})['plans/' + card.file] || 0, crop.x0, crop.y0, crop.x1, crop.y1].join(':') : card.file ? '3d:' + card.file : card.image);
+    const key = folderId + '|' + (crop ? ['plan', card.file, (state.project.pictures || {})['plans/' + card.file] || 0, crop.x0, crop.y0, crop.x1, crop.y1].join(':') : card.file ? ['3d', card.file, (state.project.pictures || {})['views3d/' + card.file] || 0].join(':') : card.image);
     if (moodLooks[key] && moodLooks[key].large) { onLook(moodLooks[key]); return Promise.resolve(); }
     const keep = (look, large) => {
       look.large = large;
@@ -2495,7 +2547,7 @@ function bdSendToSelections(base, token, toApp) {
     return file + (box ? '|room:' : '|page:') + [(crop.x0 - b.x) / b.w, (crop.y0 - b.y) / b.h, (crop.x1 - b.x) / b.w, (crop.y1 - b.y) / b.h].map(n => Number(n.toFixed(4))).join(',');
   }
 
-  function cropPicture(src, c) {
+  function cropPicture(src, c, type) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onerror = reject;
@@ -2508,24 +2560,37 @@ function bdSendToSelections(base, token, toApp) {
         g.fillStyle = '#fff';
         g.fillRect(0, 0, canvas.width, canvas.height);
         g.drawImage(img, c.x0 * img.naturalWidth, c.y0 * img.naturalHeight, w, h, 0, 0, canvas.width, canvas.height);
-        resolve({ src: canvas.toDataURL('image/png'), ratio: canvas.height / canvas.width, cut: false });
+        resolve({ src: canvas.toDataURL(type || 'image/png', 0.9), ratio: canvas.height / canvas.width, cut: false });
       };
       img.src = src;
     });
   }
 
-  /** The plan over the whole screen with a box to drag around what should show. done(crop), or done(null) for the room as it comes. */
+  /** The room's plan, to crop. done(crop), or done(null) for the room as it comes. */
   function openPlanCrop(room, card, done) {
-    const before = document.activeElement, hasRoom = (outlinesFor(room.level)[room.name] || []).length > 5;
-    let c = Object.assign({}, card.crop), asRoom = !/\|/.test(card.ref), whole = false, ratio = 1, win = null;
+    openCrop({
+      label: 'Crop the plan of ' + roomTitle(room.name), words: 'Drag the corners and sides to what should show.', alt: 'Floor plan of ' + room.level,
+      crop: card.crop, home: planCrop(room, ''), reset: (outlinesFor(room.level)[room.name] || []).length > 5, atHome: !/\|/.test(card.ref),
+      load: () => loadPicture('apiPlan', card.file), done: done
+    });
+  }
+
+  /**
+   * A picture over the whole screen with a box to drag around the part to keep. o: { label, words, alt, crop, load(page) → picture, done(crop, page) }.
+   * home: the part it starts from (the screen opens close to it, and done(null) means exactly that); reset: offer to go back to it.
+   * page, pages: for a PDF with several pages, the one to open and how many there are.
+   */
+  function openCrop(o) {
+    const before = document.activeElement, home = o.home || null;
+    let c = Object.assign({}, o.crop), asRoom = !!o.atHome, whole = !home, ratio = 1, win = null, page = o.page || 0;
     const frame = el('div', { class: 'cropbox', tabindex: '0', role: 'group', 'aria-label': 'The part that shows. Arrow keys move it, Shift and an arrow key resizes it.' },
       ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(k => el('span', { class: 'crophandle ' + k, 'data-side': k })));
-    const img = el('img', { alt: 'Floor plan of ' + room.level, draggable: 'false' });
+    const img = el('img', { alt: o.alt, draggable: 'false' });
     const stage = el('div', { class: 'cropstage' }, img, frame), holder = el('div', { class: 'cropholder' }, el('div', { class: 'spinner' }));
 
-    const look = () => {   // the part of the floor on screen: around the room, or all of it
+    const look = () => {   // the part on screen: around the home part, or all of it
       if (whole) { win = { x0: 0, y0: 0, x1: 1, y1: 1 }; return; }
-      const r = planCrop(room, ''), x0 = Math.min(r.x0, c.x0), y0 = Math.min(r.y0, c.y0), x1 = Math.max(r.x1, c.x1), y1 = Math.max(r.y1, c.y1);
+      const r = home, x0 = Math.min(r.x0, c.x0), y0 = Math.min(r.y0, c.y0), x1 = Math.max(r.x1, c.x1), y1 = Math.max(r.y1, c.y1);
       const pad = Math.max(x1 - x0, (y1 - y0) * ratio) * 0.45;
       win = { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad / ratio), x1: Math.min(1, x1 + pad), y1: Math.min(1, y1 + pad / ratio) };
     };
@@ -2601,19 +2666,21 @@ function bdSendToSelections(base, token, toApp) {
       e.preventDefault();
       stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
     };
-    const zoom = el('button', { class: 'btn secondary', type: 'button', onclick: () => { whole = !whole; zoom.textContent = whole ? 'Zoom to the room' : 'Show whole floor'; look(); place(); } }, 'Show whole floor');
-    const reset = hasRoom ? el('button', { class: 'btn secondary', type: 'button', onclick: () => { c = planCrop(room, ''); asRoom = true; look(); place(); } }, 'Just the room') : null;
-    const ok = el('button', { class: 'btn primary', type: 'button', onclick: () => { close(); done(asRoom ? null : c); } }, 'Done');
-    const tools = [reset, zoom, ok].filter(Boolean);
+    const zoom = !home ? null : el('button', { class: 'btn secondary', type: 'button', onclick: () => { whole = !whole; zoom.textContent = whole ? 'Zoom to the room' : 'Show whole floor'; look(); place(); } }, 'Show whole floor');
+    const reset = o.reset ? el('button', { class: 'btn secondary', type: 'button', onclick: () => { c = Object.assign({}, home); asRoom = true; look(); place(); } }, 'Just the room') : null;
+    const ok = el('button', { class: 'btn primary', type: 'button', onclick: () => { close(); o.done(asRoom ? null : c, page); } }, 'Done');
+    const turn = by => el('button', { class: 'btn secondary', type: 'button', 'aria-label': by < 0 ? 'Page before' : 'Next page', onclick: () => { page = (page + by + o.pages) % o.pages; show(); } }, by < 0 ? '‹' : '›');
+    const pageNo = el('span', { class: 'lbtitle' }), turns = o.pages > 1 ? [turn(-1), pageNo, turn(1)] : [];
+    const tools = [reset, zoom, ok].concat(turns.filter(x => x !== pageNo)).filter(Boolean);
     tools.forEach(b => { b.disabled = true; });
-    const box = el('div', { class: 'lightbox planCrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Crop the plan of ' + roomTitle(room.name) },
-      el('div', { class: 'lbtitle' }, 'Drag the corners and sides to what should show.'), holder,
-      el('div', { class: 'cropbar' }, tools[0], tools.length > 2 ? tools[1] : null, el('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Cancel'), ok));
+    const box = el('div', { class: 'lightbox planCrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label },
+      el('div', { class: 'lbtitle' }, o.words), holder,
+      el('div', { class: 'cropbar' }, turns, reset, zoom, el('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Cancel'), ok));
     document.body.appendChild(box);
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', onSize);
     window.addEventListener('popstate', close);
-    const failed = () => holder.replaceChildren(el('div', { class: 'lbtitle' }, 'The plan didn\'t load. Close this and try again.'));
+    const failed = () => holder.replaceChildren(el('div', { class: 'lbtitle' }, 'The picture didn\'t load. Close this and try again.'));
     img.addEventListener('error', failed);
     img.addEventListener('load', () => {
       ratio = img.naturalHeight / img.naturalWidth || 1;
@@ -2623,7 +2690,12 @@ function bdSendToSelections(base, token, toApp) {
       place();
       frame.focus({ preventScroll: true });
     });
-    loadPicture('apiPlan', card.file).then(src => { if (src) img.src = src; else failed(); }).catch(failed);
+    function show() {
+      tools.forEach(b => { b.disabled = true; });
+      pageNo.textContent = 'Page ' + (page + 1) + ' of ' + o.pages;
+      o.load(page).then(src => { if (src) img.src = src; else failed(); }).catch(failed);
+    }
+    show();
   }
 
   // ── pieces ──
@@ -3558,6 +3630,8 @@ function bdSendToSelections(base, token, toApp) {
       class: 'btn secondary', style: 'margin-top:18px;width:100%',
       onclick: () => go({ view: 'form', room: room.name, newItem: true })
     }, '+ Something not on the list'));
+    const fromPdf = pdfButton(room.name);
+    if (fromPdf) main.appendChild(fromPdf);
   }
 
   /** An item nobody has sent anything for yet; owners shouldn't feel it's on them. */
@@ -3799,6 +3873,12 @@ function bdSendToSelections(base, token, toApp) {
   function canShare(s) { return !s.parts && !houseOf(s) && s.status !== 'Ordered' && s.status !== 'Installed' && !combinePending(s); }
 
   function sameKind(s) { return state.project.rooms.flatMap(r => r.selections || []).filter(x => kindKey(x) === kindKey(s)); }
+
+  /** Team: products from a manufacturer's PDF. */
+  function pdfButton(room) {
+    if (state.role !== 'team' || state.capture) return null;
+    return el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'quote', room: room || '' }) }, icon('file'), 'Add from a PDF');
+  }
 
   function acrossButton() {
     if (looking()) return null;
@@ -5138,6 +5218,473 @@ function bdSendToSelections(base, token, toApp) {
       state.photoCache[image] = src;
       preview.replaceChildren(el('img', { class: 'photo-preview', src: src, alt: '' }));
     }).catch(failed);
+  }
+
+  // ───────────── products from a manufacturer's PDF (team) ─────────────
+  // A quote, a wish list or a "bundle summary" (ZLINE, Ferguson…) with several products on it. The PDF is read here in
+  // the browser and never uploaded: each product found is checked by the team, then sent like any other option, so it
+  // waits for Selections Sync the same way. The reader (pdf.js) is loaded only when it's needed.
+  //
+  // Some PDFs have no words in them, only drawings of letters (Adobe PDF as the printer, or a scan). Their products and
+  // pictures are still found, and the details are typed from the picture.
+
+  const PDFJS = 'vendor/pdfjs-5.4.530/';
+  const QUOTE_PAGES = 20;
+  let pdfReader = null;
+
+  function loadPdfReader() {
+    const base = BOOT.api ? new URL(PDFJS, location.origin + location.pathname).href : 'https://selections.ballewdesignsllc.com/' + PDFJS;
+    if (!pdfReader) {
+      pdfReader = import(base + 'pdf.min.js').then(lib => { lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; return lib; })
+        .catch(() => { pdfReader = null; throw new Error('The PDF reader didn\'t load. Check your connection and try again.'); });
+    }
+    return pdfReader;
+  }
+
+  /** { pages: [picture], products, readable, more } from a PDF's bytes. */
+  async function readQuote(bytes) {
+    const lib = await loadPdfReader();
+    const task = lib.getDocument({ data: bytes, isEvalSupported: false });
+    let doc;
+    try { doc = await task.promise; } catch (err) {
+      throw new Error(err && err.name === 'PasswordException' ? 'That PDF has a password. Save a copy without one and try again.' : 'That file couldn\'t be opened as a PDF.');
+    }
+    try {
+      const pages = [], sheets = [];
+      for (let n = 1; n <= Math.min(doc.numPages, QUOTE_PAGES); n++) {
+        const page = await doc.getPage(n), view = page.getViewport({ scale: 1 });
+        const text = await page.getTextContent(), ops = await page.getOperatorList();
+        const items = text.items.filter(i => i.str && i.str.trim()).map(i => {
+          const [x, y] = view.convertToViewportPoint(i.transform[4], i.transform[5]), h = i.height > 0 && i.height < 60 ? i.height : 9;
+          const str = /^(\S )(\S )+\S$/.test(i.str) ? i.str.replace(/ /g, '') : i.str;   // "S I Z E": spread-out capitals
+          return { str: str, x: x, y0: y - h * 0.8, y1: y + h * 0.2, h: h, w: i.width || 0 };
+        });
+        pages.push({ w: view.width, h: view.height, items: items, pics: quotePics(lib, ops, view) });
+        const big = page.getViewport({ scale: Math.min(3, 2400 / Math.max(view.width, view.height)) }), canvas = document.createElement('canvas');
+        canvas.width = Math.round(big.width);
+        canvas.height = Math.round(big.height);
+        await page.render({ canvas: canvas, canvasContext: canvas.getContext('2d'), viewport: big }).promise;
+        sheets.push(canvas.toDataURL('image/jpeg', 0.9));
+        canvas.width = canvas.height = 0;
+        page.cleanup();
+      }
+      const found = quoteProducts(pages);
+      return { pages: sheets, products: found.products, readable: found.readable, more: Math.max(0, doc.numPages - QUOTE_PAGES) };
+    } finally { task.destroy(); }
+  }
+
+  /** Where the pictures are on a page, from its drawing steps: [{ x0, y0, x1, y1 }], the top left being 0, 0. */
+  function quotePics(lib, ops, view) {
+    const O = lib.OPS, times = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+    let at = view.transform.slice();
+    const kept = [], pics = [];
+    ops.fnArray.forEach((fn, i) => {
+      const a = ops.argsArray[i];
+      if (fn === O.save) kept.push(at);
+      else if (fn === O.restore) at = kept.pop() || at;
+      else if (fn === O.transform) at = times(at, a);
+      else if (fn === O.paintFormXObjectBegin) { kept.push(at); if (a && a[0]) at = times(at, a[0]); }
+      else if (fn === O.paintFormXObjectEnd) at = kept.pop() || at;
+      else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject) {
+        const xs = [at[4], at[4] + at[0], at[4] + at[2], at[4] + at[0] + at[2]], ys = [at[5], at[5] + at[1], at[5] + at[3], at[5] + at[1] + at[3]];
+        pics.push({ x0: Math.max(0, Math.min(...xs)), y0: Math.max(0, Math.min(...ys)), x1: Math.min(view.width, Math.max(...xs)), y1: Math.min(view.height, Math.max(...ys)) });
+      }
+    });
+    // Some programs cut a picture into strips: put the ones that touch back together.
+    for (let i = 0; i < pics.length; i++) {
+      for (let j = i + 1; j < pics.length; j++) {
+        const a = pics[i], b = pics[j], same = Math.abs(a.x0 - b.x0) < 2 && Math.abs(a.x1 - b.x1) < 2;
+        if (same && b.y0 <= a.y1 + 1 && a.y0 <= b.y1 + 1) { a.y0 = Math.min(a.y0, b.y0); a.y1 = Math.max(a.y1, b.y1); pics.splice(j, 1); j = i; }
+      }
+    }
+    return pics.filter(p => p.x1 - p.x0 > 28 && p.y1 - p.y0 > 20 && (p.x1 - p.x0) * (p.y1 - p.y0) < view.width * view.height * 0.4);
+  }
+
+  /** Words on the same line put together, top to bottom: [{ y0, y1, h, text, items }]. */
+  function quoteLines(items) {
+    const lines = [];
+    items.slice().sort((a, b) => a.y1 - b.y1 || a.x - b.x).forEach(i => {
+      const line = lines.find(l => Math.abs(l.base - i.y1) < Math.max(2, Math.min(l.h, i.h) * 0.35));
+      if (line) { line.items.push(i); line.y0 = Math.min(line.y0, i.y0); line.y1 = Math.max(line.y1, i.y1); line.h = Math.max(line.h, i.h); }
+      else lines.push({ base: i.y1, y0: i.y0, y1: i.y1, h: i.h, items: [i] });
+    });
+    lines.forEach(l => { l.items.sort((a, b) => a.x - b.x); l.text = joinWords(l.items); });
+    return lines.sort((a, b) => a.y0 - b.y0);
+  }
+
+  function joinWords(items) {
+    return items.reduce((t, i, n) => {
+      const p = items[n - 1], gap = p ? i.x - (p.x + p.w) : 0;
+      return t + (p && gap > i.h * 0.14 && !/\s$/.test(t) && !/^\s/.test(i.str) ? ' ' : '') + i.str;
+    }, '').replace(/\s+/g, ' ').trim();
+  }
+
+  const QUOTE_PRICE = /\$\s*(\d[\d,]*(?:\.\d{2})?)/;
+  const QUOTE_SUMS = /\b(sub\s*-?total|total|tax|shipping|freight|delivery|deposit|balance|discount|savings|amount due)\b/i;
+  /** "Subtotal $2,577.00": a sum, not a product. */
+  function isSum(l) { return QUOTE_PRICE.test(l.text) && QUOTE_SUMS.test(l.text) && l.text.replace(/\$\s*[\d,.]+/g, '').trim().length < 34; }
+
+  /** The products on the pages: each has its picture's place, its part of the page, and what its words say. */
+  function quoteProducts(pages) {
+    const all = pages.flatMap(p => p.items.map(i => i.str)).join(' ');
+    const odd = (all.match(/[\u0000-\u001f\u007f-\u009f-�]/g) || []).length;
+    const readable = odd < all.length * 0.03 && (all.match(/\b[A-Za-z]{3,}\b/g) || []).length > 4;
+
+    // A picture in the same place on every page is a letterhead, not a product.
+    const near = (a, b) => Math.abs(a.x0 - b.x0) < 3 && Math.abs(a.y0 - b.y0) < 3 && Math.abs(a.x1 - b.x1) < 3;
+    if (pages.length > 1) {
+      const heads = pages[0].pics.filter(a => pages.slice(1).every(p => p.pics.some(b => near(a, b))));
+      pages.forEach(p => { p.pics = p.pics.filter(a => !heads.some(b => near(a, b))); });
+    }
+    // Products line up, a logo doesn't: when several pictures share a column, the ones on their own are left out.
+    const pics = pages.flatMap(p => p.pics), mid = p => (p.x0 + p.x1) / 2;
+    const mates = a => pics.filter(b => Math.abs(mid(a) - mid(b)) < 14 || Math.abs(a.x0 - b.x0) < 6).length;
+    if (pics.some(a => mates(a) > 1)) pages.forEach(p => { p.pics = p.pics.filter(a => mates(a) > 1 || p.pics.some(b => b !== a && mates(b) > 1 && Math.abs(a.y0 - b.y0) < 6)); });
+
+    const products = [];
+    pages.forEach((page, n) => {
+      const lines = quoteLines(page.items);
+      const priced = !readable ? [] : lines.filter(l => QUOTE_PRICE.test(l.text) && !isSum(l));
+      const byPics = page.pics.length && page.pics.length >= priced.length * 0.6;
+      const marks = byPics ? page.pics : priced.map(l => ({ x0: 0, x1: page.w, y0: l.y0, y1: l.y1, words: true }));
+      if (!marks.length) return;
+
+      // Marks side by side are a grid; otherwise each has the page's full width.
+      const rows = [];
+      marks.slice().sort((a, b) => a.y0 - b.y0).forEach(m => {
+        const row = rows.find(r => m.y0 < r.y1 - (r.y1 - r.y0) * 0.4);
+        if (row) { row.marks.push(m); row.y1 = Math.max(row.y1, m.y1); } else rows.push({ y0: m.y0, y1: m.y1, marks: [m] });
+      });
+      const solid = lines.map(l => [l.y0, l.y1]).concat(marks.map(m => [m.y0, m.y1])).sort((a, b) => a[0] - b[0]);
+      /** The middle of the widest empty strip between two heights: where one product ends and the next begins. */
+      const split = (from, to) => {
+        let y = from, best = { size: -1, at: (from + to) / 2 };
+        solid.filter(s => s[1] > from && s[0] < to).concat([[to, to]]).forEach(s => {
+          const size = s[0] - y;
+          if (size > 0 && size >= best.size - 0.8) best = { size: Math.max(size, best.size), at: y + size / 2 };
+          y = Math.max(y, s[1]);
+        });
+        return best.at;
+      };
+      /** How far a product's words run past its picture, up (-1) or down (1). */
+      const reach = (y, way) => {
+        (way < 0 ? solid.slice().sort((a, b) => b[1] - a[1]) : solid).forEach(s => {
+          if (way < 0 && s[0] < y && s[1] > y - 12) y = s[0];
+          if (way > 0 && s[1] > y && s[0] < y + 16) y = s[1];
+        });
+        return y;
+      };
+      rows.forEach((row, r) => {
+        const wordy = row.marks[0].words, next = rows[r + 1], prev = rows[r - 1];
+        row.top = prev ? prev.bottom : Math.max(0, (wordy ? row.y0 : reach(row.y0, -1)) - 4);
+        row.bottom = next ? split(wordy ? row.y1 : (row.y0 + row.y1) / 2, next.y0 + (wordy ? 0 : (next.y1 - next.y0) / 2)) : Math.min(page.h, reach(row.y1, 1) + 4);
+        const sums = readable && lines.find(l => isSum(l) && l.y0 > row.y1 && l.y0 < row.bottom);
+        if (sums) row.bottom = sums.y0 - 2;
+        row.marks.sort((a, b) => a.x0 - b.x0).forEach((m, c) => {
+          const left = c ? m.x0 - 6 : 0, right = row.marks[c + 1] ? row.marks[c + 1].x0 - 6 : page.w;
+          const mine = page.items.filter(i => i.y1 > row.top && i.y0 < row.bottom && i.x >= left && i.x < right);
+          const said = readable ? quoteWords(quoteLines(mine), mine) : {};
+          if (readable && !said.title && !said.price && !said.sku) return;
+          const part = (x0, y0, x1, y1) => ({ x0: Math.max(0, x0 / page.w), y0: Math.max(0, y0 / page.h), x1: Math.min(1, x1 / page.w), y1: Math.min(1, y1 / page.h) });
+          products.push(Object.assign({ page: n, band: part(left, row.top, right, row.bottom), crop: m.words ? null : part(m.x0 - 1, m.y0 - 1, m.x1 + 1, m.y1 + 1) }, said));
+        });
+      });
+    });
+
+    // Without a price or a number when the others have one, it's a heading or a footer.
+    const sure = products.filter(p => p.price || p.sku);
+    const list = readable && sure.length ? sure : products;
+    // The word every product starts with is the brand ("ZLINE").
+    const first = p => ((p.title || '').match(/^\S+/) || [''])[0];
+    const brand = list.length > 1 && first(list[0]).length > 2 && list.every(p => first(p) === first(list[0])) ? first(list[0]) : '';
+    list.forEach(p => {
+      p.brand = brand;
+      let name = p.title || '';
+      if (brand) name = name.slice(brand.length).trim();
+      if (p.sku) name = name.split('(' + p.sku + ')').join('').split(p.sku).join('').replace(/\s{2,}/g, ' ').replace(/^[\s,–—-]+|[\s,–—-]+$/g, '');
+      p.name = [p.sku, name].filter(Boolean).join(' — ');
+    });
+    return { products: list, readable: readable };
+  }
+
+  /** What one product's words say: { kind, title, sku, price, msrp, size, finish, qty }. */
+  function quoteWords(lines, items) {
+    const text = lines.map(l => l.text).join('\n'), out = {};
+    const priceLine = lines.find(l => QUOTE_PRICE.test(l.text) && !isSum(l));
+    if (priceLine) { out.price = priceLine.text.match(QUOTE_PRICE)[1].replace(/,/g, ''); out.msrp = /\b(msrp|list)\b/i.test(priceLine.text); }
+    const sku = text.match(/\b(?:sku|model|mfr\.?|mfg\.?|part|item|product)\b\.?\s*(?:#|no\.?|number|code|id)?\s*[:#]?\s*((?=[A-Z0-9\-./]*\d)[A-Z0-9][A-Z0-9\-./]{2,})/i) ||
+      text.match(/\(((?=[A-Z0-9\-./]*\d)[A-Z0-9][A-Z0-9\-./]{3,})\)/);
+    if (sku) out.sku = sku[1].replace(/[.\-/]+$/, '');
+    const qty = text.match(/\b(?:qty|quantity)\b\.?\s*[:x]?\s*(\d{1,3})\b/i);
+    if (qty && Number(qty[1]) > 1) out.qty = Number(qty[1]);
+
+    // "SIZE" with "48 Inch" beside it or under it.
+    const valueOf = label => {
+      const inline = text.match(new RegExp('^(?:' + label + ')\\s*:\\s*(.+)$', 'im'));
+      if (inline) return inline[1].trim();
+      for (const l of lines) {
+        const parts = l.items.reduce((g, i) => {   // a line of labels side by side: split where the gaps are wide
+          const last = g[g.length - 1], p = last && last[last.length - 1];
+          if (p && i.x - (p.x + p.w) < i.h * 1.2) last.push(i); else g.push([i]);
+          return g;
+        }, []);
+        const at = parts.findIndex(g => new RegExp('^(?:' + label + ')$', 'i').test(joinWords(g)));
+        if (at < 0) continue;
+        const x = parts[at][0].x, right = parts[at + 1] ? parts[at + 1][0].x - 2 : Infinity;
+        const under = items.filter(i => i.y0 >= l.y1 - 3 && i.y0 < l.y1 + 12 && i.x >= x - 3 && i.x < right).sort((a, b) => a.y1 - b.y1);
+        const row = under.filter(i => i.y1 - under[0].y1 < 3);
+        if (row.length) return joinWords(row.sort((a, b) => a.x - b.x));
+      }
+      return '';
+    };
+    out.size = valueOf('size|width|dimensions?|nominal ?size');
+    const finish = valueOf('finish|colou?r|colou?r ?/ ?finish|door ?colou?r|panel ?option|finish ?colou?r');
+    if (!/^none$/i.test(finish)) out.finish = finish;
+
+    // The name is the biggest print; the line of capitals above it says what kind of thing it is.
+    const plain = lines.map(l => {
+      const left = l.items.filter(i => !QUOTE_PRICE.test(i.str) && !/^\s*(msrp|each|ea)\s*$/i.test(i.str));
+      return { h: Math.max(0, ...left.map(i => i.h)), text: joinWords(left).replace(/\s*\$\s*[\d,.]+.*$/, '') };
+    }).filter(l => /[A-Za-z]{3}/.test(l.text) && !/^(sku|model|item|part|qty|quantity|price|msrp|size|finish|color)\b\s*[:#]?/i.test(l.text));
+    const most = Math.max(0, ...plain.map(l => l.h)), from = plain.findIndex(l => l.h > most * 0.96);
+    if (from >= 0) {
+      const name = [];
+      for (let i = from; i < plain.length && plain[i].h > most * 0.96 && name.length < 4; i++) name.push(plain[i].text);
+      out.title = name.join(' ').replace(/^\d{1,2}\s+(?=[A-Z])/, '').slice(0, 190);
+      const above = plain[from - 1], kind = above ? above.text.replace(/^\d{1,2}\s+/, '') : '';
+      if (kind && kind.length < 40 && !/[a-z]/.test(kind)) out.kind = kind.charAt(0) + kind.slice(1).toLowerCase();
+    }
+    return out;
+  }
+
+  // ── which item it's for ──
+
+  const QUOTE_KINDS = [   // [the words, what to call it, its package]
+    [/\bhood\b(?! (pendant|sconce|light|lamp))/i, 'Range hood', 'Appliances'], [/dish ?washer/i, 'Dishwasher', 'Appliances'], [/microwave/i, 'Microwave', 'Appliances'],
+    [/wine (cooler|fridge|refrigerator|cellar)|beverage/i, 'Beverage fridge', 'Appliances'], [/ice maker/i, 'Ice maker', 'Appliances'],
+    [/freezer/i, 'Freezer', 'Appliances'], [/refrigerat|fridge/i, 'Refrigerator', 'Appliances'],
+    [/\brange\b/i, 'Range', 'Appliances'], [/cook ?top|range ?top/i, 'Cooktop', 'Appliances'], [/\boven\b/i, 'Oven', 'Appliances'], [/\bwasher\b/i, 'Washer', 'Appliances'], [/\bdryer\b/i, 'Dryer', 'Appliances'],
+    [/pot filler/i, 'Pot filler', 'Plumbing Fixtures'], [/shower/i, 'Shower', 'Plumbing Fixtures'], [/faucet/i, 'Faucet', 'Plumbing Fixtures'], [/toilet/i, 'Toilet', 'Plumbing Fixtures'],
+    [/bathtub|\btub\b/i, 'Tub', 'Plumbing Fixtures'], [/\bsink\b|lavatory/i, 'Sink', 'Plumbing Fixtures'], [/pendant/i, 'Pendant', 'Lighting'], [/chandelier/i, 'Chandelier', 'Lighting'], [/sconce/i, 'Sconce', 'Lighting'],
+    [/vanity light|flush ?mount|\blight(ing)?\b/i, 'Light', 'Lighting'], [/mirror/i, 'Mirror', 'Mirrors & Accessories'], [/\btile\b|mosaic/i, 'Tile', 'Tile'], [/knob|\bpull\b|lever|deadbolt/i, 'Hardware', 'Doors & Hardware']
+  ];
+
+  /** What a product is, from its heading ("RANGE HOOD") when that's plain, else the first kind its name mentions ("Range with Gas Cooktop"). */
+  function quoteKind(p) {
+    const inOrder = text => QUOTE_KINDS.map(k => ({ k: k, at: String(text || '').search(k[0]) })).filter(h => h.at >= 0).sort((a, b) => a.at - b.at).map(h => h.k);
+    const head = inOrder(p.kind), name = inOrder(p.title), hood = head.concat(name).find(k => k[1] === 'Range hood');
+    if (hood) return hood;
+    // ZLINE puts fridges and freezers alike under "Column refrigeration": the name knows better.
+    return (head[0] && !/refrigeration/i.test(p.kind) ? head[0] : name[0] || head[0]) || null;
+  }
+
+  /** The room's one item of that kind, or null when there isn't exactly one. */
+  function quoteItem(room, kind) {
+    if (!room || !kind) return null;
+    const hits = (room.selections || []).filter(s => s.package === kind[2] && (quoteKind({ title: s.label }) || [])[1] === kind[1]);
+    return hits.length === 1 ? hits[0] : null;
+  }
+
+  function renderQuote(main, v) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader('Add from a PDF', projectTitle());
+    if (!v.quote) { quoteStart(main, v); return; }
+    const q = v.quote, rooms = floorsOf(state.project.rooms).flatMap(f => f.rooms);
+    const errorBox = el('div'), list = el('div', { class: 'qlist' });
+
+    main.appendChild(el('p', { class: 'hint' }, q.name + ' · ' + (q.products.length ? q.products.length + (q.products.length === 1 ? ' product' : ' products') + '. Check each one before you send it.'
+      : 'No products could be picked out. Add each one yourself.') + (q.more ? ' Only the first ' + QUOTE_PAGES + ' pages were read.' : '')));
+    if (!q.readable) {
+      main.appendChild(el('div', { class: 'banner' }, el('strong', null, 'The words in this PDF are only drawings, '), 'so type the details from each picture. ' +
+        'To have them filled in next time, print the store\'s page again and choose “Save as PDF” as the printer, not “Adobe PDF” or “Microsoft Print to PDF”.'));
+    }
+
+    const labelled = (text, control) => el('label', null, text, control);
+    const roomPick = value => {
+      const s = el('select', null, el('option', { value: '' }, 'Choose a room'), rooms.map(r => el('option', { value: r.name }, roomTitle(r.name) + (r.level ? ' · ' + r.level.toLowerCase() : ''))));
+      s.value = value || '';
+      return s;
+    };
+    const allRoom = roomPick(q.room), allBrand = el('input', { value: q.brand || '', maxlength: 120, placeholder: 'e.g. ZLINE' }), allFrom = el('input', { value: q.supplier || '', maxlength: 120, placeholder: 'Store or showroom' });
+    const name = el('input', { value: myName(), maxlength: 60, autocomplete: 'name' });
+    allRoom.addEventListener('change', () => { q.room = allRoom.value; q.products.forEach(p => { if (!p.sent) { p.room = q.room; suggest(p); } }); draw(); });
+    allBrand.addEventListener('change', () => {
+      const brand = allBrand.value.trim();
+      q.products.forEach(p => { if (!p.sent && (!p.brand || p.brand === q.brand)) p.brand = brand; });
+      q.brand = brand;
+      draw();
+    });
+    allFrom.addEventListener('change', () => { q.supplier = allFrom.value.trim(); });
+    const send = el('button', { class: 'btn primary', type: 'button', onclick: sendAll });
+    main.appendChild(el('section', { class: 'panel' }, el('div', { class: 'eyebrow' }, 'For all of these'),
+      el('div', { class: 'qgrid' }, labelled('Room', allRoom), labelled('Brand', allBrand), labelled('Where from', allFrom), labelled('Your name', name))));
+    main.appendChild(errorBox);
+    main.appendChild(list);
+    main.appendChild(el('button', { class: 'btn secondary', type: 'button', onclick: addOwn }, '+ Add a product yourself'));
+    main.appendChild(el('div', { class: 'qsend' }, send));
+
+    function going() { return q.products.filter(p => p.on && !p.sent); }
+    function count() {
+      const n = going().length;
+      send.textContent = n ? 'Send ' + n + (n === 1 ? ' product' : ' products') : 'Nothing ticked to send';
+      send.disabled = !n;
+    }
+
+    /** The item to offer: the room's own when it has one like it, otherwise something new. */
+    function suggest(p) {
+      const kind = quoteKind(p), hit = quoteItem(rooms.find(r => r.name === p.room), kind), packages = state.project.packages || [];
+      p.item = hit ? hit.id : '';
+      if (p.what === undefined) p.what = kind ? kind[1] : p.kind || '';
+      if (!p.pkg) p.pkg = kind && packages.includes(kind[2]) ? kind[2] : packages.includes('Miscellaneous') ? 'Miscellaneous' : packages[0] || '';
+    }
+
+    function card(p, n) {
+      const title = 'Product ' + (n + 1);
+      if (p.sent) return el('section', { class: 'panel qcard' }, el('div', { class: 'qhead' }, el('strong', null, title), el('span', { class: 'chip approved' }, 'Sent')), el('div', { class: 'meta' }, p.sent));
+
+      const set = (key, label, attrs) => {
+        const input = el('input', Object.assign({ value: p[key] || '', autocomplete: 'off' }, attrs || {}));
+        input.addEventListener('input', () => { p[key] = input.value; });
+        // A name typed by hand says what it is too ("DW-BG-24 dishwasher"), until that's been filled in.
+        if (key === 'name') input.addEventListener('change', () => {
+          if (p.item || (p.what || '').trim() || !quoteKind({ title: p.name })) return;
+          p.title = p.name;
+          p.what = p.pkg = undefined;
+          suggest(p);
+          isNew.querySelector('input').value = p.what;
+          pkg.value = p.pkg;
+          fillItems();
+        });
+        return labelled(label, input);
+      };
+      const box = el('input', { type: 'checkbox', checked: p.on });
+      box.addEventListener('change', () => { p.on = box.checked; node.classList.toggle('off', !p.on); count(); });
+
+      const pic = el('div', { class: 'qpic' }), picButtons = el('div');
+      const showPic = () => {
+        const crop = p.crop;
+        pic.replaceChildren(crop ? el('div', { class: 'spinner' }) : el('span', { class: 'meta' }, 'No picture'));
+        picButtons.replaceChildren(...[el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: choosePic }, crop ? 'Change picture' : 'Choose a picture'),
+          crop ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { p.crop = null; showPic(); } }, 'No picture') : null].filter(Boolean));
+        if (crop) cropPicture(q.pages[p.page], crop).then(look => { if (p.crop === crop) pic.replaceChildren(el('img', { src: look.src, alt: 'Picture for product ' + (n + 1) })); }).catch(() => pic.replaceChildren('No picture'));
+      };
+      const choosePic = () => openCrop({
+        label: 'Choose the picture for product ' + (n + 1), words: 'Put the box around the product\'s picture.', crop: p.crop || { x0: 0.1, y0: 0.1, x1: 0.4, y1: 0.35 },
+        page: p.page, pages: q.pages.length, alt: 'The PDF', load: i => Promise.resolve(q.pages[i]), done: (c, page) => { p.crop = c; p.page = page; showPic(); }
+      });
+      showPic();
+      const printed = p.band ? el('div', { class: 'qband' }) : null;
+      if (p.band) cropPicture(q.pages[p.bandPage], p.band).then(look => printed.replaceChildren(el('img', { src: look.src, alt: title + ' as it is in the PDF' }))).catch(() => {});
+
+      const room = roomPick(p.room), where = el('select'), pkg = el('select', null, (state.project.packages || []).map(x => el('option', { value: x }, x)));
+      pkg.value = p.pkg;
+      pkg.addEventListener('change', () => { p.pkg = pkg.value; });
+      const isNew = el('div', { class: 'qgrid' }, set('what', 'What is it?', { maxlength: 120, placeholder: 'e.g. Dishwasher' }), labelled('Package', pkg));
+      const fillItems = () => {
+        const r = rooms.find(x => x.name === p.room);
+        where.replaceChildren(el('option', { value: '' }, 'Something new'), ...((r && r.selections) || []).map(s => el('option', { value: s.id }, s.label)));
+        where.value = p.item;
+        isNew.hidden = !!p.item;
+      };
+      room.addEventListener('change', () => { p.room = room.value; suggest(p); fillItems(); });
+      where.addEventListener('change', () => { p.item = where.value; isNew.hidden = !!p.item; });
+      fillItems();
+
+      const node = el('section', { class: 'panel qcard' + (p.on ? '' : ' off') },
+        el('label', { class: 'qhead' }, box, el('strong', null, title)),
+        p.error ? el('div', { class: 'error' }, p.error) : null,
+        el('div', { class: 'qbody' }, printed,
+          el('div', { class: 'qpart' }, el('div', { class: 'qside' }, pic, picButtons),
+            el('div', null,
+              el('div', { class: 'qgrid' }, set('brand', 'Brand', { maxlength: 120 }), set('name', 'Product / model', { maxlength: 200, placeholder: 'Number and name' })),
+              el('div', { class: 'qgrid three' }, set('finish', 'Color / finish', { maxlength: 120 }), set('size', 'Size', { maxlength: 80 }), set('price', p.msrp ? 'Price (list)' : 'Price', { inputmode: 'decimal', placeholder: '$' })),
+              el('div', { class: 'qgrid' }, labelled('Room', room), labelled('For', where)), isNew))));
+      return node;
+    }
+
+    function draw() { list.replaceChildren(...q.products.map(card)); count(); }
+
+    function addOwn() {
+      const last = q.products[q.products.length - 1], p = { page: last ? last.page : 0, on: true, room: q.room || '', brand: q.brand || '', what: '', crop: null, band: null };
+      suggest(p);
+      q.products.push(p);
+      draw();
+      list.lastChild.scrollIntoView({ block: 'center' });
+    }
+
+    async function sendAll() {
+      const by = name.value.trim(), todo = going(), project = state.project;
+      const problem = text => { errorBox.replaceChildren(el('div', { class: 'error' }, text)); errorBox.scrollIntoView({ block: 'center' }); };
+      errorBox.replaceChildren();
+      if (!by) { problem('Please enter your name.'); return; }
+      for (const p of todo) {
+        const n = 'Product ' + (q.products.indexOf(p) + 1);
+        if (!p.room) { problem(n + ' needs a room.'); return; }
+        if (!p.item && !(p.what || '').trim()) { problem(n + ': say what it is, for example “Dishwasher”.'); return; }
+        if (!(p.name || '').trim() && !p.crop) { problem(n + ' needs a product name or a picture.'); return; }
+      }
+      try { localStorage.setItem(NAME_KEY, by); } catch (e) { /* private mode */ }
+      main.querySelectorAll('input, select, button').forEach(x => { x.disabled = true; });
+      let sent = 0;
+      for (const p of todo) {
+        send.textContent = 'Sending ' + (sent + 1) + ' of ' + todo.length + '…';
+        p.error = '';
+        try {
+          const hit = p.item ? findSelection(p.item) : null;
+          if (p.item && !hit) throw new Error('That item isn\'t in the project any more. Choose another.');
+          const look = p.crop ? await cropPicture(q.pages[p.page], p.crop, 'image/jpeg') : null;
+          const result = await call('apiSubmit', BOOT.token, project.folderId, {
+            selectionKeys: hit ? hit.selection.keys || [] : [], room: p.room, item: hit ? '' : p.what, package: hit ? '' : p.pkg,
+            manufacturer: p.brand || '', product: p.name || '', finish: p.finish || '', size: p.size || '', price: p.price || '', priceUnit: 'EA', supplier: q.supplier || '', link: '', image: '',
+            notes: [p.msrp && p.price ? 'The price is list price (MSRP).' : '', p.qty ? 'Quantity ' + p.qty + '.' : ''].filter(Boolean).join(' '),
+            favorite: false, submittedBy: by, photo: look ? { mime: 'image/jpeg', data: look.src.split(',')[1] } : null
+          });
+          if (look) keepThumb(result.option.image, look.src);
+          project.pending = (project.pending || []).concat([result.option]);
+          p.sent = [p.name || p.brand || p.what, (hit ? hit.selection.label : p.what) + ' · ' + roomTitle(p.room)].join(' → ');
+          sent++;
+        } catch (err) { p.error = 'Not sent. ' + errorText(err); break; }   // the rest stay ticked, to send again
+      }
+      const left = going().length;
+      toast((sent ? sent + (sent === 1 ? ' product' : ' products') + ' sent. ' : 'Nothing was sent. ') + (left ? 'The rest are still here.' : 'Find ' + (sent === 1 ? 'it in its room' : 'them in their rooms') + '.'));
+      if (current() !== v) return;
+      if (!left) { back(); return; }
+      render();
+      const bad = document.querySelector('.qcard .error');
+      if (bad) bad.scrollIntoView({ block: 'center' });
+    }
+
+    q.products.forEach(p => { if (p.on === undefined) { p.on = true; p.bandPage = p.page; p.room = q.room; suggest(p); } });
+    draw();
+  }
+
+  /** Choosing the file, with the button or by dropping it on the page. */
+  function quoteStart(main, v) {
+    main.appendChild(el('p', { class: 'hint' }, 'A quote, wish list or product summary from a manufacturer or store. You check each product before it\'s sent, and it goes in as an option with its picture.'));
+    const input = el('input', { type: 'file', accept: 'application/pdf,.pdf', style: 'display:none', 'aria-label': 'PDF file' });
+    const button = el('button', { class: 'btn primary', type: 'button', onclick: () => input.click() }, 'Choose a PDF'), says = el('div', { class: 'meta', role: 'status' }, 'or drop it here');
+    const read = file => {
+      if (!file || button.disabled) return;
+      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { says.textContent = 'That isn\'t a PDF. A photo or screenshot can be added on the item itself.'; return; }
+      if (file.size > 40 * 1024 * 1024) { says.textContent = 'That PDF is over 40 MB. Save only the pages with products and try again.'; return; }
+      button.disabled = true;
+      says.replaceChildren(el('div', { class: 'spinner' }), 'Reading ' + file.name + '…');
+      file.arrayBuffer().then(b => readQuote(new Uint8Array(b))).then(found => {
+        if (current() !== v) return;
+        // Opened from a room: that room. Otherwise appliances start in the kitchen.
+        const kitchens = state.project.rooms.filter(r => /kitchen/i.test(r.name));
+        const appliances = found.products.length && found.products.every(p => (quoteKind(p) || [])[2] === 'Appliances');
+        v.quote = Object.assign(found, { name: file.name, brand: (found.products[0] || {}).brand || '', supplier: '', room: v.room || (appliances && kitchens.length === 1 ? kitchens[0].name : '') });
+        render();
+        window.scrollTo(0, 0);
+      }).catch(err => { button.disabled = false; says.textContent = errorText(err); });
+    };
+    input.addEventListener('change', () => { const f = input.files && input.files[0]; input.value = ''; read(f); });
+    const drop = el('div', { class: 'panel qdrop' }, button, input, says);
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); read(e.dataTransfer.files[0]); });
+    main.appendChild(drop);
   }
 
   // ───────────── add-option form ─────────────
