@@ -478,6 +478,9 @@
   .btn.ghost.printbtn { width: auto; padding: 0 0 10px; font-size: 14px; font-weight: 600; }
   .listbtns { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; }
   .listbtns .btn.ghost { width: auto; margin: 0; padding: 8px 0; min-height: 44px; font-size: 15px; font-weight: 600; }
+  .asrow { cursor: default; align-items: center; }
+  .asrow > .btn.secondary { flex: none; width: auto; margin: 0; padding: 8px 14px; min-height: 44px; font-size: 14px; }
+  .asrow .linkbtn { margin: 4px 0 0; min-height: 32px; }
   /* products from a PDF */
   .qdrop { display: grid; place-items: center; gap: 10px; padding: 44px 16px; border-style: dashed; border-width: 2px; text-align: center; }
   .qdrop.over { border-color: var(--brand); background: var(--tint); }
@@ -683,7 +686,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-81645a2adb.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f5be455427.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1220,6 +1223,7 @@ function bdSendToSelections(base, token, toApp) {
     project.specRoom = outside.length
       ? { name: SPEC_ROOM, title: 'Exterior & construction', level: '', house: true, spec: true, elevations: [], selections: outside }
       : null;
+    layAssigns(project);
     state.project = project;
     if (!state.pruned) { state.pruned = true; setTimeout(() => picStore.prune(800), 5000); }
   }
@@ -1227,7 +1231,7 @@ function bdSendToSelections(base, token, toApp) {
   /** Options sent for a selection and not reviewed yet (corrections to reviewed options aren't counted).
    *  A room's item following the whole-house pick counts what was sent for the whole house. */
   function pendingFor(selection) {
-    const keys = new Set((selection.keys || []).concat(followsHouse(selection) ? houseOf(selection).keys || [] : []));
+    const keys = new Set((selection.keys || []).concat(selection.took || [], followsHouse(selection) ? houseOf(selection).keys || [] : []));
     return (state.project.pending || []).filter(p => !p.edit && (p.selectionKeys || []).some(k => keys.has(k)));
   }
 
@@ -1269,7 +1273,7 @@ function bdSendToSelections(base, token, toApp) {
     }
     const p = (state.project.pending || []).find(x => !x.edit && x.id === id);
     if (!p) return null;
-    const found = (p.selectionKeys || []).length ? allRooms().map(r => ({ r, s: (r.selections || []).find(s => (s.keys || []).some(k => p.selectionKeys.includes(k))) })).find(x => x.s) : null;
+    const found = (p.selectionKeys || []).length ? allRooms().map(r => ({ r, s: (r.selections || []).find(s => (s.keys || []).concat(s.took || []).some(k => p.selectionKeys.includes(k))) })).find(x => x.s) : null;
     return { option: p, selection: found ? found.s : null, room: found ? found.r : allRooms().find(r => r.name === p.room) };
   }
 
@@ -1382,7 +1386,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(moods|mood|quote|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(moods|mood|quote|assign|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1438,6 +1442,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'moods': return renderMoods(main);
       case 'mood': return renderMood(main, v);
       case 'quote': return renderQuote(main, v);
+      case 'assign': return renderAssign(main, v);
     }
   }
 
@@ -2302,7 +2307,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The rooms that have a board to open, floor by floor (the PDF prints in this order too): for the team every room, for the owners the ones shared with them. */
   function moodRooms() {
     const m = moods();
-    return !m ? [] : floorsOf(state.project.rooms).flatMap(f => f.rooms).filter(r => m.rooms[r.name] || (state.role === 'team' && (r.selections || []).length));
+    return !m ? [] : floorsOf(state.project.rooms).flatMap(f => f.rooms).filter(r => m.rooms[r.name] || (state.role === 'team' && ((r.selections || []).length || newItemsPending(r.name).length)));
   }
 
   /** Takes prices out of typed text: a board, its schedule and its PDF never show one. */
@@ -2331,7 +2336,14 @@ function bdSendToSelections(base, token, toApp) {
     const order = state.project.packages || [], rank = s => (order.indexOf(s.package) + 1) || 999;
     const items = (room.selections || []).slice().sort((a, b) => rank(a) - rank(b));
     const found = new Map();
-    items.forEach(s => { const ids = new Set((s.keys || []).map(k => 'item:' + k).concat('item:' + s.id)); found.set(s, claim(p => isItem(p) && ids.has(p.id))); });
+    items.forEach(s => {
+      const ids = new Set((s.keys || []).concat(s.took || []).map(k => 'item:' + k).concat('item:' + s.id)), sent = new Set(optionsFor(s).map(o => 'new:' + o.id));
+      found.set(s, claim(p => isItem(p) && ids.has(p.id)));
+      // A product put on the board as a new item, since matched to this one: its piece stays where it was.
+      const own = claim(p => sent.has(p.id));
+      if (!found.get(s)) found.set(s, own);
+    });
+    const fresh = newItemsPending(room.name).map(o => ({ o: o, piece: claim(p => p.id === 'new:' + o.id) }));
     items.forEach(s => { if (!found.get(s)) found.set(s, claim(p => isItem(p) && plain(p.label) === plain(noPrices(s.label)))); });
 
     items.forEach(s => {
@@ -2339,7 +2351,7 @@ function bdSendToSelections(base, token, toApp) {
       const done = stage(from) === 'done';
       const live = compareList(from);
       const options = done ? live.filter(o => o.status === 'Approved') : live;   // once decided, the board shows what was decided
-      const tried = piece && piece.type === 'option' && !done ? options.findIndex(o => o.id === piece.ref) : -1;
+      const tried = piece && !done && (piece.type === 'option' || /^new:/.test(piece.id)) ? options.findIndex(o => o.id === piece.ref) : -1;
       const at = Math.max(0, tried);
       const o = options[at];
       cards.push({
@@ -2348,6 +2360,12 @@ function bdSendToSelections(base, token, toApp) {
         status: moodStatus(from), image: (o && o.image) || '', color: (piece && piece.color) || '', round: s.package === 'Paint', options: options, at: at
       });
     });
+
+    // Sent in as something new and waiting for Selections Sync.
+    fresh.forEach(({ o, piece }) => cards.push({
+      id: 'new:' + o.id, piece: piece, type: 'selection', ref: o.id, label: noPrices(o.item) || 'New item', desc: noPrices(newItemAbout(o)), status: o.role === 'owner' ? 'Waiting for approval' : 'Waiting on client',
+      image: o.image || '', color: (piece && piece.color) || '', round: o.package === 'Paint', options: [o], at: 0
+    }));
 
     const own = type => saved.filter(p => p.type === type);
     own('idea').forEach(p => {
@@ -3775,6 +3793,13 @@ function bdSendToSelections(base, token, toApp) {
       }
     }
 
+    if (state.role === 'team' && isAdded(selection) && state.project.canAssign) {
+      main.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'assign', item: selection.id }) }, icon('link'), 'Assign to an item from Revit'));
+    }
+    (selection.joined || []).forEach(j => main.appendChild(el('div', { class: 'banner house' },
+      el('div', null, '“' + j.label + '”' + (looking() || state.role === 'owner' ? ' is part of this item.' : ' joins this item at the next Selections Sync.')),
+      state.role === 'team' ? el('div', { class: 'bannerbtns' }, el('button', { class: 'btn ghost', onclick: e => sendAssign(null, { key: j.key, label: j.label, room: room.name }, null, e.currentTarget, () => render()) }, 'Undo')) : null)));
+
     const seeAt = seeItAt(selection);
     if (seeAt) main.appendChild(seeAt);
 
@@ -3826,6 +3851,8 @@ function bdSendToSelections(base, token, toApp) {
     if (open || state.role === 'team') {
       main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'form', id: selection.id }) },
         options.length ? '+ Add another option' : '+ Add an option'));
+      const added = addedHere(selection, room);
+      if (added) main.appendChild(added);
       teamPriority();
     } else {
       main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' }, 'This one is decided. To change it, contact Ballew Designs.'));
@@ -4132,7 +4159,10 @@ function bdSendToSelections(base, token, toApp) {
           chip(o.status),
           o.editPending ? el('span', { class: 'chip pending' }, 'Edited') : null,
           o.link ? el('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer' }, 'View product ↗') : null,
-          canEdit(o) ? el('button', {
+          state.role === 'team' && o.pending && !o.edit && !o.bare ? el('button', {
+            class: 'btn ghost edit', type: 'button', onclick: () => go({ view: 'assign', option: o.id })
+          }, icon('link'), (o.selectionKeys || []).length ? 'Move' : 'Assign to an item') : null,
+          canEdit(o) && !o.bare ? el('button', {
             class: 'btn ghost edit', type: 'button', 'aria-label': 'Edit this option',
             onclick: () => go({ view: 'form', editId: o.id })
           }, icon('edit'), 'Edit') : null)));
@@ -5219,6 +5249,137 @@ function bdSendToSelections(base, token, toApp) {
       preview.replaceChildren(el('img', { class: 'photo-preview', src: src, alt: '' }));
     }).catch(failed);
   }
+
+  // ───────────── "this is the Range": which item an added product is for (team) ─────────────
+  // A product sent in as something new (from a PDF, say) can be matched to an item from Revit. One still waiting for
+  // Selections Sync is simply pointed at the item (apiAssign). One that's been through a sync has a row of its own, so
+  // the next sync moves it (apiAssignItem); until then layAssigns shows it where it's going.
+
+  /** An item added on the page or in the workbook, not from the model. */
+  function isAdded(s) { return !!(s && (s.keys || []).length) && s.keys.every(k => /^MANUAL-/.test(k)); }
+
+  /** An item from the model that can still be given a product. */
+  function canTake(s) { return !isAdded(s) && !followsHouse(s) && stage(s) !== 'done'; }
+
+  /** Puts added items on the items they were matched to, as the next sync will. */
+  function layAssigns(project) {
+    const order = ['Needs Selection', 'Options Sent', 'Client Selected', 'Approved', 'Ordered', 'Installed'];
+    (project.assigns || []).forEach(a => {
+      const find = k => { for (const room of project.rooms) { const s = (room.selections || []).find(x => (x.keys || []).includes(k)); if (s) return { room, s }; } return null; };
+      const added = find(a.from), target = find((a.to || [])[0]);
+      if (!added || !target || added.s === target.s) return;
+      const from = added.s, to = target.s;
+      added.room.selections = added.room.selections.filter(s => s !== from);
+      to.options = (to.options || []).concat(from.options || []);
+      to.took = (to.took || []).concat(from.keys);
+      to.joined = (to.joined || []).concat([{ key: a.from, label: from.label }]);
+      if (from.package && from.package !== 'Miscellaneous') to.package = from.package;
+      if (order.indexOf(from.status) > order.indexOf(to.status)) { to.status = from.status; to.open = from.open; to.selected = from.selected; to.decided = from.decided; }
+    });
+  }
+
+  /** A mood board piece goes with its product. */
+  function moveMoodPiece(roomName, fromId, toId) {
+    const m = moods(), board = m && m.rooms[roomName], piece = board && board.pieces.find(p => p.id === fromId);
+    if (!piece) return;
+    if (board.pieces.some(p => p.id === toId)) board.pieces = board.pieces.filter(p => p !== piece);
+    else piece.id = toId;
+    saveMood(roomName);
+  }
+
+  /** o: a waiting option, or null with `item` (an added item that's been synced). target: the item from the model, or null for none. */
+  function sendAssign(o, item, target, button, done) {
+    const project = state.project, name = o ? o.item || optionTitle(o) : item.label;
+    button.disabled = true;
+    const sent = o
+      ? call('apiAssign', BOOT.token, project.folderId, o.id, target ? target.keys : [], myName()).then(r => {
+        project.pending = (project.pending || []).filter(p => p.id !== o.id || p.edit).concat([r.option]);
+      })
+      : call('apiAssignItem', BOOT.token, project.folderId, item.key, target ? target.keys : [], myName()).then(() => call('apiProject', BOOT.token, project.folderId)).then(fresh => {
+        if (state.project !== project) return;
+        setProject(fresh);
+        if (target) moveMoodPiece(item.room, 'item:' + item.key, 'item:' + target.keys[0]);
+      });
+    sent.then(() => {
+      toast(!target ? '“' + name + '” is an item of its own again.' : o ? '“' + name + '” is now an option for ' + target.label + '.' : '“' + name + '” joins ' + target.label + ' at the next Selections Sync.');
+      done();
+    }).catch(err => { button.disabled = false; toast(errorText(err)); });
+  }
+
+  /** "What is this for?": the items from Revit, likeliest first. v.option: a waiting option's id; v.item: an added item's id. */
+  function renderAssign(main, v) {
+    const found = v.option ? findOption(v.option) : findSelection(v.item);
+    if (state.role !== 'team' || !found) { back(); return; }
+    const o = v.option ? found.option : null, added = o ? null : found.selection;
+    const isNew = !o || !(o.selectionKeys || []).length, name = o ? (isNew && o.item) || optionTitle(o) : added.label;
+    const home = (found.room && found.room.name) || (o && o.room), now = o && !isNew ? found.selection : null;
+    if (v.room === undefined) v.room = home;
+    setHeader('What is “' + name + '” for?', roomTitle(home));
+    main.appendChild(el('p', { class: 'hint' }, 'Choose the item from Revit it goes with. ' + (o ? 'It becomes one of that item\'s options right away.' : 'Its options, pick and price move there at the next Selections Sync.')));
+    if (o) main.appendChild(el('div', { class: 'list' }, optionCard(Object.assign({}, o, { bare: true }))));
+
+    const rooms = floorsOf(state.project.rooms).flatMap(f => f.rooms).filter(r => r.name === v.room || (r.selections || []).some(canTake));
+    const room = el('select', null, rooms.map(r => el('option', { value: r.name }, roomTitle(r.name) + (r.level ? ' · ' + r.level.toLowerCase() : ''))));
+    room.value = v.room;
+    const search = el('input', { type: 'search', value: v.find || '', placeholder: 'Find by name or model number', autocomplete: 'off' });
+    main.appendChild(el('div', { class: 'qgrid', style: 'margin-top:14px' }, el('label', null, 'Room', room), el('label', null, 'Find', search)));
+    const list = el('div', { class: 'list', style: 'margin-top:14px' });
+    main.appendChild(list);
+
+    // Appliances are often a bare model number in Revit ("PRD486WDHU", under Furniture), so those come right after items of the same kind.
+    const kind = quoteKind({ title: (o && o.item) || name }), pkg = o ? o.package : added.package;
+    const rank = s => {
+      const k = quoteKind({ title: s.label });
+      return kind && k && k[1] === kind[1] ? 0 : pkg && s.package === pkg ? 1 : /^[A-Z0-9][A-Z0-9 .\/-]{4,}$/.test(s.label) && /\d/.test(s.label) ? 2 : s.unit === 'EA' ? 3 : 4;
+    };
+    const draw = () => {
+      const r = state.project.rooms.find(x => x.name === v.room), words = (v.find || '').toLowerCase().split(/\s+/).filter(Boolean);
+      const items = ((r && r.selections) || []).filter(s => canTake(s) && s !== now && words.every(w => (s.label + ' ' + s.package + ' ' + (s.type || '')).toLowerCase().includes(w)));
+      list.replaceChildren(...items.map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([s]) => {
+        const n = compareList(s).length;
+        const where = r && whereViews({ level: r.level, room: r.name, item: s.id }).length
+          ? el('button', { class: 'btn ghost linkbtn', type: 'button', 'aria-label': 'Where is ' + s.label + '?', onclick: () => go({ view: 'plan', level: r.level, room: r.name, item: s.id }) }, icon('map'), 'Where is it?') : null;
+        return el('div', { class: 'card asrow' },
+          el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), el('div', { class: 'meta' }, [s.package, qty(s), n ? n + (n === 1 ? ' option' : ' options') : 'No options yet'].filter(Boolean).join(' · ')), where),
+          el('button', { class: 'btn secondary', type: 'button', 'aria-label': 'It\'s for ' + s.label,
+            onclick: e => sendAssign(o, added && { key: added.keys[0], label: added.label, room: home }, s, e.currentTarget, () => {
+              if (current() !== v) return;
+              state.stack.pop();
+              if (!o && current().view === 'item') state.stack[state.stack.length - 1] = { view: 'item', id: s.id };   // the added item's own screen is gone
+              render();
+              window.scrollTo(0, 0);
+            }) }, 'This one'));
+      }));
+      if (!items.length) list.appendChild(el('div', { class: 'center' }, words.length ? 'Nothing here by that name.' : 'No open items from Revit in this room.'));
+    };
+    room.addEventListener('change', () => { v.room = room.value; draw(); });
+    search.addEventListener('input', () => { v.find = search.value; draw(); });
+    draw();
+    if (now && o.item) {
+      main.appendChild(el('button', { class: 'btn ghost', type: 'button', onclick: e => sendAssign(o, null, null, e.currentTarget, () => { if (current() === v) back(); }) }, 'Make “' + o.item + '” an item of its own again'));
+    }
+  }
+
+  /** On an item from Revit: the products added in its room that could be for it. */
+  function addedHere(selection, room) {
+    if (state.role !== 'team' || state.capture || room.house || !canTake(selection)) return null;
+    const rows = newItemsPending(room.name).map(o => ({ o: o, name: o.item || optionTitle(o), about: newItemAbout(o), image: o.image }))
+      .concat(state.project.canAssign ? (room.selections || []).filter(s => isAdded(s) && stage(s) !== 'done').map(s => {
+        const first = compareList(s)[0] || {};
+        return { item: { key: s.keys[0], label: s.label, room: room.name }, name: s.label, about: first.summary || '', image: first.image };
+      }) : []);
+    if (!rows.length) return null;
+    return el('details', { class: 'decided' }, el('summary', null, 'Use something already added to this room (' + rows.length + ')'),
+      el('div', { class: 'list', style: 'margin-top:10px' }, rows.map(x => {
+        const pic = el('div', { class: 'thumb sm empty' }, icon('picture'));
+        if (x.image) loadThumb(x.image, pic, 'thumb sm');
+        return el('div', { class: 'card asrow' }, el('div', { style: 'flex:none' }, pic), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name), x.about ? el('div', { class: 'meta' }, x.about) : null),
+          el('button', { class: 'btn secondary', type: 'button', 'aria-label': x.name + ' is for this', onclick: e => { const y = window.scrollY; sendAssign(x.o || null, x.item, selection, e.currentTarget, () => { render(); window.scrollTo(0, y); }); } }, 'It\'s this'));
+      })));
+  }
+
+  /** A new item's product, without its name (or the note that stands in when nothing was typed). */
+  function newItemAbout(o) { return o.manufacturer || o.product || o.finish || o.size ? o.summary : ''; }
 
   // ───────────── products from a manufacturer's PDF (team) ─────────────
   // A quote, a wish list or a "bundle summary" (ZLINE, Ferguson…) with several products on it. The PDF is read here in
