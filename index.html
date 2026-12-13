@@ -316,6 +316,16 @@
   label.card.pick { cursor: pointer; margin: 0; font-size: 16px; color: var(--ink); }
   label.card.pick input { width: 22px; height: 22px; flex: none; accent-color: var(--brand); }
   label.card.pick.on { border-color: var(--brand); box-shadow: 0 0 0 2px #d6cec0 inset; }
+  .acrossbtn { width: auto; margin: 0; }
+  .sectionhead .acrossbtn { margin-left: auto; }
+  .setbtns { margin: 0 0 14px; }
+  .acrosslist .pkg { margin-top: 12px; }
+  .acrosslist summary { flex-wrap: wrap; }
+  .acrosslist .pkgname { flex: 1 1 70%; min-width: 0; }
+  .acrosslist .pkgcount { flex: 1 1 100%; padding-left: 20px; }
+  .acrossfloor { margin: 6px 0 14px; }
+  .acrosshead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .acrosshead .btn.ghost { width: auto; margin: 0; padding: 10px 0; font-size: 14px; }
   .selbar { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; background: var(--bg);
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 14px; border-top: 1px solid var(--line); }
   .selbar .btn.primary { margin-top: 0; flex: 1; }
@@ -541,7 +551,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-61e1747195.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-78adee60ba.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -927,7 +937,7 @@ function bdSendToSelections(base, token, toApp) {
     p.pending = (p.pending || []).filter(x => x.edit || x.id !== m.option.id).concat([m.option]);
     toast('Added from your browser' + (m.target ? ' — ' + m.target : '') + '.');
     const v = current();
-    if (v && v.view !== 'form' && v.view !== 'combine') render();   // never wipe a form being filled in
+    if (v && !/^(form|combine|across|acrossname)$/.test(v.view)) render();   // never wipe a form being filled in
   }
 
   function toast(text) {
@@ -1032,8 +1042,22 @@ function bdSendToSelections(base, token, toApp) {
   /** A "combine" / "separate" request touching this item, waiting for the next sync (newest), or null. */
   function combinePending(s) {
     const keys = new Set((s && s.keys) || []);
-    return ((state.project && state.project.combines) || []).slice().reverse().find(c => (c.keys || []).some(k => keys.has(k))) || null;
+    const set = s && s.shared ? s : s && !s.separate && isSet(houseOf(s)) ? houseOf(s) : null;
+    return ((state.project && state.project.combines) || []).slice().reverse()
+      .find(c => (c.keys || []).some(k => keys.has(k)) || c.across && set && sameName(c.was, set.label)) || null;
   }
+
+  /** What a waiting combine / separate request does to this item: 'Will be …'. */
+  function combineText(c, s) {
+    if (!c.across) return c.name ? 'Will be combined into “' + c.name + '”' : 'Will be separated into its items';
+    if (!c.name) return 'Each room will pick its own';
+    if (s.shared) return 'Its rooms will change (“' + c.name + '”)';
+    return (c.keys || []).some(k => (s.keys || []).includes(k)) ? 'Will be one pick with other rooms, “' + c.name + '”' : 'Will be picked for this room only';
+  }
+
+  /** The same thing in several rooms, combined into one pick (its rooms chosen by hand). */
+  function isSet(h) { return !!(h && h.shared); }
+  function sameName(a, b) { const plain = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(); return plain(a) === plain(b); }
 
   /** "Vanity Base, Vanity Top, Faucet Widespread" — what's in a combined selection. */
   function partsText(s) { return (s.parts || []).map(p => p.label).join(', '); }
@@ -1194,11 +1218,11 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(form|combine|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1235,6 +1259,8 @@ function bdSendToSelections(base, token, toApp) {
       case 'leads': return renderLeads(main);
       case 'import': return renderImport(main);
       case 'combine': return renderCombine(main, v);
+      case 'across': return renderAcross(main, v);
+      case 'acrossname': return renderAcrossName(main, v);
       case 'sent': return renderSent(main, v);
       case 'appinstall': return renderAppInstall(main);
       case 'link': return renderLink(main);
@@ -1795,7 +1821,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The rooms: the whole-house picks, then one floor at a time. */
   function roomList(main) {
     const project = state.project;
-    const head = el('div', { class: 'sectionhead' }, el('h2', { class: 'section' }, 'Rooms'));
+    const head = el('div', { class: 'sectionhead' }, el('h2', { class: 'section' }, 'Rooms'), acrossButton());
     main.appendChild(head);
 
     const roomCard = (name, title, sels, extra, about) => {
@@ -1820,7 +1846,7 @@ function bdSendToSelections(base, token, toApp) {
     // Whole house: windows, doors, trim, recessed lights, switches and outlets… picked once for every room.
     if (project.houseRoom) {
       const hs = project.houseRoom.selections;
-      main.appendChild(roomCard(project.houseRoom.name, 'Whole house', hs, 0, houseKinds(hs) + ' — picked once for every room'));
+      main.appendChild(roomCard(project.houseRoom.name, 'Whole house', hs, 0, houseKinds(hs) + (hs.some(isSet) ? ' — each picked once' : ' — picked once for every room')));
     }
 
     // By floor (bottom up, as Selections Sync ordered them), then room name.
@@ -2281,7 +2307,9 @@ function bdSendToSelections(base, token, toApp) {
         }, icon('map'), 'Where is this?') : null)));
 
     if (room.house && !picking) {
-      main.appendChild(el('p', { class: 'hint' }, 'Each of these is picked once and used in every room. ' +
+      const button = acrossButton();
+      if (button) main.appendChild(button);
+      main.appendChild(el('p', { class: 'hint' }, 'Each of these is picked once and used in every room' + (sels.some(isSet) ? ' it lists. ' : '. ') +
         (looking() ? 'A room that has its own pick says so.'
           : state.role === 'team' ? 'A room that needs something different (a decorative wall) can be picked separately from that room\'s item.'
           : 'If a room needs something different, Ballew Designs can pick it separately.')));
@@ -2398,7 +2426,7 @@ function bdSendToSelections(base, token, toApp) {
       line = el('div', { class: 'meta' }, 'Pick removed — opens again at the next update');
     } else if (st === 'done') {
       line = el('div', { class: 'picked' }, '✓ ', selectedText(s) || 'Decided');
-    } else if (st === 'waiting') {
+    } else if (st === 'waiting' && (lead || !followsHouse(s))) {
       const word = lead && lead.pending ? 'Sent: ' : lead && lead.role === 'owner' ? 'Picked: ' : 'Suggested: ';
       line = el('div', { class: 'meta' },
         lead ? el('span', null, word, el('strong', null, lead.summary || optionTitle(lead))) : 'Waiting for approval',
@@ -2406,14 +2434,13 @@ function bdSendToSelections(base, token, toApp) {
     } else if (followsHouse(s)) {
       const h = houseOf(s);
       const hl = optionsFor(h).filter(o => o.status !== 'Not Chosen').length;
-      line = el('div', { class: 'meta' }, icon('house'), 'Whole-house pick · ' + (hl ? hl + ' option' + (hl === 1 ? '' : 's') : noOptionsText(true)));
+      line = el('div', { class: 'meta' }, icon(isSet(h) ? 'link' : 'house'), (isSet(h) ? 'Picked with other rooms · ' : 'Whole-house pick · ') + (hl ? hl + ' option' + (hl === 1 ? '' : 's') : noOptionsText(true)));
     } else {
       line = el('div', { class: 'meta' }, s.parts ? icon('link') : null, [s.parts ? partsText(s) : s.spread || qty(s), looking() ? '' : live.length ? live.length + ' option' + (live.length === 1 ? '' : 's') + ' to look at' : noOptionsText(),
         s.separate === true ? 'picked for this room' : ''].filter(Boolean).join(' · '));
     }
     const waitingCombine = combinePending(s);
-    const combineNote = waitingCombine ? el('div', { class: 'meta waitnote' }, waitingCombine.name ? icon('link') : null, waitingCombine.name
-      ? 'Combining into “' + waitingCombine.name + '” at the next update' : 'Separating at the next update') : null;
+    const combineNote = waitingCombine ? el('div', { class: 'meta waitnote' }, waitingCombine.name ? icon('link') : null, combineText(waitingCombine, s) + ' at the next update') : null;
 
     const thumb = lead && lead.image ? el('div', { class: 'thumb sm loading' }) : null;
     if (thumb) loadThumb(lead.image, thumb, 'thumb sm');
@@ -2461,9 +2488,8 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('div', { class: 'banner house' },
         selection.parts ? el('div', null, el('strong', null, 'Ordered as one: '), partsText(selection),
           el('div', { class: 'hint', style: 'margin:4px 0 0' }, looking() ? 'One pick covers all of these.' : 'Options and the pick cover all of these, with one price.')) : null,
-        waitingCombine ? el('div', null, waitingCombine.name
-          ? 'Will be combined into “' + waitingCombine.name + '” after the next update' + (waitingCombine.role === 'owner' && state.role === 'team' ? ' (asked by ' + (waitingCombine.by || 'the owners') + ' — reviewed at Selections Sync).' : '.')
-          : 'Will be separated into its items after the next update.') : null,
+        waitingCombine ? el('div', null, combineText(waitingCombine, selection) + ' after the next update' +
+          (waitingCombine.role === 'owner' && state.role === 'team' ? ' (asked by ' + (waitingCombine.by || 'the owners') + ' — reviewed at Selections Sync).' : '.')) : null,
         selection.parts && !waitingCombine && !room.house && !looking() ? el('div', { class: 'bannerbtns' }, el('button', {
           class: 'btn ghost', onclick: ev => sendCombine(selection.keys || [], '', ev.currentTarget)
         }, 'Separate into its items')) : null));
@@ -2473,6 +2499,11 @@ function bdSendToSelections(base, token, toApp) {
         class: 'btn ghost planbtn', style: 'margin:-6px 0 10px',
         onclick: () => go({ view: 'plan', level: room.level, room: room.name, item: selection.id })
       }, icon('map'), 'Where does this go?'));
+    }
+    if (!room.house && !looking() && canShare(selection) && (/ — /.test(selection.label) || sameKind(selection).length > 1)) {
+      main.appendChild(el('button', {
+        class: 'btn ghost planbtn acrossbtn', onclick: () => go({ view: 'across', pkg: selection.package, from: selection.id, ids: new Set([selection.id]) })
+      }, icon('link'), 'Same product in other rooms…'));
     }
 
     const prio = priorityOf(selection);
@@ -2484,11 +2515,11 @@ function bdSendToSelections(base, token, toApp) {
     if (followsHouse(selection) || (selection.separate && house)) {
       const separate = waitingScope ? waitingScope.scope === 'room' : selection.separate;
       main.appendChild(el('div', { class: 'banner house' },
-        el('div', null, separate
+        el('div', null, isSet(house) && !separate ? 'Picked once with other rooms: ' + house.label + ' (' + house.spread + ').' : separate
           ? (waitingScope ? 'Will be picked separately for this room after the next Selections Sync.' : 'Picked separately for this room — not the whole-house ' + house.label + '.')
           : (waitingScope ? 'Will go back to the whole-house pick after the next Selections Sync.' : 'Uses the whole-house pick for ' + house.label + ' (' + house.spread + ').')),
         el('div', { class: 'bannerbtns' },
-          !separate ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'item', id: house.id }) }, 'Open the whole-house pick ›') : null,
+          !separate ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'item', id: house.id }) }, isSet(house) ? 'Open the shared pick ›' : 'Open the whole-house pick ›') : null,
           state.role === 'team' && !waitingScope ? el('button', {
             class: 'btn ghost', onclick: ev => setScope(selection, separate ? 'house' : 'room', ev.currentTarget)
           }, separate ? 'Use the whole-house pick' : 'Pick separately for this room') : null)));
@@ -2501,6 +2532,14 @@ function bdSendToSelections(base, token, toApp) {
       if ((selection.separate || []).length) {
         main.appendChild(el('div', { class: 'meta', style: 'margin:-6px 0 10px' },
           'Picked separately: ' + selection.separate.map(r => roomTitle(r.name)).join(', ')));
+      }
+      if (isSet(selection) && !looking() && !waitingCombine) {
+        main.appendChild(el('div', { class: 'bannerbtns setbtns' },
+          el('button', { class: 'btn secondary', onclick: () => go({ view: 'across', set: selection.id, pkg: selection.package }) }, 'Add or remove rooms…'),
+          el('button', { class: 'btn ghost', onclick: ev => {
+            const keys = [].concat(...(selection.rooms || []).map(r => r.keys || []));
+            if (confirm('Go back to one pick per room? Each room keeps a copy of the options.')) sendCombine(keys, '', ev.currentTarget, null, {});
+          } }, 'Each room picks its own')));
       }
     }
 
@@ -2590,10 +2629,213 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(button);
   }
 
-  /** Sends a combine (name) or separate (blank name) request, then shows it as waiting. */
-  function sendCombine(keys, name, button, after) {
+  // ───────────── one selection across rooms ─────────────
+  // The wood floor in nine rooms, picked once. The team or the owners tick which rooms' items are the same; from the next
+  // Selections Sync they're one item under Whole house, and approving an option fills every room.
+
+  /** The item without its count: 'Sconce Vanity ×2' and 'Sconce Vanity' are the same thing. */
+  function kindName(s) { return s.label.replace(/ ×\d+$/, ''); }
+  function kindKey(s) { return (s.package || '') + '|' + (s.type || '') + '|' + kindName(s); }
+
+  /** Can be ticked: a single item picked by room (not in another set, not the whole house's) that isn't ordered yet. */
+  function canShare(s) { return !s.parts && !houseOf(s) && s.status !== 'Ordered' && s.status !== 'Installed' && !combinePending(s); }
+
+  function sameKind(s) { return state.project.rooms.flatMap(r => r.selections || []).filter(x => kindKey(x) === kindKey(s)); }
+
+  function acrossButton() {
+    if (looking()) return null;
+    const seen = {};
+    const any = state.project.rooms.some(r => (r.selections || []).some(s => canShare(s) && (seen[kindKey(s)] = (seen[kindKey(s)] || 0) + 1) > 1));
+    return any ? el('button', { class: 'btn ghost planbtn acrossbtn', onclick: () => go({ view: 'across', ids: new Set() }) }, icon('link'), 'Combine across rooms') : null;
+  }
+
+  /** '872 SF', or '4' for things that are counted. */
+  function sumQty(items) {
+    const n = items.reduce((t, s) => t + (s.quantity || 0), 0), unit = (items[0] || {}).unit || '';
+    return unit && unit !== 'EA' ? Math.round(n).toLocaleString() + ' ' + unit : String(Math.round(n));
+  }
+
+  /** [{ name, items }] by floor, in the order the rooms come. */
+  function byFloor(items) {
+    const floors = [];
+    items.forEach(x => {
+      const name = x.room.level || 'Other';
+      let f = floors.find(y => y.name === name);
+      if (!f) floors.push(f = { name: name, items: [] });
+      f.items.push(x);
+    });
+    return floors;
+  }
+
+  function inSet(set, s) { return !!set && s.house === set.id && !s.separate; }
+
+  /** v: ids ticked, pkg shown, from (the item it was opened from) or set (the one being changed). */
+  function renderAcross(main, v) {
+    const set = v.set ? (findSelection(v.set) || {}).selection : null;
+    if (v.set && !set) { back(); return; }
+    const all = [];
+    state.project.rooms.forEach(room => (room.selections || []).forEach(s => { if (inSet(set, s) || canShare(s)) all.push({ s, room }); }));
+    if (!v.ids) v.ids = new Set(all.filter(x => inSet(set, x.s)).map(x => x.s.id));
+
+    setHeader(set ? 'Rooms in “' + set.label + '”' : 'Combine across rooms');
+    main.appendChild(el('p', { class: 'hint' }, set
+      ? 'Tick the rooms that get the same product. The ones you untick pick their own again.'
+      : 'Tick everything that will be the same product. You\'ll pick it once, and every room you ticked gets it.'));
+
+    const order = state.project.packages || [];
+    const packages = Array.from(new Set(all.map(x => x.s.package || 'Other')))
+      .sort((a, b) => ((order.indexOf(a) + 1) || 999) - ((order.indexOf(b) + 1) || 999) || a.localeCompare(b));
+    if (!packages.length) { main.appendChild(el('div', { class: 'center' }, 'Nothing here can be combined across rooms.')); return; }
+    if (!packages.includes(v.pkg)) v.pkg = packages.find(p => p === 'Flooring') || packages[0];
+
+    const pills = el('div', { class: 'seg', role: 'group', 'aria-label': 'Kind' });
+    const body = el('div', { class: 'acrosslist' });
+    const bar = el('div', { class: 'selbar' });
+    [pills, body, bar].forEach(x => main.appendChild(x));
+    const ticked = () => all.filter(x => v.ids.has(x.s.id));
+
+    const pill = p => el('button', { type: 'button', onclick: () => { v.pkg = p; drawList(); refresh(); } }, p, el('span', { class: 'n' }));
+    const pillOf = packages.map(p => [p, pills.appendChild(pill(p))]);
+    let redraw = [];
+    const refresh = () => {
+      const picked = ticked(), units = Array.from(new Set(picked.map(x => x.s.unit || '')));
+      pillOf.forEach(([p, b]) => {
+        const n = picked.filter(x => (x.s.package || 'Other') === p).length;
+        b.classList.toggle('on', p === v.pkg);
+        b.setAttribute('aria-pressed', String(p === v.pkg));
+        b.querySelector('.n').textContent = n ? ' ' + n + ' ticked' : '';
+      });
+      redraw.forEach(f => f());
+      bar.replaceChildren(
+        el('button', { class: 'btn ghost', type: 'button', onclick: back }, 'Cancel'),
+        el('button', {
+          class: 'btn primary', type: 'button', disabled: picked.length < 2 || units.length > 1,
+          onclick: () => go({ view: 'acrossname', ids: v.ids, set: v.set })
+        }, units.length > 1 ? 'Counted differently (' + units.join(' and ') + ')' : picked.length < 2 ? 'Tick at least two'
+          : 'Next: ' + picked.length + ' items, ' + sumQty(picked.map(x => x.s)) + ' ›'));
+    };
+
+    const drawList = () => {
+      redraw = [];
+      const kinds = [];
+      all.filter(x => (x.s.package || 'Other') === v.pkg).forEach(x => {
+        const key = kindKey(x.s);
+        let k = kinds.find(y => y.key === key);
+        if (!k) kinds.push(k = { key: key, name: kindName(x.s), type: x.s.type || '', items: [] });
+        k.items.push(x);
+      });
+      // What it was opened from, then what's ticked, then what's in the most rooms.
+      kinds.forEach(k => { k.first = k.items.some(x => x.s.id === v.from) ? 2 : k.items.some(x => v.ids.has(x.s.id)) ? 1 : 0; });
+      kinds.sort((a, b) => b.first - a.first || b.items.length - a.items.length || a.name.localeCompare(b.name));
+      body.replaceChildren(...kinds.map(k => {
+        // Two sizes of one family share a name: add the Revit type.
+        const size = kinds.some(x => x !== k && x.name === k.name) && k.type.includes(':') ? ', ' + k.type.split(':').slice(1).join(':').trim() : '';
+        const count = el('span', { class: 'pkgcount' });
+        redraw.push(() => {
+          const n = k.items.filter(x => v.ids.has(x.s.id)).length;
+          count.textContent = [n ? n + ' ticked' : '', k.items.length + (k.items.length === 1 ? ' room' : ' rooms'), sumQty(k.items.map(x => x.s))].filter(Boolean).join(' · ');
+          count.classList.toggle('ok', n > 0);
+        });
+        return el('details', { class: 'pkg', open: kinds.length === 1 || k.first > 0 },
+          el('summary', null, el('span', { class: 'pkgname' }, k.name + size), count),
+          byFloor(k.items).map(f => el('div', { class: 'acrossfloor' },
+            el('div', { class: 'acrosshead' }, el('span', { class: 'eyebrow' }, f.name), f.items.length > 1 ? tickAll(f) : null),
+            el('div', { class: 'list cols' }, f.items.map(tickRow)))));
+      }));
+    };
+
+    const tickAll = f => {
+      const every = () => f.items.every(x => v.ids.has(x.s.id));
+      const button = el('button', { class: 'btn ghost', type: 'button', onclick: () => {
+        const on = every();
+        f.items.forEach(x => { if (on) v.ids.delete(x.s.id); else v.ids.add(x.s.id); });
+        refresh();
+      } });
+      redraw.push(() => {
+        button.textContent = every() ? 'Untick all' : 'Tick all ' + f.items.length;
+        button.setAttribute('aria-label', button.textContent + ', ' + f.name);
+      });
+      return button;
+    };
+
+    const tickRow = ({ s, room }) => {
+      const box = el('input', { type: 'checkbox' });
+      box.addEventListener('change', () => { if (box.checked) v.ids.add(s.id); else v.ids.delete(s.id); refresh(); });
+      // Two floors in one room (tile over part of it, or one modeled on top of the other): say what else is there.
+      const surface = (s.label.match(/^(Floor|Ceiling) — /) || [''])[0];
+      const others = surface ? (room.selections || []).filter(x => x !== s && x.label.startsWith(surface)).map(x => x.label.slice(surface.length)) : [];
+      const row = el('label', { class: 'card item pick' }, box,
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, roomTitle(room.name)),
+          el('div', { class: 'meta' }, [qty(s), stage(s) === 'done' && selectedText(s) ? '✓ ' + selectedText(s) : ''].filter(Boolean).join(' · ')),
+          others.length ? el('div', { class: 'meta' }, 'This room also has ' + others.join(' and ')) : null));
+      redraw.push(() => { box.checked = v.ids.has(s.id); row.classList.toggle('on', box.checked); });
+      return row;
+    };
+
+    drawList();
+    refresh();
+  }
+
+  /** 'Ash Hardwood Flooring, Herringbone – First Floor', from what's in the most of the ticked rooms. */
+  function acrossName(items) {
+    const count = {};
+    items.forEach(x => { const k = kindName(x.s); count[k] = (count[k] || 0) + 1; });
+    const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0] || '';
+    const surface = (top.match(/^(Wall|Ceiling) — /) || [])[1];
+    const what = top.replace(/^(Floor|Wall|Ceiling) — /, '').replace(/\s*\([A-Z0-9]{4,8}\)$/, '').trim() + (surface ? ' ' + surface.toLowerCase() + 's' : '');
+    const floors = byFloor(items);
+    const where = floors.length === 1 && floors[0].name !== 'Other' ? ' – ' + floors[0].name.toLowerCase().replace(/(^|[\s.])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : '';
+    return what.slice(0, 60 - where.length).trim() + where;
+  }
+
+  function renderAcrossName(main, v) {
+    const set = v.set ? (findSelection(v.set) || {}).selection : null;
+    const items = [];
+    state.project.rooms.forEach(room => (room.selections || []).forEach(s => { if (v.ids.has(s.id)) items.push({ s, room }); }));
+    if (items.length < 2) { back(); return; }
+    setHeader(set ? 'Change “' + set.label + '”' : 'One pick for ' + items.length + ' items');
+
+    const material = x => kindName(x.s).replace(/^(Floor|Wall|Ceiling) — /, '');
+    const mixed = new Set(items.map(material)).size > 1;
+    const leaving = set ? (set.rooms || []).filter(r => !items.some(x => inSet(set, x.s) && x.room.name === r.name)).map(r => roomTitle(r.name)) : [];
+    main.appendChild(el('div', { class: 'banner' },
+      el('strong', null, 'One selection, ' + sumQty(items.map(x => x.s)) + ':'),
+      el('ul', { class: 'targets' }, byFloor(items).map(f => el('li', null, f.name + ': ' +
+        f.items.map(x => roomTitle(x.room.name) + (mixed ? ' (' + material(x) + ')' : '')).join(', ')))),
+      leaving.length ? el('div', { style: 'margin-top:6px' }, 'Picking their own again: ' + leaving.join(', ')) : null));
+
+    const joining = items.filter(x => !inSet(set, x.s));
+    const own = joining.filter(x => stage(x.s) === 'done');
+    if (set && stage(set) === 'done' && joining.length) {
+      main.appendChild(el('div', { class: 'banner' }, 'This is already decided (' + (selectedText(set) || 'see its pick') + '). The rooms you\'re adding get it too' +
+        (own.length ? ', in place of their own pick: ' + own.map(x => roomTitle(x.room.name)).join(', ') : '') + '.'));
+    } else if (own.length) {
+      main.appendChild(el('div', { class: 'banner' }, 'Already decided by itself: ' +
+        own.map(x => roomTitle(x.room.name) + (selectedText(x.s) ? ' (' + selectedText(x.s) + ')' : '')).join(', ') +
+        '. Unless every room has the same pick, it becomes an option for all of them, to approve once.'));
+    }
+
+    const input = el('input', { type: 'text', id: 'acrossName', maxlength: 60, value: set ? set.label : acrossName(items), placeholder: 'e.g. Wood floor – First Floor' });
+    main.appendChild(fieldRow('Name', input));
+    main.appendChild(el('p', { class: 'hint' }, (state.role === 'team' ? 'It changes at the next Selections Sync.' : 'Ballew Designs looks it over at the next update.') +
+      (set ? '' : ' Then it\'s one item under Whole house. Options already added for any of these rooms come with it.')));
+    const button = el('button', { class: 'btn primary' }, set ? 'Save' : 'Combine');
+    button.addEventListener('click', () => {
+      const name = input.value.trim();
+      if (!name) { toast('Give it a name, like “Wood floor – First Floor”.'); input.focus(); return; }
+      const taken = (state.project.house || []).some(h => h !== set && sameName(h.label, name)) ||
+        (state.project.combines || []).some(c => c.across && c.name && sameName(c.name, name));
+      if (taken) { toast('There\'s already a selection called “' + name + '”. Use another name.'); input.focus(); return; }
+      sendCombine([].concat(...items.map(x => x.s.keys || [])), name, button, () => { state.stack.splice(-2); window.scrollTo(0, 0); }, { was: set ? set.label : '' });
+    });
+    main.appendChild(button);
+  }
+
+  /** Sends a combine (name) or separate (blank name) request, then shows it as waiting. `across`: items in several rooms ({ was }). */
+  function sendCombine(keys, name, button, after, across) {
     if (button) button.disabled = true;
-    call('apiCombine', BOOT.token, state.project.folderId, keys, name, myName()).then(saved => {
+    call('apiCombine', BOOT.token, state.project.folderId, keys, name, myName(), across || null).then(saved => {
       state.project.combines = (state.project.combines || []).concat([saved]);
       toast(name ? 'Combined at the next update.' : 'Separated at the next update.');
       if (after) after();
@@ -4963,7 +5205,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!hasCapture(product) || !BOOT.token || looking()) return;
     const v = current();
     if (!v || v.view === 'loading') { arriving = product; return; }
-    if (state.typed && /^(form|combine|phase|leads|import|vendorsetup|vendorbook|vendoredit|specedit)$/.test(v.view) && !confirm('Add "' + (product.title || product.url) + '" now? What you\'ve typed on this screen hasn\'t been saved and will be lost.')) return;
+    if (state.typed && /^(form|combine|acrossname|phase|leads|import|vendorsetup|vendorbook|vendoredit|specedit)$/.test(v.view) && !confirm('Add "' + (product.title || product.url) + '" now? What you\'ve typed on this screen hasn\'t been saved and will be lost.')) return;
     state.typed = false;
     state.capture = Object.assign({}, product);
     state.captureTo = null;
