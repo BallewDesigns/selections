@@ -599,6 +599,10 @@
   .mood:not(.look) .msched tbody tr { cursor: pointer; }
   .msched tr.on td { background: var(--tint); }
   .msched button.mletter { cursor: pointer; width: 28px; height: 28px; }
+  .mprice { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mpdf .mpricebox { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 15px; cursor: pointer; }
+  .mpdf .mpricebox input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; padding: 0; accent-color: var(--brand); }
+  .mpricebox .meta { display: block; font-size: 12px; margin: 2px 0 0; }
   .mst { font-weight: 600; color: #52697b; } .mst.done { color: var(--done); } .mst.wait { color: #8a6320; }
   main > .mpdf { max-width: 460px; margin-top: 24px; }
   @media screen and (min-width: 1000px) {
@@ -629,6 +633,7 @@
   .mp-row { display: flex; gap: 6pt; padding: 3.5pt 0; border-bottom: .5pt solid #e7e1d6; break-inside: avoid; }
   .small .mp-row { padding: 2.5pt 0; } .tiny .mp-row { padding: 1.5pt 0; }
   .mp-row .mletter { width: 13pt; height: 13pt; font-size: 6.5pt; border: 0; }
+  .mp-what { flex: 1; min-width: 0; } .mp-price { float: right; margin-left: 6pt; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .mp-row em { color: #6b6660; }
   .mp-foot { font-size: 7.5pt; color: #6b6660; border-top: .5pt solid #e7e1d6; padding-top: 4pt; margin-top: 6pt; }
   #printsheet { display: none; }
@@ -717,7 +722,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d1f2a8686f.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-fc8bfc825b.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -2327,7 +2332,8 @@ function bdSendToSelections(base, token, toApp) {
 
   // ───────────── mood boards ─────────────
   // One board per room: the room's real picks put together on a 4:3 sheet to see whether they look right as a set. The
-  // team arranges it; the owners can be shown a board to look at. Prices are never on one. Places and sizes are percents
+  // team arranges it; the owners can be shown a board to look at, never with a price. The team can turn prices on for
+  // itself, on the schedule and the PDF (showPrices). Places and sizes are percents
   // of the board, so a board looks the same on any screen and on paper. Saved by apiSaveMoodBoard, a room at a time.
 
   const MOOD_FINISHES = {
@@ -2351,7 +2357,18 @@ function bdSendToSelections(base, token, toApp) {
     return !m ? [] : floorsOf(state.project.rooms).flatMap(f => f.rooms).filter(r => m.rooms[r.name] || (state.role === 'team' && ((r.selections || []).length || newItemsPending(r.name).length)));
   }
 
-  /** Takes prices out of typed text: a board, its schedule and its PDF never show one. */
+  /** Whether the team has prices turned on for the schedule and the PDF. Kept on this device, and never on for anyone else. */
+  function showPrices() { try { return state.role === 'team' && localStorage.getItem('bd-mood-prices') === '1'; } catch (e) { return false; } }
+
+  /** "$122 each × 3", "$4.50 / SF × 154 SF", "$6,199.99 list": an option's price and how many the item needs. '' for the owners. */
+  function moodPrice(o, s) {
+    const price = o ? priceText(o) : '', n = (s && s.quantity) || 0, unit = (s && s.unit) || 'EA', per = / \/ (.+)$/.exec(price);
+    if (!price) return '';
+    const many = !per && unit === 'EA' && n > 1 ? ' each × ' + Math.round(n) : per && per[1] === unit && n ? ' × ' + Math.round(n).toLocaleString('en-US') + ' ' + unit : '';
+    return price + (/list price \(MSRP\)/.test(o.notes || '') ? ' list' : '') + many;
+  }
+
+  /** Takes prices out of typed text: a price only ever shows where showPrices puts it. */
   function noPrices(text) {
     return String(text || '').replace(/(US)?\$\s*\d[\d,]*(\.\d+)?\s*k?(\s*(\/|per)\s*[a-z.]+)?/gi, '').replace(/\b\d[\d,]*(\.\d+)?\s*(dollars|USD)\b/gi, '')
       .replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/ +([.,;:])/g, '$1').replace(/^[\s,;:]+|[\s,;:]+$/g, '');
@@ -2400,7 +2417,7 @@ function bdSendToSelections(base, token, toApp) {
       cards.push({
         id: piece ? piece.id : 'item:' + ((s.keys || [])[0] || s.id), piece: piece, type: tried >= 0 ? 'option' : 'selection', ref: tried >= 0 ? o.id : s.id,
         label: noPrices(paint || itemPaint(s) ? itemName(s).replace(/ — SW \d{4}.*$/, ' paint') : s.label), desc: noPrices(done ? selectedText(from) || (o && optionTitle(o)) || 'Decided' : o ? optionTitle(o) : about || noOptionsText()),
-        paint: paint, sel: PAINTED.test(s.package) && !done ? from.id : '',
+        price: moodPrice(o, s), paint: paint, sel: PAINTED.test(s.package) && !done ? from.id : '',
         status: moodStatus(from), image: (o && o.image) || '', color: (paint && paint.hex) || (piece && piece.color) || '', round: s.package === 'Paint', options: options, at: at
       });
     });
@@ -2408,7 +2425,7 @@ function bdSendToSelections(base, token, toApp) {
     // Sent in as something new and waiting for Selections Sync.
     fresh.forEach(({ o, piece }) => cards.push({
       id: 'new:' + o.id, piece: piece, type: 'selection', ref: o.id, label: noPrices(o.item) || 'New item', desc: noPrices(newItemAbout(o)), status: o.role === 'owner' ? 'Waiting for approval' : 'Waiting on client',
-      image: o.image || '', color: (piece && piece.color) || '', round: o.package === 'Paint', options: [o], at: 0
+      price: moodPrice(o), image: o.image || '', color: (piece && piece.color) || '', round: o.package === 'Paint', options: [o], at: 0
     }));
 
     const own = type => saved.filter(p => p.type === type);
@@ -3095,13 +3112,14 @@ function bdSendToSelections(base, token, toApp) {
     }
 
     function drawSchedule() {
+      const prices = showPrices();
       schedule.replaceChildren(el('table', { class: 'ltable' },
-        el('thead', null, el('tr', null, ['Mark', 'Item', 'Description', 'Status'].map(t => el('th', null, t)))),
+        el('thead', null, el('tr', null, ['Mark', 'Item', 'Description', prices ? 'Price' : '', 'Status'].filter(Boolean).map(t => el('th', null, t)))),
         el('tbody', null, cards.placed.map(c => {
           const on = team && c.piece.id === v.sel;
           return el('tr', { class: on ? 'on' : '', onclick: team ? () => { select(c.piece.id); sheet.focus({ preventScroll: true }); } : null },
             el('td', null, team ? el('button', { class: 'mletter', type: 'button', 'aria-label': 'Choose ' + c.letter + ', ' + c.label, 'aria-pressed': String(on) }, c.letter) : el('span', { class: 'mletter' }, c.letter)),
-            el('td', null, el('strong', null, c.label)), el('td', null, c.desc), el('td', { class: 'mst ' + moodStatusClass(c.status) }, c.status));
+            el('td', null, el('strong', null, c.label)), el('td', null, c.desc), prices ? el('td', { class: 'mprice' }, c.price || '—') : null, el('td', { class: 'mst ' + moodStatusClass(c.status) }, c.status));
         }))));
     }
 
@@ -3109,7 +3127,7 @@ function bdSendToSelections(base, token, toApp) {
       const box = el('input', { type: 'checkbox', checked: board.shared });
       box.addEventListener('change', () => { board.shared = box.checked; save(); });
       return el('label', { class: 'panel mshare' }, box,
-        el('span', null, el('strong', null, 'Show to the owners'), el('span', { class: 'meta' }, 'The board and its schedule, to look at only. No prices.')));
+        el('span', null, el('strong', null, 'Show to the owners'), el('span', { class: 'meta' }, 'The board and its schedule, to look at only. They never see prices here.')));
     }
 
     if (team) {
@@ -3144,7 +3162,7 @@ function bdSendToSelections(base, token, toApp) {
       el('div', { class: 'mmain' }, note, sheet,
         el('div', { class: 'mbar' }, letters, team ? el('span', null, 'Drag to move, corner to resize, arrow keys to nudge.') : null, saved),
         el('h2', { class: 'section' }, 'Schedule'), schedule),
-      team ? el('aside', { class: 'mside' }, panel, tray, shareBox(), moodPdfPanel(room)) : null));
+      team ? el('aside', { class: 'mside' }, panel, tray, shareBox(), moodPdfPanel(room, drawSchedule)) : null));
     drawAll();
   }
 
@@ -3155,8 +3173,13 @@ function bdSendToSelections(base, token, toApp) {
   /** The address on the PDFs: one typed here, else the project's in Revit. */
   function boardAddress() { return moods().address || state.project.address || ''; }
 
-  /** Paper size, address and the print buttons. room: null on the list of boards (all rooms only). */
-  function moodPdfPanel(room) {
+  /** Paper size, address and the print buttons. room: null on the list of boards (all rooms only). changed: prices were turned on or off. */
+  function moodPdfPanel(room, changed) {
+    const prices = el('input', { type: 'checkbox', checked: showPrices() });
+    prices.addEventListener('change', () => {
+      try { localStorage.setItem('bd-mood-prices', prices.checked ? '1' : ''); } catch (e) { toast('This browser is set not to remember it, so prices can\'t be shown.'); prices.checked = false; }
+      if (changed) changed();
+    });
     const paper = el('select', null, Object.keys(MOOD_PAPER).map(k => el('option', { value: k, selected: state.moodPaper === k }, MOOD_PAPER[k].name)));
     paper.addEventListener('change', () => { state.moodPaper = paper.value; });
     const m = moods(), revit = state.project.address || '', from = el('span', { class: 'mfrom' });
@@ -3182,11 +3205,13 @@ function bdSendToSelections(base, token, toApp) {
     };
     return el('section', { class: 'panel mpdf' }, el('div', { class: 'eyebrow' }, 'Print / Save as PDF'),
       el('label', null, 'Paper', paper), el('label', null, 'Address at the top', address, from),
+      el('label', { class: 'mpricebox' }, prices, el('span', null, 'Show prices', el('span', { class: 'meta' }, room ? 'On the schedule here and on the PDF. Check before you share the PDF.' : 'On the PDF. Check before you share it.'))),
       el('div', { class: 'mbtns' }, room ? button('This room', () => [room]) : null, button('All rooms', moodRooms)));
   }
 
   /** One page per room, just as arranged, with the schedule beside it. A schedule too long for its page carries on to the next. */
   async function printMoods(rooms, paper) {
+    const prices = showPrices();
     const day = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     const sheet = el('div', { id: 'printsheet', class: 'moodprint measure ' + paper });
     const old = document.getElementById('printsheet');
@@ -3204,7 +3229,7 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'mp-body' }, body), el('div', { class: 'mp-foot' }, MOOD_FOOTER)));
     };
     const line = c => el('div', { class: 'mp-row' }, el('span', { class: 'mletter' }, c.letter),
-      el('div', null, el('strong', null, c.label), el('div', null, c.desc ? c.desc + ' · ' : '', el('em', null, c.status))));
+      el('div', { class: 'mp-what' }, el('strong', null, c.label), prices && c.price ? el('span', { class: 'mp-price' }, c.price) : null, el('div', null, c.desc ? c.desc + ' · ' : '', el('em', null, c.status))));
     const fits = box => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
     const loading = [];
 
