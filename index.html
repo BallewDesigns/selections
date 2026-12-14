@@ -478,6 +478,30 @@
   .btn.ghost.printbtn { width: auto; padding: 0 0 10px; font-size: 14px; font-weight: 600; }
   .listbtns { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; }
   .listbtns .btn.ghost { width: auto; margin: 0; padding: 8px 0; min-height: 44px; font-size: 15px; font-weight: 600; }
+  /* paint: the color book */
+  .swchip { box-shadow: inset 0 0 0 1px rgba(40,34,24,.14); }
+  .thumb.swchip { border: 0; flex: none; }
+  .option .thumb.swchip { align-self: stretch; }
+  .swbig { width: 100%; height: 100%; min-height: 180px; border-radius: 8px; }
+  .swnow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 2px 14px; color: var(--soft-ink); font-size: 15px; }
+  .swdot { width: 26px; height: 26px; border-radius: 50%; flex: none; }
+  .swgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; margin: 12px 0 24px; }
+  .swgrid > .center, .swgrid > .swmore { grid-column: 1 / -1; }
+  .swcard { display: block; padding: 0 0 10px; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; }
+  .swcard .swcolor { display: block; height: 92px; }
+  .swcard .swname { display: block; padding: 8px 10px 0; font-weight: 600; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+  .swcard .meta { display: block; padding: 2px 10px 0; font-size: 12px; color: var(--muted); margin: 0; }
+  .swcard.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+  .swbar { position: sticky; bottom: 0; z-index: 3; background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(40,34,24,.1);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .swbar[hidden] { display: none; }
+  .swpicked { display: flex; flex-wrap: wrap; gap: 6px; max-height: 92px; overflow-y: auto; }
+  .swpick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 6px; font: 500 14px var(--sans); background: #fff; color: var(--ink); border: 1px solid var(--edge); border-radius: 999px; cursor: pointer; }
+  .swset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 12px; }
+  .swset label { flex: 1 1 150px; margin: 8px 0 0; } .swset select, .swset input { margin-top: 4px; }
+  .swset .btn.primary { flex: 1 1 150px; width: auto; margin: 8px 0 0; }
+  .mbook { width: 100%; margin-top: 12px; }
+  @media (max-width: 560px) { .swgrid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .swcard .swcolor { height: 72px; } .swset label { flex-basis: 40%; } }
   .asrow { cursor: default; align-items: center; }
   .asrow > .btn.secondary { flex: none; width: auto; margin: 0; padding: 8px 14px; min-height: 44px; font-size: 14px; }
   .asrow .linkbtn { margin: 4px 0 0; min-height: 32px; }
@@ -686,7 +710,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f5be455427.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-3941701ed5.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -922,6 +946,7 @@ function bdSendToSelections(base, token, toApp) {
 
   // Line icons (24 × 24, drawn in the text color around them).
   const ICONS = {
+    drop: 'M12 3.5c3.6 4.3 5.8 7.4 5.8 10.3a5.8 5.8 0 0 1-11.6 0c0-2.9 2.2-6 5.8-10.3z',
     file: 'M6.5 3.5h7.5l4.5 4.5v12.5h-12zM14 3.5V8h4.5M12.5 17.5v-6M9.8 14l2.7-2.7 2.7 2.7',
     refresh: 'M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.8 3.8v4h-4',
     calendar: 'M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4',
@@ -996,7 +1021,7 @@ function bdSendToSelections(base, token, toApp) {
     // A request that only reads is tried once more after a dropped connection (Google sometimes
     // drops the first one while the script starts up). Ones that save something aren't, so nothing
     // is ever sent twice.
-    const readOnly = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|Cover|Schedule|Thumbs|Lookup|Version)$/.test(fn);
+    const readOnly = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|Cover|Schedule|Thumbs|Lookup|Version|Colors)$/.test(fn);
     const first = readOnly ? send().catch(() => new Promise(r => setTimeout(r, 1200)).then(send)) : send();
     return first.then(r => {
       if (!r.ok) throw new Error('The server didn\'t answer (' + r.status + '). Check your connection and try again.');
@@ -1338,7 +1363,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(loading|error|link|quote|form|combine|across|acrossname|sent|share|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(loading|error|link|quote|colors|form|combine|across|acrossname|sent|share|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
     return el('button', { class: 'refresh', type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
@@ -1386,7 +1411,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(moods|mood|quote|assign|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1443,6 +1468,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'mood': return renderMood(main, v);
       case 'quote': return renderQuote(main, v);
       case 'assign': return renderAssign(main, v);
+      case 'colors': return renderColors(main, v);
     }
   }
 
@@ -1978,6 +2004,7 @@ function bdSendToSelections(base, token, toApp) {
     }
 
     [budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    if (!looking()) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
       side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
@@ -2219,7 +2246,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!done.length) return null;
     return el('section', { class: 'panel' }, el('div', { class: 'eyebrow' }, 'Recently decided'),
       done.map(({ s, room }) => el('button', { class: 'recent', type: 'button', onclick: () => go({ view: 'item', id: s.id }) },
-        el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), el('div', { class: 'meta' }, [roomTitle(room.name), selectedText(s)].filter(Boolean).join(' · '))),
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, [roomTitle(room.name), selectedText(s)].filter(Boolean).join(' · '))),
         el('span', { class: 'meta' }, friendlyDate(s.decided)))));
   }
 
@@ -2354,10 +2381,13 @@ function bdSendToSelections(base, token, toApp) {
       const tried = piece && !done && (piece.type === 'option' || /^new:/.test(piece.id)) ? options.findIndex(o => o.id === piece.ref) : -1;
       const at = Math.max(0, tried);
       const o = options[at];
+      // Paint shows as its color: the option's, or the one in Revit until there is an option.
+      const paint = o ? optionPaint(o) : itemPaint(from), about = paint && !o ? 'SW ' + paint.code + ' ' + [paint.name, paint.sheen].filter(Boolean).join(', ') : '';
       cards.push({
         id: piece ? piece.id : 'item:' + ((s.keys || [])[0] || s.id), piece: piece, type: tried >= 0 ? 'option' : 'selection', ref: tried >= 0 ? o.id : s.id,
-        label: noPrices(s.label), desc: noPrices(done ? selectedText(from) || (o && optionTitle(o)) || 'Decided' : o ? optionTitle(o) : noOptionsText()),
-        status: moodStatus(from), image: (o && o.image) || '', color: (piece && piece.color) || '', round: s.package === 'Paint', options: options, at: at
+        label: noPrices(paint || itemPaint(s) ? itemName(s).replace(/ — SW \d{4}.*$/, ' paint') : s.label), desc: noPrices(done ? selectedText(from) || (o && optionTitle(o)) || 'Decided' : o ? optionTitle(o) : about || noOptionsText()),
+        paint: paint, sel: PAINTED.test(s.package) && !done ? from.id : '',
+        status: moodStatus(from), image: (o && o.image) || '', color: (paint && paint.hex) || (piece && piece.color) || '', round: s.package === 'Paint', options: options, at: at
       });
     });
 
@@ -2928,7 +2958,7 @@ function bdSendToSelections(base, token, toApp) {
       const c = picked();
       panel.hidden = !c;
       if (!c) return;
-      const p = c.piece, own = c.type === 'idea' || c.type === 'swatch', colored = !c.image && !c.file;
+      const p = c.piece, own = c.type === 'idea' || c.type === 'swatch', colored = !c.image && !c.file && !(c.paint && c.paint.hex);
       const button = (text, fn, cls) => el('button', { class: 'btn secondary' + (cls || ''), type: 'button', onclick: fn }, text);
       const typed = (label, key, max, placeholder) => {
         const input = el('input', { value: p[key] || '', maxlength: max, placeholder: placeholder });
@@ -2948,6 +2978,8 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'mbtns' }, button('Smaller', () => grow(c, -3)), button('Bigger', () => grow(c, 3)), button('Bring to front', () => layer(c, true)), button('Send to back', () => layer(c, false))),
         own ? typed('Item', 'label', 160, c.type === 'idea' ? 'e.g. Their kitchen photo' : 'e.g. Walls') : null,
         own ? typed('Description', 'desc', 300, c.type === 'idea' ? 'What to look at' : 'e.g. SW 7008 Alabaster') : null,
+        c.sel ? el('button', { class: 'btn secondary mbook', type: 'button', onclick: () => go({ view: 'colors', item: c.sel, board: { room: room.name, id: p.id } }) }, icon('drop'), c.paint ? 'Change the color' : 'Choose a paint color')
+          : c.type === 'swatch' ? el('button', { class: 'btn secondary mbook', type: 'button', onclick: () => go({ view: 'colors', mood: { room: room.name, id: p.id } }) }, icon('drop'), 'Sherwin-Williams color book') : null,
         colored ? el('div', { class: 'mlabel' }, c.type === 'swatch' ? 'Color or finish' : 'Color, until there\'s a picture') : null,
         colored ? el('div', { class: 'mcolors' }, hex, Object.keys(MOOD_FINISHES).map(f => el('button', {
           type: 'button', class: 'mfinish' + (p.color === f ? ' on' : ''), style: 'background:' + MOOD_FINISHES[f], title: f, 'aria-label': f, 'aria-pressed': String(p.color === f), onclick: () => change(c, { color: f })
@@ -3692,8 +3724,12 @@ function bdSendToSelections(base, token, toApp) {
     const waitingCombine = combinePending(s);
     const combineNote = waitingCombine ? el('div', { class: 'meta waitnote' }, waitingCombine.name ? icon('link') : null, combineText(waitingCombine, s) + ' at the next update') : null;
 
-    const thumb = lead && lead.image ? el('div', { class: 'thumb sm loading' }) : null;
+    let thumb = lead && lead.image ? el('div', { class: 'thumb sm loading' }) : null;
     if (thumb) loadThumb(lead.image, thumb, 'thumb sm');
+    else if (!looking() || st === 'done') {
+      const first = lead || live[0], hex = first ? (first.image ? '' : itemHex(s, first)) : itemHex(s);
+      if (hex) thumb = swatch(hex, 'thumb sm', first ? '' : 'The color in Revit');
+    }
 
     // Short chips so names have room on a phone; decided items say it with the green ✓ line instead.
     const short = st === 'done' ? null
@@ -3705,7 +3741,7 @@ function bdSendToSelections(base, token, toApp) {
 
     return el('button', { class: 'card item ' + st, onclick: () => go({ view: 'item', id: s.id }) },
       thumb,
-      el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), where ? el('div', { class: 'meta' }, where) : null, line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), where ? el('div', { class: 'meta' }, where) : null, line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null),
       short,
       el('span', { class: 'chev' }, '›'));
   }
@@ -3729,7 +3765,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!found) { back(); return; }
     const { room, selection } = found;
     rememberHere({ room: room.name, id: selection.id });
-    setHeader(selection.label, roomTitle(room.name));
+    setHeader(itemName(selection), roomTitle(room.name));
     const st = stage(selection);
 
     main.appendChild(el('div', { class: 'hint' }, [selection.package, selection.parts ? selection.parts.length + ' items in one selection' : selection.spread || qty(selection)].filter(Boolean).join(' · '), ' ', chip(selection.status)));
@@ -3814,6 +3850,9 @@ function bdSendToSelections(base, token, toApp) {
       return;
     }
 
+    const inRevit = itemPaint(selection);
+    if (inRevit) main.appendChild(el('div', { class: 'swnow' }, inRevit.hex ? swatch(inRevit.hex, 'swdot') : null, el('span', null, 'In Revit: SW ' + inRevit.code + ' ' + [inRevit.name, inRevit.sheen, inRevit.line].filter(Boolean).join(' · '))));
+
     const options = optionsFor(selection);
     const approved = options.find(o => o.status === 'Approved');
     const heading = text => el('div', { class: 'opthead' }, el('h2', null, text),
@@ -3851,6 +3890,9 @@ function bdSendToSelections(base, token, toApp) {
     if (open || state.role === 'team') {
       main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'form', id: selection.id }) },
         options.length ? '+ Add another option' : '+ Add an option'));
+      if (PAINTED.test(selection.package) && !state.capture) {
+        main.appendChild(el('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => go({ view: 'colors', item: selection.id }) }, icon('drop'), 'Choose from the color book'));
+      }
       const added = addedHere(selection, room);
       if (added) main.appendChild(added);
       teamPriority();
@@ -4142,12 +4184,13 @@ function bdSendToSelections(base, token, toApp) {
 
   function optionCard(o, selection) {
     const thumb = el('div', { class: 'thumb empty' }, icon('picture'));
+    const paint = o.image ? null : optionPaint(o);
     if (o.image) loadThumb(o.image, thumb, 'thumb', () => openPicture(o.image, optionTitle(o)));
     const by = [o.submittedBy, o.role === 'owner' ? '(owner)' : ''].filter(Boolean).join(' ');
     const cls = 'option' + (o.status === 'Approved' ? ' approved' : o.status === 'Not Chosen' ? ' notchosen' : '');
     const also = alsoFor(o, selection);
     return el('div', { class: cls },
-      thumb,
+      paint && paint.hex ? swatch(paint.hex, 'thumb', 'SW ' + paint.code + ' ' + paint.name) : thumb,
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, (o.favorite ? '★ ' : '') + optionTitle(o)),
         el('div', { class: 'meta' }, (looking() ? [o.finish && 'Finish: ' + o.finish, o.size && 'Size: ' + o.size, o.supplier && 'From ' + o.supplier] : [o.supplier, by, friendlyDate(o.submittedAt || o.submittedDate)]).filter(Boolean).join(' · ')),
@@ -4186,7 +4229,9 @@ function bdSendToSelections(base, token, toApp) {
       class: 'compare', style: '--cols:' + options.length + ';--lines:' + (lines.length + 4), tabindex: '0', role: 'group', 'aria-label': 'Options side by side'
     }, options.map(o => {
       const pic = el('div', { class: 'cmppic' });
-      largePicture(o.image, pic, optionTitle(o), () => openPicture(o.image, optionTitle(o)));
+      const paint = o.image ? null : optionPaint(o);
+      if (paint && paint.hex) pic.replaceChildren(swatch(paint.hex, 'swbig', optionTitle(o)));
+      else largePicture(o.image, pic, optionTitle(o), () => openPicture(o.image, optionTitle(o)));
       return el('section', { class: 'cmpcol' + (o.status === 'Approved' ? ' approved' : '') },
         pic,
         el('div', { class: 'title' }, optionTitle(o)),
@@ -5250,6 +5295,244 @@ function bdSendToSelections(base, token, toApp) {
     }).catch(failed);
   }
 
+  // ───────────── paint: the Sherwin-Williams color book ─────────────
+  // Paint in Revit is named "Paint - Sherwin Williams - ProMar 200 HP Zero VOC - SW6421 - Celery - Semi-Gloss", and the
+  // number is what matters: it's found in an item's name or an option's words, and shown as the color itself.
+  // project.paints ({ code: { name, hex } }) comes with the project and covers the numbers in it. The whole book
+  // (Colors.gs) is fetched the first time it's opened and kept on this device.
+
+  const PAINT_LINES = ['ProMar 200 HP Zero VOC', 'ProMar 200 Zero VOC', 'SuperPaint', 'Duration Home', 'Cashmere', 'Emerald', 'Emerald Urethane Trim Enamel'];
+  const PAINT_SHEENS = ['Flat', 'Matte', 'Eg-Shel', 'Low Sheen', 'Satin', 'Semi-Gloss', 'Gloss'];
+  const PAINTED = /^(Paint|Trim & Millwork|Cabinets|Stairs & Railings)$/;   // packages that offer the book
+  const COLOR_FAMILIES = ['Whites', 'Grays', 'Beiges & browns', 'Reds & pinks', 'Oranges', 'Yellows', 'Greens', 'Blues', 'Purples', 'Blacks & darks'];
+  const BOOK_KEY = 'bd-swbook-1';
+
+  /** 'SW 7008' in any spelling → '7008'. */
+  function swCode(text) { const m = /(?:^|[^A-Z0-9])SW[\s#-]*(\d{4})(?!\d)/i.exec(String(text || '')); return m ? m[1] : ''; }
+
+  /** { code, name, hex } of the paint some words name, or null. hex is '' for a number that isn't in the book. */
+  function paintIn(text) {
+    const code = swCode(text);
+    if (!code) return null;
+    const known = ((state.project && state.project.paints) || {})[code] || {};
+    return { code: code, name: known.name || '', hex: known.hex ? '#' + known.hex : '' };
+  }
+
+  function optionPaint(o) { return o ? paintIn([o.product, o.finish, o.summary].join(' ')) : null; }
+
+  /** What Revit says an item is painted: { code, name, hex, line, sheen }, or null. */
+  function itemPaint(s) {
+    const text = s.type || s.label, paint = paintIn(text);
+    if (!paint) return null;
+    const parts = String(text).split(' - ').map(x => x.trim()), at = parts.findIndex(x => swCode(x));
+    const sheen = parts.slice(at + 1).reverse().find(x => PAINT_SHEENS.some(y => y.toLowerCase() === x.toLowerCase())) || '';
+    const brand = parts.findIndex(x => /sherwin/i.test(x));
+    return Object.assign(paint, { name: paint.name || parts[at + 1] || '', sheen: sheen, line: brand >= 0 && at > brand + 1 ? parts.slice(brand + 1, at).join(' - ') : '' });
+  }
+
+  /** "Wall — SW 7008 Alabaster, Satin" for a painted surface's long Revit name; any other item's label as it is. */
+  function itemName(s) {
+    const m = /^(.+?) — .*sherwin/i.exec(s.label || ''), paint = m ? itemPaint(s) : null;
+    return paint ? m[1] + ' — SW ' + paint.code + ' ' + [paint.name, paint.sheen].filter(Boolean).join(', ') : s.label;
+  }
+
+  /** The color to show for an item: its pick or first option, else what's in Revit. '' when none of them is a known color. */
+  function itemHex(s, o) { const p = (o && optionPaint(o)) || (!o && itemPaint(s)) || null; return p ? p.hex : ''; }
+
+  function swatch(hex, cls, title) { return el('div', { class: cls + ' swchip', style: 'background:' + hex, title: title || '', role: 'img', 'aria-label': title || 'Color' }); }
+
+  // ── the book ──
+
+  let bookReady = null;
+  function colorBook() {
+    if (bookReady) return bookReady;
+    const read = text => text.split('\n').map(line => {
+      const [code, name, hex, strip, book] = line.split('|');
+      const [r, g, b] = [0, 2, 4].map(i => { const x = parseInt(hex.substr(i, 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b, lrv = Math.round(100 * y);
+      const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), fy = f(y), fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+      const lab = [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+      return { code, name, hex: '#' + hex, strip, designer: book === 'D', lrv, lab, family: familyOf(lab, lrv), find: (code + ' sw' + code + ' sw ' + code + ' ' + name).toLowerCase() };
+    });
+    let kept = '';
+    try { kept = localStorage.getItem(BOOK_KEY) || ''; } catch (e) { /* private mode */ }
+    bookReady = kept ? Promise.resolve(read(kept)) : call('apiColors', BOOT.token).then(text => {
+      const book = read(text);
+      try { localStorage.setItem(BOOK_KEY, text); } catch (e) { /* full, or private mode: fetched again next time */ }
+      return book;
+    });
+    bookReady.catch(() => { bookReady = null; });
+    return bookReady;
+  }
+
+  /** The drawer a color goes in, by how it looks: lab is [lightness, green to red, blue to yellow]. */
+  function familyOf(lab, lrv) {
+    const [light, a, b] = lab, strength = Math.hypot(a, b), hue = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+    if (light < 32 && strength < 9) return 'Blacks & darks';
+    if (lrv >= 74 && strength < 13) return 'Whites';
+    if (strength < 6.5) return 'Grays';
+    if (hue >= 40 && hue < 100 && ((strength < 17 && hue < 93) || (light < 66 && strength < 36))) return 'Beiges & browns';
+    return hue < 42 || hue >= 345 ? 'Reds & pinks' : hue < 74 ? 'Oranges' : hue < 100 ? 'Yellows' : hue < 195 ? 'Greens' : hue < 285 ? 'Blues' : 'Purples';
+  }
+
+  /**
+   * The whole color book, to look through or choose from. v.item: the item it's for (choosing adds options to it);
+   * v.mood: { room, id } puts one color on a swatch piece; neither: pick the item at the bottom.
+   */
+  function renderColors(main, v) {
+    const target = v.item ? findSelection(v.item) : null, one = !!v.mood;
+    if (v.item && !target) { back(); return; }
+    const now = target ? optionPaint(compareList(target.selection)[0]) || itemPaint(target.selection) : null, revit = target ? itemPaint(target.selection) : null;
+    setHeader('Color book', target ? itemName(target.selection) + ' · ' + roomTitle(target.room.name) : 'Sherwin-Williams');
+    v.picked = v.picked || [];
+    const search = el('input', { type: 'search', value: v.find || '', placeholder: 'Name or number, e.g. Alabaster or 7008', autocomplete: 'off', 'aria-label': 'Find a color' });
+    const pills = el('div', { class: 'seg', style: 'margin:12px 0 8px', role: 'group', 'aria-label': 'Color families' }), grid = el('div', { class: 'swgrid' }), count = el('div', { class: 'meta', role: 'status' }), bar = el('div', { class: 'swbar' });
+    main.appendChild(el('p', { class: 'hint' }, one ? 'Tap the color to use.' : 'Tap a color to choose it. You can choose several to compare as options. Colors on a screen are close, not exact: check a real sample.'));
+    if (now) main.appendChild(el('div', { class: 'swnow' }, now.hex ? swatch(now.hex, 'swdot') : null, el('span', null, 'Now: SW ' + now.code + ' ' + now.name),
+      el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.find = ''; v.near = now.code; v.family = ''; search.value = ''; draw(); } }, 'Show colors like it')));
+    main.appendChild(search);
+    main.appendChild(pills);
+    main.appendChild(count);
+    main.appendChild(grid);
+    main.appendChild(bar);
+    grid.appendChild(el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Opening the color book…'));
+    let book = [], shown = [], upTo = 0;
+    const byCode = code => book.find(c => c.code === code);
+
+    /** How far apart two colors look. */
+    const apart = (a, b) => Math.hypot(a.lab[0] - b.lab[0], a.lab[1] - b.lab[1], a.lab[2] - b.lab[2]);
+
+    function draw() {
+      const words = (v.find || '').toLowerCase().split(/\s+/).filter(Boolean), near = v.near && byCode(v.near);
+      if (words.length) shown = book.filter(c => words.every(w => c.find.includes(w)));
+      else if (near) {
+        const strip = near.strip ? book.filter(c => c.strip.split('-')[0] === near.strip.split('-')[0]).sort((a, b) => b.lrv - a.lrv) : [];
+        shown = strip.concat(book.filter(c => !strip.includes(c)).sort((a, b) => apart(a, near) - apart(b, near)).slice(0, 48));
+      } else shown = v.family ? book.filter(c => c.family === v.family).sort((a, b) => b.lrv - a.lrv) : book;
+      count.textContent = !words.length && near ? 'Colors like SW ' + near.code + ' ' + near.name + (near.strip ? ': its own fan deck strip first, then the closest' : '') : shown.length.toLocaleString() + (shown.length === 1 ? ' color' : ' colors');
+      pills.replaceChildren(...['All'].concat(COLOR_FAMILIES).map(f => {
+        const on = !words.length && !near && (f === 'All' ? !v.family : v.family === f);
+        return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick: () => { v.family = f === 'All' ? '' : f; v.find = v.near = ''; search.value = ''; draw(); } }, f);
+      }));
+      upTo = 0;
+      grid.replaceChildren();
+      more();
+      if (!shown.length) {
+        grid.appendChild(el('div', { class: 'center' }, 'No color by that name or number. The book is Sherwin-Williams\' 2021 list, so a newer color can be missing.',
+          target ? el('button', { class: 'btn ghost', type: 'button', onclick: () => go({ view: 'form', id: target.selection.id }) }, 'Type it in yourself') : null));
+      }
+    }
+    /** A few rows at a time, more as the end comes into view. */
+    function more() {
+      const end = grid.querySelector('.swmore');
+      if (end) end.remove();
+      shown.slice(upTo, upTo + 180).forEach(c => {
+        const on = v.picked.includes(c.code);
+        grid.appendChild(el('button', { class: 'swcard' + (on ? ' on' : ''), type: 'button', 'data-code': c.code, 'aria-pressed': String(on), onclick: () => choose(c) },
+          el('span', { class: 'swcolor', style: 'background:' + c.hex }), el('span', { class: 'swname' }, c.name), el('span', { class: 'meta' }, 'SW ' + c.code + ' · LRV ' + c.lrv)));
+      });
+      upTo += 180;
+      if (upTo >= shown.length) return;
+      const rest = el('button', { class: 'btn ghost swmore', type: 'button', onclick: more }, 'Show more');
+      grid.appendChild(rest);
+      if (window.IntersectionObserver) {
+        const eye = new IntersectionObserver(seen => { if (!rest.isConnected) eye.disconnect(); else if (seen.some(x => x.isIntersecting)) { eye.disconnect(); more(); } }, { rootMargin: '600px' });
+        eye.observe(rest);
+      }
+    }
+
+    function choose(c) {
+      if (one) {
+        const board = moods() && moodOf(v.mood.room), p = board && board.pieces.find(x => x.id === v.mood.id);
+        if (p) {
+          p.color = c.hex.toLowerCase();
+          p.desc = 'SW ' + c.code + ' ' + c.name;
+          remember(c);
+          saveMood(v.mood.room);
+        }
+        back();
+        return;
+      }
+      v.picked = v.picked.includes(c.code) ? v.picked.filter(x => x !== c.code) : v.picked.concat(c.code);
+      grid.querySelectorAll('.swcard').forEach(n => { const on = v.picked.includes(n.dataset.code); n.classList.toggle('on', on); n.setAttribute('aria-pressed', String(on)); });
+      drawBar();
+    }
+
+    /** The project knows this color from now on, before the next load. */
+    function remember(c) { (state.project.paints = state.project.paints || {})[c.code] = { name: c.name, hex: c.hex.slice(1) }; }
+
+    function drawBar() {
+      const picked = v.picked.map(byCode).filter(Boolean);
+      bar.hidden = !picked.length;
+      if (!picked.length) return;
+      const kept = (key, other) => { try { return localStorage.getItem(key) || other; } catch (e) { return other; } };
+      const list = (options, value) => { const s = el('select', null, Array.from(new Set(options.filter(Boolean))).map(x => el('option', { value: x }, x))); s.value = value; return s; };
+      if (!v.line) v.line = (revit && revit.line) || kept('bd-paint-line', PAINT_LINES[0]);
+      if (!v.sheen) v.sheen = (revit && revit.sheen) || kept('bd-paint-sheen', 'Eg-Shel');
+      const line = list([revit && revit.line, v.line].concat(PAINT_LINES), v.line), sheen = list(PAINT_SHEENS.concat(PAINT_SHEENS.includes(v.sheen) ? [] : [v.sheen]), v.sheen);
+      line.addEventListener('change', () => { v.line = line.value; });
+      sheen.addEventListener('change', () => { v.sheen = sheen.value; });
+      const name = myName() ? null : el('input', { maxlength: 60, autocomplete: 'name', placeholder: 'Your name' });
+
+      let where = null;
+      if (!target) {
+        const rooms = floorsOf(state.project.rooms).flatMap(f => f.rooms).map(r => ({ r, items: (r.selections || []).filter(s => PAINTED.test(s.package) && !followsHouse(s) && stage(s) !== 'done') })).filter(x => x.items.length);
+        const room = el('select', null, rooms.map(x => el('option', { value: x.r.name }, roomTitle(x.r.name)))), item = el('select');
+        const fill = () => { const x = rooms.find(y => y.r.name === room.value); item.replaceChildren(...((x && x.items) || []).map(s => el('option', { value: s.id }, itemName(s)))); if (v.forItem) item.value = v.forItem; if (!item.value && item.options.length) item.selectedIndex = 0; v.forItem = item.value; };
+        if (v.forRoom) room.value = v.forRoom;
+        room.addEventListener('change', () => { v.forRoom = room.value; v.forItem = ''; fill(); });
+        item.addEventListener('change', () => { v.forItem = item.value; });
+        fill();
+        where = rooms.length ? [el('label', null, 'Room', room), el('label', null, 'For', item)] : null;
+      }
+      const team = state.role === 'team';
+      const add = el('button', { class: 'btn primary', type: 'button', disabled: !target && !where, onclick: () => send(picked, add, name) }, picked.length === 1 ? 'Add as an option' : 'Add ' + picked.length + ' options');
+      bar.replaceChildren(...[
+        el('div', { class: 'swpicked' }, picked.map(c => el('button', { class: 'swpick', type: 'button', 'aria-label': 'Take off ' + c.name, title: 'Take off', onclick: () => choose(c) }, swatch(c.hex, 'swdot'), 'SW ' + c.code + ' ' + c.name, ' ×'))),
+        el('div', { class: 'swset' }, where, team ? el('label', null, 'Paint', line) : null, team ? el('label', null, 'Sheen', sheen) : null, name ? el('label', null, 'Your name', name) : null, add),
+        picked.length === 1 ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.near = picked[0].code; v.find = v.family = ''; search.value = ''; draw(); window.scrollTo(0, 0); } }, 'Show colors like it') : null].filter(Boolean));
+    }
+
+    async function send(picked, button, nameBox) {
+      const by = myName() || (nameBox && nameBox.value.trim()), project = state.project, hit = target || findSelection(v.forItem);
+      if (!by) { toast('Please enter your name.'); nameBox.focus(); return; }
+      if (!hit) { toast('Choose what it\'s for.'); return; }
+      try { localStorage.setItem(NAME_KEY, by); if (state.role === 'team') { localStorage.setItem('bd-paint-line', v.line); localStorage.setItem('bd-paint-sheen', v.sheen); } } catch (e) { /* private mode */ }
+      bar.querySelectorAll('button, select, input').forEach(x => { x.disabled = true; });
+      let sent = 0;
+      for (const c of picked) {
+        button.textContent = 'Adding ' + (sent + 1) + ' of ' + picked.length + '…';
+        try {
+          const r = await call('apiSubmit', BOOT.token, project.folderId, {
+            selectionKeys: hit.selection.keys || [], room: hit.room.name, manufacturer: 'Sherwin-Williams', product: 'SW ' + c.code + ' ' + c.name + (v.line ? ' — ' + v.line : ''), finish: v.sheen || '',
+            supplier: 'Sherwin-Williams', submittedBy: by
+          });
+          remember(c);
+          project.pending = (project.pending || []).concat([r.option]);
+          v.picked = v.picked.filter(x => x !== c.code);
+          v.last = r.option.id;
+          sent++;
+        } catch (err) { toast('SW ' + c.code + ' wasn\'t added. ' + errorText(err)); break; }
+      }
+      // Opened from a mood board: the board shows the color just added.
+      const board = sent && v.board && state.role === 'team' && moods() ? moodOf(v.board.room) : null, p = board && board.pieces.find(x => x.id === v.board.id);
+      if (p) { p.type = 'option'; p.ref = v.last; saveMood(v.board.room); }
+      if (current() !== v) return;
+      if (v.picked.length) { drawBar(); return; }
+      toast(sent === 1 ? 'Color added to ' + itemName(hit.selection) + '.' : sent + ' colors added to ' + itemName(hit.selection) + '.');
+      if (target) back(); else { v.picked = []; render(); }
+    }
+
+    search.addEventListener('input', () => { v.find = search.value; draw(); });
+    colorBook().then(list => {
+      if (current() !== v) return;
+      book = list;
+      draw();
+      drawBar();
+    }).catch(err => grid.replaceChildren(el('div', { class: 'center' }, errorText(err), el('button', { class: 'btn ghost', type: 'button', onclick: () => render() }, 'Try again'))));
+    bar.hidden = true;
+  }
+
   // ───────────── "this is the Range": which item an added product is for (team) ─────────────
   // A product sent in as something new (from a PDF, say) can be matched to an item from Revit. One still waiting for
   // Selections Sync is simply pointed at the item (apiAssign). One that's been through a sync has a row of its own, so
@@ -5340,7 +5623,7 @@ function bdSendToSelections(base, token, toApp) {
         const where = r && whereViews({ level: r.level, room: r.name, item: s.id }).length
           ? el('button', { class: 'btn ghost linkbtn', type: 'button', 'aria-label': 'Where is ' + s.label + '?', onclick: () => go({ view: 'plan', level: r.level, room: r.name, item: s.id }) }, icon('map'), 'Where is it?') : null;
         return el('div', { class: 'card asrow' },
-          el('div', { class: 'grow' }, el('div', { class: 'title' }, s.label), el('div', { class: 'meta' }, [s.package, qty(s), n ? n + (n === 1 ? ' option' : ' options') : 'No options yet'].filter(Boolean).join(' · ')), where),
+          el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, [s.package, qty(s), n ? n + (n === 1 ? ' option' : ' options') : 'No options yet'].filter(Boolean).join(' · ')), where),
           el('button', { class: 'btn secondary', type: 'button', 'aria-label': 'It\'s for ' + s.label,
             onclick: e => sendAssign(o, added && { key: added.keys[0], label: added.label, room: home }, s, e.currentTarget, () => {
               if (current() !== v) return;
