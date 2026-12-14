@@ -272,6 +272,12 @@
   .spinner { width: 28px; height: 28px; border: 3px solid #e7e1d6; border-top-color: var(--brand); border-radius: 50%;
     animation: spin .8s linear infinite; margin: 0 auto 12px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .bdload { position: relative; width: 112px; height: 112px; margin: 0 auto 16px; opacity: .86; }
+  .bdload img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bdload .ring { animation: spin 6s linear infinite; }
+  .cropholder .bdload { filter: invert(1); }
+  @keyframes breathe { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .bdload .ring { animation: breathe 2.4s ease-in-out infinite; } }
 
   .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: #22201c; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: 90vw; }
@@ -546,7 +552,7 @@
   .mhandle::after { content: ''; position: absolute; inset: -12px; }   /* easier to catch with a finger */
   .planCrop { cursor: default; padding-top: calc(16px + env(safe-area-inset-top)); }
   .cropholder { flex: 1; min-height: 0; width: 100%; max-width: 1100px; display: flex; align-items: center; justify-content: center; }
-  .cropstage { position: relative; overflow: hidden; background: #fff; flex: none; user-select: none; -webkit-user-select: none; }
+  .cropstage { position: relative; overflow: hidden; flex: none; user-select: none; -webkit-user-select: none; }
   .cropstage img { position: absolute; max-width: none; height: auto; display: block; pointer-events: none; }
   .cropbox { position: absolute; box-sizing: border-box; border: 2px solid var(--brand); box-shadow: 0 0 0 4000px rgba(28,25,20,.5); cursor: move; touch-action: none; outline: none; }
   .cropbox:focus-visible { border-color: #fff; outline: 2px solid var(--brand); }
@@ -572,6 +578,7 @@
   .mpanel .btn.primary { margin-top: 12px; }
   .mpanel .moff { width: 100%; margin-top: 12px; color: var(--alert); }
   .mpanel label input, .mpanel label select, .mpdf label input, .mpdf label select { margin-top: 4px; }
+  .mfrom { display: block; font-size: 12px; margin-top: 4px; }
   .mlabel { font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
   .mcolors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .mcolors input[type=color] { width: 44px; height: 44px; padding: 3px; }
@@ -710,7 +717,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-3941701ed5.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d1f2a8686f.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -946,6 +953,7 @@ function bdSendToSelections(base, token, toApp) {
 
   // Line icons (24 × 24, drawn in the text color around them).
   const ICONS = {
+    crop: 'M7 3v14h14M3 7h14v14',
     drop: 'M12 3.5c3.6 4.3 5.8 7.4 5.8 10.3a5.8 5.8 0 0 1-11.6 0c0-2.9 2.2-6 5.8-10.3z',
     file: 'M6.5 3.5h7.5l4.5 4.5v12.5h-12zM14 3.5V8h4.5M12.5 17.5v-6M9.8 14l2.7-2.7 2.7 2.7',
     refresh: 'M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.8 3.8v4h-4',
@@ -984,6 +992,12 @@ function bdSendToSelections(base, token, toApp) {
   // The Ballew Designs heron, white on clear (same art as the app's icons). Kept in the page because the
   // Google script's page has no files of its own.
   const HERON = 'data:image/png;base64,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';
+
+  // The round Ballew Designs logo while something loads: the ring of letters turns, the heron stays upright. (From Logo.JPG,
+  // split in two.) Picture boxes keep the small plain spinner; the letters couldn't be read that small.
+  const LOGO_RING = 'data:image/png;base64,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';
+  const LOGO_HERON = 'data:image/png;base64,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';
+  function loadingLogo() { return el('div', { class: 'bdload', 'aria-hidden': 'true' }, el('img', { class: 'ring', src: LOGO_RING, alt: '' }), el('img', { src: LOGO_HERON, alt: '' })); }
 
   function el(tag, attrs, ...children) {
     const node = document.createElement(tag);
@@ -1520,7 +1534,7 @@ function bdSendToSelections(base, token, toApp) {
           : v.room ? 'Look for ' + roomTitle(v.room) + ' on the ' + v.level + ' plan. Tap the plan to zoom in.'
             : 'Tap the plan to zoom in; drag to move around.'));
 
-    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the plan…'));
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the plan…'));
     const controls = el('div', { class: 'planctl' });
     main.appendChild(controls);
     main.appendChild(holder);
@@ -1647,7 +1661,7 @@ function bdSendToSelections(base, token, toApp) {
       : roomTitle(v.room) + ' from above.') +
       (is3d ? ' The ceiling and nearest walls are cut away so you can see in. Fixtures show as drawn, not as picked.' : '')));
     const controls = el('div', { class: 'planctl' });
-    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the picture…'));
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the picture…'));
     main.appendChild(controls);
     main.appendChild(holder);
 
@@ -1780,7 +1794,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!e) { back(); return; }
     setHeader(e.name, (room ? roomTitle(room.name) : 'Exterior') + ' · ' + (v.index + 1) + ' of ' + elevs.length);
 
-    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Loading the elevation…'));
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the elevation…'));
     const stage = el('div', { class: 'planstage' });
     let zoom = 1;
     const setZoom = z => {
@@ -1948,7 +1962,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function renderLoading(main, text) {
     setHeader('Selections');
-    main.appendChild(el('div', { class: 'center' }, el('div', { class: 'spinner' }), text || 'Loading…'));
+    main.appendChild(el('div', { class: 'center' }, loadingLogo(), text || 'Loading…'));
   }
 
   function renderError(main, text) {
@@ -2608,7 +2622,7 @@ function bdSendToSelections(base, token, toApp) {
         g.fillStyle = '#fff';
         g.fillRect(0, 0, canvas.width, canvas.height);
         g.drawImage(img, c.x0 * img.naturalWidth, c.y0 * img.naturalHeight, w, h, 0, 0, canvas.width, canvas.height);
-        resolve({ src: canvas.toDataURL(type || 'image/png', 0.9), ratio: canvas.height / canvas.width, cut: false });
+        resolve({ src: canvas.toDataURL(type || 'image/png', 0.86), ratio: canvas.height / canvas.width, cut: false });
       };
       img.src = src;
     });
@@ -2626,6 +2640,7 @@ function bdSendToSelections(base, token, toApp) {
   /**
    * A picture over the whole screen with a box to drag around the part to keep. o: { label, words, alt, crop, load(page) → picture, done(crop, page) }.
    * home: the part it starts from (the screen opens close to it, and done(null) means exactly that); reset: offer to go back to it.
+   * all: a button that keeps the whole picture; cancel(): closed without choosing.
    * page, pages: for a PDF with several pages, the one to open and how many there are.
    */
   function openCrop(o) {
@@ -2634,10 +2649,10 @@ function bdSendToSelections(base, token, toApp) {
     const frame = el('div', { class: 'cropbox', tabindex: '0', role: 'group', 'aria-label': 'The part that shows. Arrow keys move it, Shift and an arrow key resizes it.' },
       ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(k => el('span', { class: 'crophandle ' + k, 'data-side': k })));
     const img = el('img', { alt: o.alt, draggable: 'false' });
-    const stage = el('div', { class: 'cropstage' }, img, frame), holder = el('div', { class: 'cropholder' }, el('div', { class: 'spinner' }));
+    const stage = el('div', { class: 'cropstage' }, img, frame), holder = el('div', { class: 'cropholder' }, loadingLogo());
 
     const look = () => {   // the part on screen: around the home part, or all of it
-      if (whole) { win = { x0: 0, y0: 0, x1: 1, y1: 1 }; return; }
+      if (whole) { const edge = 0.025; win = { x0: -edge, y0: -edge, x1: 1 + edge, y1: 1 + edge }; return; }   // a little room around it, to catch the handles
       const r = home, x0 = Math.min(r.x0, c.x0), y0 = Math.min(r.y0, c.y0), x1 = Math.max(r.x1, c.x1), y1 = Math.max(r.y1, c.y1);
       const pad = Math.max(x1 - x0, (y1 - y0) * ratio) * 0.45;
       win = { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad / ratio), x1: Math.min(1, x1 + pad), y1: Math.min(1, y1 + pad / ratio) };
@@ -2658,17 +2673,18 @@ function bdSendToSelections(base, token, toApp) {
     /** Moves the whole box (side ''), or the named sides of it, staying on the part that's on screen. */
     const shift = (from, side, dx, dy) => {
       const least = 0.02, hold = (n, low, high) => Math.max(low, Math.min(high, n));
+      const left = Math.max(0, win.x0), top = Math.max(0, win.y0), right = Math.min(1, win.x1), bottom = Math.min(1, win.y1);
       asRoom = false;
       if (!side) {
-        dx = hold(dx, Math.min(0, win.x0 - from.x0), Math.max(0, win.x1 - from.x1));
-        dy = hold(dy, Math.min(0, win.y0 - from.y0), Math.max(0, win.y1 - from.y1));
+        dx = hold(dx, Math.min(0, left - from.x0), Math.max(0, right - from.x1));
+        dy = hold(dy, Math.min(0, top - from.y0), Math.max(0, bottom - from.y1));
         c = { x0: from.x0 + dx, y0: from.y0 + dy, x1: from.x1 + dx, y1: from.y1 + dy };
       } else {
         c = Object.assign({}, from);
-        if (/w/.test(side)) c.x0 = hold(from.x0 + dx, win.x0, from.x1 - least);
-        if (/e/.test(side)) c.x1 = hold(from.x1 + dx, from.x0 + least, win.x1);
-        if (/n/.test(side)) c.y0 = hold(from.y0 + dy, win.y0, from.y1 - least);
-        if (/s/.test(side)) c.y1 = hold(from.y1 + dy, from.y0 + least, win.y1);
+        if (/w/.test(side)) c.x0 = hold(from.x0 + dx, left, from.x1 - least);
+        if (/e/.test(side)) c.x1 = hold(from.x1 + dx, from.x0 + least, right);
+        if (/n/.test(side)) c.y0 = hold(from.y0 + dy, top, from.y1 - least);
+        if (/s/.test(side)) c.y1 = hold(from.y1 + dy, from.y0 + least, bottom);
       }
       place();
     };
@@ -2699,12 +2715,14 @@ function bdSendToSelections(base, token, toApp) {
       shift(c, e.shiftKey ? 'se' : '', d[0], d[1]);
     });
 
+    let chosen = false;
     const close = () => {
       box.remove();
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onSize);
       window.removeEventListener('popstate', close);
       if (before && before.isConnected) before.focus();
+      if (!chosen && o.cancel) o.cancel();
     };
     const onSize = () => { if (win) place(); };
     const onKey = e => {
@@ -2716,14 +2734,15 @@ function bdSendToSelections(base, token, toApp) {
     };
     const zoom = !home ? null : el('button', { class: 'btn secondary', type: 'button', onclick: () => { whole = !whole; zoom.textContent = whole ? 'Zoom to the room' : 'Show whole floor'; look(); place(); } }, 'Show whole floor');
     const reset = o.reset ? el('button', { class: 'btn secondary', type: 'button', onclick: () => { c = Object.assign({}, home); asRoom = true; look(); place(); } }, 'Just the room') : null;
-    const ok = el('button', { class: 'btn primary', type: 'button', onclick: () => { close(); o.done(asRoom ? null : c, page); } }, 'Done');
+    const ok = el('button', { class: 'btn primary', type: 'button', onclick: () => { chosen = true; close(); o.done(asRoom ? null : c, page); } }, 'Done');
+    const all = o.all ? el('button', { class: 'btn secondary', type: 'button', onclick: () => { chosen = true; close(); o.done({ x0: 0, y0: 0, x1: 1, y1: 1 }, page); } }, o.all) : null;
     const turn = by => el('button', { class: 'btn secondary', type: 'button', 'aria-label': by < 0 ? 'Page before' : 'Next page', onclick: () => { page = (page + by + o.pages) % o.pages; show(); } }, by < 0 ? '‹' : '›');
     const pageNo = el('span', { class: 'lbtitle' }), turns = o.pages > 1 ? [turn(-1), pageNo, turn(1)] : [];
-    const tools = [reset, zoom, ok].concat(turns.filter(x => x !== pageNo)).filter(Boolean);
+    const tools = [reset, zoom, all, ok].concat(turns.filter(x => x !== pageNo)).filter(Boolean);
     tools.forEach(b => { b.disabled = true; });
     const box = el('div', { class: 'lightbox planCrop', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label },
       el('div', { class: 'lbtitle' }, o.words), holder,
-      el('div', { class: 'cropbar' }, turns, reset, zoom, el('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Cancel'), ok));
+      el('div', { class: 'cropbar' }, turns, reset, zoom, all, el('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Cancel'), ok));
     document.body.appendChild(box);
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', onSize);
@@ -2744,6 +2763,48 @@ function bdSendToSelections(base, token, toApp) {
       o.load(page).then(src => { if (src) img.src = src; else failed(); }).catch(failed);
     }
     show();
+  }
+
+  // ── a photo someone chose, with the rest of the screen grab cut off ──
+
+  /** Opens a chosen photo to crop. { dataUrl, again } (1600px at most), or null when it's cancelled. Rejects when it can't be opened. */
+  function pickPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }).then(src => cropPhoto(src));
+  }
+
+  /** The same for a picture already here (a data URL). again() crops it once more, from the whole picture. */
+  function cropPhoto(src, crop) {
+    return new Promise((resolve, reject) => openCrop({
+      label: 'Crop the picture', words: 'Drag the corners and sides to what you want to keep.', alt: 'The picture', crop: crop || { x0: 0, y0: 0, x1: 1, y1: 1 },
+      all: 'Use the whole picture', load: () => Promise.resolve(src), cancel: () => resolve(null),
+      done: c => cropPicture(src, c, 'image/jpeg').then(look => resolve({ dataUrl: look.src, again: () => cropPhoto(src, c) })).catch(reject)
+    }));
+  }
+
+  /** The full picture of a photo sent earlier (a file name in Photos), as a data URL. */
+  function sentPhoto(name) {
+    if (state.photoCache[name]) return Promise.resolve(state.photoCache[name]);
+    return picCall('apiPhoto', BOOT.token, state.project.folderId, name).then(src => { if (!src) throw new Error('The picture didn\'t load. Try again.'); state.photoCache[name] = src; return src; });
+  }
+  function isSent(image) { return !!image && !/^(https?|data):/i.test(image); }
+
+  /** "Crop" under a picture. get() → { dataUrl, again } or null; got(photo) when there's a new one. */
+  function cropButton(get, got) {
+    const button = el('button', { class: 'btn ghost planbtn', type: 'button', onclick: () => {
+      button.disabled = true;
+      get().then(photo => { if (photo) got(photo); }).catch(err => toast(errorText(err))).then(() => { button.disabled = false; });
+    } }, icon('crop'), 'Crop');
+    return button;
   }
 
   // ── pieces ──
@@ -2975,6 +3036,7 @@ function bdSendToSelections(base, token, toApp) {
         c.options.length > 1 ? el('button', { class: 'btn primary', type: 'button', onclick: () => change(c, { type: 'option', ref: c.options[next].id, opt: next }) },
           'Try next option · ' + (c.at + 1) + ' of ' + c.options.length) : null,
         c.type === 'plan' ? el('button', { class: 'btn primary', type: 'button', onclick: () => openPlanCrop(room, c, crop => change(c, { ref: planRef(room, c.file, crop) })) }, 'Crop the plan') : null,
+        c.type === 'idea' ? cropButton(() => sentPhoto(p.ref).then(src => cropPhoto(src)), photo => keepIdea(photo, state.project).then(name => { if (name) change(c, { ref: name }); }).catch(err => toast('The picture wasn\'t saved. ' + errorText(err)))) : null,
         el('div', { class: 'mbtns' }, button('Smaller', () => grow(c, -3)), button('Bigger', () => grow(c, 3)), button('Bring to front', () => layer(c, true)), button('Send to back', () => layer(c, false))),
         own ? typed('Item', 'label', 160, c.type === 'idea' ? 'e.g. Their kitchen photo' : 'e.g. Walls') : null,
         own ? typed('Description', 'desc', 300, c.type === 'idea' ? 'What to look at' : 'e.g. SW 7008 Alabaster') : null,
@@ -2988,6 +3050,16 @@ function bdSendToSelections(base, token, toApp) {
         button('Take off the board', () => takeOff(c), ' moff')].filter(Boolean));
     }
 
+    /** Saves an idea photo and answers its file name (null if another project was opened meanwhile). */
+    function keepIdea(photo, project) {
+      return call('apiAddIdeaPhoto', BOOT.token, project.folderId, { data: photo.dataUrl.split(',')[1] }).then(saved => {
+        if (state.project !== project) return null;
+        state.photoCache[saved.name] = photo.dataUrl;
+        keepThumb(saved.name, photo.dataUrl);
+        return saved.name;
+      });
+    }
+
     function drawTray() {
       const at = (tray.querySelector('.mtraylist') || {}).scrollTop || 0;
       const photo = el('input', { type: 'file', accept: 'image/*', style: 'display:none', 'aria-label': 'Idea photo' });
@@ -2997,14 +3069,12 @@ function bdSendToSelections(base, token, toApp) {
         photo.value = '';
         if (!file) return;
         addPhoto.disabled = true;
-        addPhoto.textContent = 'Adding…';
-        resizeImage(file).catch(() => { throw new Error('That photo couldn\'t be opened. Use a JPG or PNG.'); })
-          .then(r => call('apiAddIdeaPhoto', BOOT.token, project.folderId, { data: r.dataUrl.split(',')[1] }).then(saved => {
-            if (state.project !== project) return;
-            state.photoCache[saved.name] = r.dataUrl;
-            keepThumb(saved.name, r.dataUrl);
-            addOwn({ type: 'idea', ref: saved.name, label: 'Idea photo', status: 'Client idea', w: 26 });
-          })).catch(err => { addPhoto.disabled = false; addPhoto.textContent = '+ Idea photo'; toast(errorText(err)); });
+        pickPhoto(file).catch(() => { throw new Error('That photo couldn\'t be opened. Use a JPG or PNG.'); })
+          .then(r => {
+            if (!r) { addPhoto.disabled = false; return null; }
+            addPhoto.textContent = 'Adding…';
+            return keepIdea(r, project).then(name => { if (name) addOwn({ type: 'idea', ref: name, label: 'Idea photo', status: 'Client idea', w: 26 }); });
+          }).catch(err => { addPhoto.disabled = false; addPhoto.textContent = '+ Idea photo'; toast(errorText(err)); });
       });
       const remove = (p, label) => el('button', { class: 'btn ghost linkbtn', type: 'button', 'aria-label': 'Remove ' + label, onclick: () => forget(p) }, 'Remove');
       const words = (label, text) => el('div', { class: 'grow' }, el('strong', null, label), el('div', { class: 'meta' }, text));
@@ -3082,13 +3152,22 @@ function bdSendToSelections(base, token, toApp) {
 
   const MOOD_PAPER = { letter: { name: 'Letter, landscape', css: '11in 8.5in' }, tabloid: { name: '11 × 17, landscape', css: '17in 11in' } };
 
+  /** The address on the PDFs: one typed here, else the project's in Revit. */
+  function boardAddress() { return moods().address || state.project.address || ''; }
+
   /** Paper size, address and the print buttons. room: null on the list of boards (all rooms only). */
   function moodPdfPanel(room) {
     const paper = el('select', null, Object.keys(MOOD_PAPER).map(k => el('option', { value: k, selected: state.moodPaper === k }, MOOD_PAPER[k].name)));
     paper.addEventListener('change', () => { state.moodPaper = paper.value; });
-    const m = moods(), address = el('input', { value: m.address || '', maxlength: 160, placeholder: 'Street and city' });
+    const m = moods(), revit = state.project.address || '', from = el('span', { class: 'mfrom' });
+    const address = el('input', { value: boardAddress(), maxlength: 160, placeholder: 'Street and city' });
+    const tell = () => { from.textContent = !revit ? '' : m.address ? 'Typed here. Clear it to use the one in Revit.' : 'From Project Information in Revit.'; };
+    tell();
     address.addEventListener('change', () => {
-      m.address = address.value.trim();
+      const typed = address.value.trim();
+      m.address = typed === revit ? '' : typed;   // left to follow Revit
+      address.value = boardAddress();
+      tell();
       call('apiSaveMoodAddress', BOOT.token, state.project.folderId, m.address).then(() => toast('Address saved.')).catch(err => toast('The address wasn\'t saved. ' + errorText(err)));
     });
     const button = (text, rooms) => {
@@ -3102,7 +3181,7 @@ function bdSendToSelections(base, token, toApp) {
       return b;
     };
     return el('section', { class: 'panel mpdf' }, el('div', { class: 'eyebrow' }, 'Print / Save as PDF'),
-      el('label', null, 'Paper', paper), el('label', null, 'Address at the top', address),
+      el('label', null, 'Paper', paper), el('label', null, 'Address at the top', address, from),
       el('div', { class: 'mbtns' }, room ? button('This room', () => [room]) : null, button('All rooms', moodRooms)));
   }
 
@@ -3118,7 +3197,7 @@ function bdSendToSelections(base, token, toApp) {
       const note = more ? '' : noPrices(moodOf(room.name).note);
       sheet.appendChild(el('section', { class: 'mp-page' },
         el('div', { class: 'mp-head' },
-          el('div', null, el('div', { class: 'mp-project' }, [projectTitle(), moods().address].filter(Boolean).join(' · ')),
+          el('div', null, el('div', { class: 'mp-project' }, [projectTitle(), boardAddress()].filter(Boolean).join(' · ')),
             el('div', { class: 'mp-title' }, roomTitle(room.name) + ' mood board' + (more ? ', continued' : ''))),
           el('div', { class: 'mp-by' }, el('strong', null, 'Ballew Designs'), el('div', null, day))),
         note ? el('p', { class: 'mp-note' }, note) : null,
@@ -3449,16 +3528,15 @@ function bdSendToSelections(base, token, toApp) {
       if (!file) return;
       const project = state.project;
       button.disabled = true;
-      button.replaceChildren('Saving…');
-      resizeImage(file).catch(() => { throw new Error('That picture couldn\'t be opened. Use a JPG or PNG.'); })
-        .then(r => call('apiSetCover', BOOT.token, project.folderId, { data: r.dataUrl.split(',')[1] }).then(saved => {
+      pickPhoto(file).catch(() => { throw new Error('That picture couldn\'t be opened. Use a JPG or PNG.'); })
+        .then(r => { if (!r) { button.disabled = false; return null; } button.replaceChildren('Saving…'); return call('apiSetCover', BOOT.token, project.folderId, { data: r.dataUrl.split(',')[1] }).then(saved => {
           project.pictures = Object.assign({}, project.pictures, { [COVER]: saved.stamp });
           const key = pictureKey(project, COVER);
           state.picCache[key] = Promise.resolve(r.dataUrl);
           picStore.put(key, r.dataUrl);
           toast('Cover picture changed.');
           if (state.project === project && current().view === 'rooms') render();
-        }))
+        }); })
         .catch(err => { button.disabled = false; button.replaceChildren(...label()); toast(errorText(err)); });
     });
     return el('div', { class: 'coverchange' }, button, input);
@@ -4774,7 +4852,7 @@ function bdSendToSelections(base, token, toApp) {
     file.addEventListener('change', () => {
       const f = file.files && file.files[0];
       if (!f) return;
-      out.replaceChildren(el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Reading ' + f.name + '…'));
+      out.replaceChildren(el('div', { class: 'center' }, loadingLogo(), 'Reading ' + f.name + '…'));
       readScheduleFile(f).then(show).catch(failed);
     });
     main.appendChild(el('form', { onsubmit: ev => { ev.preventDefault(); if (paste.value.trim()) show(parseDelimited(paste.value)); } },
@@ -5395,7 +5473,7 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(count);
     main.appendChild(grid);
     main.appendChild(bar);
-    grid.appendChild(el('div', { class: 'center' }, el('div', { class: 'spinner' }), 'Opening the color book…'));
+    grid.appendChild(el('div', { class: 'center' }, loadingLogo(), 'Opening the color book…'));
     let book = [], shown = [], upTo = 0;
     const byCode = code => book.find(c => c.code === code);
 
@@ -6112,7 +6190,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { says.textContent = 'That isn\'t a PDF. A photo or screenshot can be added on the item itself.'; return; }
       if (file.size > 40 * 1024 * 1024) { says.textContent = 'That PDF is over 40 MB. Save only the pages with products and try again.'; return; }
       button.disabled = true;
-      says.replaceChildren(el('div', { class: 'spinner' }), 'Reading ' + file.name + '…');
+      says.replaceChildren(loadingLogo(), 'Reading ' + file.name + '…');
       file.arrayBuffer().then(b => readQuote(new Uint8Array(b))).then(found => {
         if (current() !== v) return;
         // Opened from a room: that room. Otherwise appliances start in the kitchen.
@@ -6439,13 +6517,14 @@ function bdSendToSelections(base, token, toApp) {
       const pic = el('div');
       if (photo) pic.appendChild(el('img', { class: 'photo-preview', src: photo.dataUrl, alt: '' }));
       else previewPicture(image, pic);
-      preview.replaceChildren(pic, el('button', { type: 'button', class: 'btn ghost planbtn', onclick: () => { photo = null; image = ''; file.value = ''; state.typed = true; showImage(); } }, 'Remove the picture'));
+      const recrop = photo || isSent(image) ? cropButton(() => (photo ? photo.again() : sentPhoto(image).then(src => cropPhoto(src))), r => { photo = r; state.typed = true; showImage(); }) : '';
+      preview.replaceChildren(pic, recrop, el('button', { type: 'button', class: 'btn ghost planbtn', onclick: () => { photo = null; image = ''; file.value = ''; state.typed = true; showImage(); } }, 'Remove the picture'));
     };
     const file = el('input', { type: 'file', accept: 'image/*' });
     file.addEventListener('change', () => {
       const chosen = file.files && file.files[0];
       if (!chosen) return;
-      resizeImage(chosen).then(r => { photo = r; showImage(); }).catch(() => preview.replaceChildren(el('div', { class: 'error' }, 'That photo couldn\'t be read.')));
+      pickPhoto(chosen).then(r => { if (r) { photo = r; showImage(); } else if (!photo) file.value = ''; }).catch(() => preview.replaceChildren(el('div', { class: 'error' }, 'That photo couldn\'t be read.')));
     });
 
     const note = el('div', { class: 'hint' });
@@ -7037,14 +7116,15 @@ function bdSendToSelections(base, token, toApp) {
     let photo = null;
     f.photo.addEventListener('change', () => {
       const file = f.photo.files && f.photo.files[0];
-      photo = null;
-      preview.replaceChildren();
       if (!file) return;
-      resizeImage(file).then(result => {
-        photo = result;
-        preview.replaceChildren(el('img', { class: 'photo-preview', src: result.dataUrl, alt: 'Photo preview' }));
-      }).catch(() => { preview.replaceChildren(el('div', { class: 'error' }, 'That photo couldn\'t be read.')); });
+      pickPhoto(file).then(result => { if (result) showPhoto(result); else f.photo.value = ''; })
+        .catch(() => { photo = null; preview.replaceChildren(el('div', { class: 'error' }, 'That photo couldn\'t be read.')); });
     });
+    const showPhoto = result => {
+      photo = result;
+      state.typed = true;
+      preview.replaceChildren(el('img', { class: 'photo-preview', src: result.dataUrl, alt: 'Photo preview' }), cropButton(result.again, showPhoto));
+    };
     form.appendChild(labelled('Photo (optional) — a showroom sample, a tag, a screenshot', f.photo, f.photo, preview));
 
     f.notes = el('textarea', { name: 'notes', placeholder: 'Anything Ballew Designs should know' });
@@ -7070,7 +7150,9 @@ function bdSendToSelections(base, token, toApp) {
 
     if (c.image) {
       f.image = c.image;
-      previewPicture(c.image, preview);   // a store's picture or a photo sent earlier (Photos folder)
+      const pic = el('div');
+      preview.replaceChildren(...[pic, isSent(c.image) ? cropButton(() => sentPhoto(c.image).then(src => cropPhoto(src)), showPhoto) : null].filter(Boolean));
+      previewPicture(c.image, pic);   // a store's picture or a photo sent earlier (Photos folder)
     }
 
     // Came from the browser button: fill whatever it couldn't capture (store name at least), quietly
@@ -7187,28 +7269,6 @@ function bdSendToSelections(base, token, toApp) {
     }
   }
 
-  /** Shrinks a photo to 1600px on the long side as JPEG before upload. */
-  function resizeImage(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
-          const max = 1600;
-          const scale = Math.min(1, max / Math.max(img.width, img.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.82) });
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  }
 
   // ───────────── links for owners and the builder (team) ─────────────
 
