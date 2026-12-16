@@ -191,6 +191,8 @@
   .banner.noestbox { background: #fdf3e4; border-color: #f0d2a6; }
   .overnote.noestnote { background: #fdf3e4; color: #8a4b12; }
   .noestcard { align-items: center; }
+  .noesthead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .noesthead .btn { width: auto; margin: 0; }
   .noestbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .noestbtns .btn { width: auto; margin: 0; min-height: 40px; padding: 6px 14px; }
   .optprice.under { color: var(--ok, #2f7d4f); font-weight: 500; }
@@ -761,7 +763,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6e75e50c29.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f3c69ae3f3.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1533,7 +1535,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'estreview': return renderEstReview(main);
       case 'estitems': return renderEstItems(main, v);
       case 'estassign': return renderEstAssign(main, v);
-      case 'estmissing': return renderEstMissing(main);
+      case 'estmissing': return renderEstMissing(main, v);
     }
   }
 
@@ -5182,57 +5184,87 @@ function bdSendToSelections(base, token, toApp) {
     return price * (Number(s.quantity) || 0);
   }
 
-  /** Everything no line of the estimate covers, by package; the team assigns each from here. */
-  function renderEstMissing(main) {
+  /** Everything no line of the estimate covers, by package. The team ticks several (or a whole package) and assigns them at once. */
+  function renderEstMissing(main, v) {
     if (!est()) { back(); return; }
+    const team = state.role === 'team';
     setHeader('Not in the estimate', est().builder || projectTitle());
     const list = estMissing();
-    main.appendChild(el('p', { class: 'hint' }, list.length ? (state.role === 'team'
-      ? 'No line of the builder\'s estimate pays for these. Assign each to the line that does (a shower door to Primary Shower Glass), or ask the builder to add it.'
+    const picked = v.picked = v.picked || new Set();
+    [...picked].forEach(id => { if (!list.some(x => x.s.id === id)) picked.delete(id); });
+    main.appendChild(el('p', { class: 'hint' }, list.length ? (team
+      ? 'No line of the builder\'s estimate pays for these. Tick the ones one line pays for — or Tick all for a package — and assign them together. Or ask the builder to add them.'
       : 'No line of the builder\'s estimate covers these yet.') : 'Everything is in the estimate.'));
     const byPkg = new Map();
     list.forEach(x => { const k = x.s.package || 'Other'; if (!byPkg.has(k)) byPkg.set(k, []); byPkg.get(k).push(x); });
     byPkg.forEach((xs, k) => {
-      main.appendChild(el('h2', { class: 'section' }, k + ' (' + xs.length + ')'));
-      main.appendChild(el('div', { class: 'list cols' }, xs.map(({ s, room }) => el('div', { class: 'card item noestcard' },
-        el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, [roomTitle(room.name), qty(s)].filter(Boolean).join(' · '))),
-        el('div', { class: 'noestbtns' },
-          state.role === 'team' ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'estassign', id: s.id }) }, 'Assign') : null,
-          el('button', { class: 'btn ghost', onclick: () => go({ view: 'item', id: s.id }) }, 'Open'))))));
+      const all = xs.every(({ s }) => picked.has(s.id));
+      main.appendChild(el('div', { class: 'acrosshead noesthead' }, el('h2', { class: 'section' }, k + ' (' + xs.length + ')'),
+        team && xs.length > 1 ? el('button', { class: 'btn ghost', type: 'button', onclick: () => { xs.forEach(({ s }) => all ? picked.delete(s.id) : picked.add(s.id)); render(); } },
+          all ? 'Untick all' : 'Tick all ' + xs.length) : null));
+      main.appendChild(el('div', { class: 'list cols' }, xs.map(({ s, room }) => {
+        const text = el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, [roomTitle(room.name), qty(s)].filter(Boolean).join(' · ')));
+        const open = el('button', { class: 'btn ghost', type: 'button', onclick: ev => { ev.preventDefault(); go({ view: 'item', id: s.id }); } }, 'Open');
+        if (!team) return el('div', { class: 'card item noestcard' }, text, el('div', { class: 'noestbtns' }, open));
+        const box = el('input', { type: 'checkbox', checked: picked.has(s.id) });
+        box.addEventListener('change', () => { if (box.checked) picked.add(s.id); else picked.delete(s.id); render(); });
+        return el('label', { class: 'card item pick noestcard' + (picked.has(s.id) ? ' on' : '') }, box, text, el('div', { class: 'noestbtns' }, open));
+      })));
     });
+    if (team && picked.size) {
+      main.appendChild(el('div', { class: 'selbar' },
+        el('button', { class: 'btn secondary', type: 'button', onclick: () => { picked.clear(); render(); } }, 'Clear'),
+        el('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'estassign', ids: [...picked] }) },
+          'Assign ' + picked.size + (picked.size === 1 ? ' item' : ' items') + ' ›')));
+    }
   }
 
-  /** Tick the estimate lines that pay for one item: one or several, of any package; or a line not yet for selections. */
+  /**
+   * Tick the estimate lines that pay for one item or several (from the list): one line or more, of any package, or a
+   * line not yet for selections. With several items, a line is ticked when it covers all of them.
+   */
   function renderEstAssign(main, v) {
-    const found = findSelection(v.id);
-    if (!found || !est() || state.role !== 'team') { back(); return; }
-    const s = found.selection;
-    if (!state.estDraft || state.estDraft.for !== s.id || state.estDraft.base !== est().stamp) {
+    if (!est() || state.role !== 'team') { back(); return; }
+    const found = (v.ids || [v.id]).map(findSelection).filter(Boolean);
+    if (!found.length) { back(); return; }
+    const items = found.map(f => f.selection);
+    const key = items.map(x => x.id).join(',');
+    if (!state.estDraft || state.estDraft.for !== key || state.estDraft.base !== est().stamp) {
       editEstimate(null, true);
-      Object.assign(state.estDraft, { for: s.id, base: est().stamp });
+      Object.assign(state.estDraft, { for: key, base: est().stamp });
     }
     const d = state.estDraft;
-    setHeader('Estimate lines', itemName(s));
-    main.appendChild(el('p', { class: 'hint' }, [roomTitle(found.room.name), qty(s), s.package].filter(Boolean).join(' · ')));
-    main.appendChild(el('p', { class: 'hint' }, 'Tick each line that pays for this item — material, and installation if the builder lists it. ' +
-      'On more than one line, it gets its share of each.'));
+    const one = items.length === 1 ? items[0] : null;
+    const pkg = (one || items[0]).package;
+    setHeader('Estimate lines', one ? itemName(one) : items.length + ' items');
+    if (one) main.appendChild(el('p', { class: 'hint' }, [roomTitle(found[0].room.name), qty(one), one.package].filter(Boolean).join(' · ')));
+    else {
+      const units = [...new Set(items.map(x => x.unit))];
+      const total = units.length === 1 ? Math.round(items.reduce((n, x) => n + (Number(x.quantity) || 0), 0) * 10) / 10 + ' ' + units[0] : '';
+      main.appendChild(el('details', { class: 'decided' }, el('summary', null, [items.length + ' items', total, [...new Set(items.map(x => x.package))].join(', ')].filter(Boolean).join(' · ')),
+        el('div', { class: 'list', style: 'margin-top:8px' }, found.map(f => el('div', { class: 'meta' }, itemName(f.selection) + ' · ' + roomTitle(f.room.name))))));
+    }
+    main.appendChild(el('p', { class: 'hint' }, 'Tick each line that pays for ' + (one ? 'this item' : 'them') + ' — material, and installation if the builder lists it. ' +
+      'On more than one line, ' + (one ? 'it gets its' : 'each gets its') + ' share of each.'));
     const row = l => {
-      const rest = l.rest && l.package === s.package && !d.lines.some(o => o.kind === l.kind && estCovers(o, s));
-      const box = el('input', { type: 'checkbox', checked: estCovers(l, s) || rest, disabled: rest && !estCovers(l, s) });
+      const on = items.filter(x => estCovers(l, x)).length;
+      const rest = !on && l.rest && items.every(x => l.package === x.package && !d.lines.some(o => o.kind === l.kind && estCovers(o, x)));
+      const box = el('input', { type: 'checkbox', checked: on === items.length || rest, disabled: rest });
+      if (on && on < items.length) box.indeterminate = true;
       box.addEventListener('change', () => {
-        if (!l.package) { l.package = s.package || (state.project.packages || [])[0] || ''; l.kind = /install|labor/i.test(l.item) ? 'install' : 'material'; }
-        estTick(l, s, box.checked);
+        if (!l.package) { l.package = pkg || (state.project.packages || [])[0] || ''; l.kind = /install|labor/i.test(l.item) ? 'install' : 'material'; }
+        items.forEach(x => estTick(l, x, box.checked));
         render();
       });
       return el('label', { class: 'card item pick' }, box, el('div', { class: 'grow' },
         el('div', { class: 'title' }, l.item + ' · ' + money(l.amount)),
         el('div', { class: 'meta' }, [l.package ? l.package + (l.kind === 'install' ? ' · installation' : '') : l.section, descLine(l.desc),
-          rest ? 'covers new ' + l.package + ' items' : ''].filter(Boolean).join(' · '))));
+          on && on < items.length ? on + ' of ' + items.length + ' already on it' : '', rest ? 'covers new ' + l.package + ' items' : ''].filter(Boolean).join(' · '))));
     };
     const sel = d.lines.filter(l => l.package);
-    const pkgs = [...new Set(sel.map(l => l.package))].sort((a, b) => (a === s.package ? -1 : b === s.package ? 1 : 0));
+    const pkgs = [...new Set(sel.map(l => l.package))].sort((a, b) => (a === pkg ? -1 : b === pkg ? 1 : 0));
     main.appendChild(el('div', { class: 'acrosslist' },
-      pkgs.map(k => el('details', { class: 'pkg', open: k === s.package || sel.some(l => l.package === k && estCovers(l, s)) },
+      pkgs.map(k => el('details', { class: 'pkg', open: k === pkg || sel.some(l => l.package === k && items.some(x => estCovers(l, x))) },
         el('summary', null, el('span', { class: 'pkgname' }, k)), el('div', { class: 'list' }, sel.filter(l => l.package === k).map(row)))),
       el('details', { class: 'pkg' }, el('summary', null, el('span', { class: 'pkgname' }, 'Other lines (construction)')),
         el('div', { class: 'list' }, d.lines.filter(l => !l.package).map(row)))));
@@ -5240,7 +5272,8 @@ function bdSendToSelections(base, token, toApp) {
     const save = el('button', { class: 'btn primary', style: 'margin-top:14px' }, 'Save');
     save.addEventListener('click', () => {
       save.disabled = true;
-      saveEstimateDraft(d).then(() => { toast('Estimate lines saved.'); back(); }).catch(e2 => { err.replaceChildren(el('div', { class: 'error' }, errorText(e2))); save.disabled = false; });
+      saveEstimateDraft(d).then(() => { toast(one ? 'Estimate lines saved.' : items.length + ' items assigned.'); back(); })
+        .catch(e2 => { err.replaceChildren(el('div', { class: 'error' }, errorText(e2))); save.disabled = false; });
     });
     main.appendChild(err);
     main.appendChild(save);
