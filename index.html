@@ -155,6 +155,45 @@
   .panel .meta.small { font-size: 12px; margin-top: 10px; }
   .bignum { font: 500 32px/1.2 var(--serif); letter-spacing: -.02em; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
   .bignum small { font: 400 14px var(--sans); letter-spacing: 0; color: var(--muted); }
+  /* the builder's estimate */
+  .estlines { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .estline { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line);
+    background: none; font: inherit; color: inherit; padding: 10px 4px; }
+  button.estline { cursor: pointer; min-height: 44px; }
+  button.estline:hover { background: var(--tint); }
+  .estline .grow, .estfold summary .grow { flex: 1 1 auto; min-width: 0; }
+  .estline .title { font-weight: 600; }
+  .estline.sel .title::before { content: '● '; color: var(--brand); font-size: 11px; vertical-align: 2px; }
+  .estline .num { white-space: nowrap; font-weight: 600; padding-top: 1px; }
+  .estline .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .estline .meta.over { color: var(--alert); }
+  .estdesc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .estpick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .estpick select { width: auto; max-width: 100%; min-height: 40px; }
+  .estpick .btn { width: auto; min-height: 40px; padding: 6px 12px; margin: 0; }
+  .eststats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+  .eststat .bignum { font-size: 26px; margin: 4px 0 2px; }
+  .bignum.over { color: var(--alert); }
+  .estbox .eyebrow { margin-bottom: 4px; }
+  .estpart { margin-top: 6px; }
+  .estpart .meta.over { color: var(--alert); font-weight: 600; }
+  .estbox details { margin-top: 8px; }
+  .estbox form input, .estbox form select { min-height: 40px; }
+  .estbox form .btn { width: auto; margin: 0; min-height: 40px; }
+  .estfold { border-bottom: 1px solid var(--line); }
+  .estfold summary { display: flex; gap: 12px; align-items: baseline; padding: 12px 4px; cursor: pointer; font: 500 17px/1.3 var(--serif); min-height: 44px; }
+  .estfold summary .num { font: 600 15px var(--sans); }
+  .estfold .estlines { border-top: 0; margin-bottom: 8px; }
+  .estpart .linkbtn { min-height: 0; vertical-align: baseline; }
+  .optprice.over, .panel .meta.over { color: var(--alert); }
+  .noest { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #8a4b12; background: #fdf0dc; border-radius: 999px; padding: 2px 9px; }
+  .noest::before { content: '$ '; }
+  .banner.noestbox { background: #fdf3e4; border-color: #f0d2a6; }
+  .overnote.noestnote { background: #fdf3e4; color: #8a4b12; }
+  .noestcard { align-items: center; }
+  .noestbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .noestbtns .btn { width: auto; margin: 0; min-height: 40px; padding: 6px 14px; }
+  .optprice.under { color: var(--ok, #2f7d4f); font-weight: 500; }
   .overnote { display: block; width: 100%; text-align: left; border: 0; border-radius: 10px; background: #fbeee6; color: var(--alert);
     font: 400 14px/1.4 var(--sans); padding: 10px 12px; min-height: 44px; margin-top: 10px; cursor: pointer; }
   .recent { display: flex; align-items: baseline; gap: 12px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none;
@@ -722,7 +761,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-fc8bfc825b.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6e75e50c29.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1488,6 +1527,13 @@ function bdSendToSelections(base, token, toApp) {
       case 'quote': return renderQuote(main, v);
       case 'assign': return renderAssign(main, v);
       case 'colors': return renderColors(main, v);
+      case 'estimate': return renderEstimate(main);
+      case 'estline': return renderEstLine(main, v);
+      case 'estimport': return renderEstImport(main);
+      case 'estreview': return renderEstReview(main);
+      case 'estitems': return renderEstItems(main, v);
+      case 'estassign': return renderEstAssign(main, v);
+      case 'estmissing': return renderEstMissing(main);
     }
   }
 
@@ -2022,7 +2068,7 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [estimateCard(), budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (!looking()) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
@@ -3844,7 +3890,8 @@ function bdSendToSelections(base, token, toApp) {
 
     return el('button', { class: 'card item ' + st, onclick: () => go({ view: 'item', id: s.id }) },
       thumb,
-      el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), where ? el('div', { class: 'meta' }, where) : null, line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), where ? el('div', { class: 'meta' }, where) : null, line, combineNote, prio ? el('div', { class: 'priorow' }, prio) : null,
+        notInEstimate(s) ? el('div', { class: 'noest' }, 'Not in the builder\'s estimate') : null),
       short,
       el('span', { class: 'chev' }, '›'));
   }
@@ -3872,6 +3919,8 @@ function bdSendToSelections(base, token, toApp) {
     const st = stage(selection);
 
     main.appendChild(el('div', { class: 'hint' }, [selection.package, selection.parts ? selection.parts.length + ' items in one selection' : selection.spread || qty(selection)].filter(Boolean).join(' · '), ' ', chip(selection.status)));
+    const allowance = estAllowance(selection);
+    if (allowance) main.appendChild(allowance);
     const waitingCombine = combinePending(selection);
     if (selection.parts || waitingCombine) {
       main.appendChild(el('div', { class: 'banner house' },
@@ -4298,6 +4347,7 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'title' }, (o.favorite ? '★ ' : '') + optionTitle(o)),
         el('div', { class: 'meta' }, (looking() ? [o.finish && 'Finish: ' + o.finish, o.size && 'Size: ' + o.size, o.supplier && 'From ' + o.supplier] : [o.supplier, by, friendlyDate(o.submittedAt || o.submittedDate)]).filter(Boolean).join(' · ')),
         priceText(o) ? el('div', { class: 'optprice' }, priceText(o)) : null,
+        o.status === 'Rejected' ? null : estOptionNote(o, selection),
         also.length ? el('div', { class: 'meta' }, 'Also for: ' + also.join(', ')) : null,
         o.notes && o.notes !== o.summary ? el('div', { class: 'meta' }, o.notes) : null,
         o.editPending ? el('div', { class: 'meta' }, 'Changed by ' + (o.editPending.editedBy || 'someone') + ' — Ballew Designs will review the change.') : null,
@@ -4863,6 +4913,676 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // ── import from Buildertrend (Excel export, CSV, or rows pasted from Excel) ──
+
+  // ───────────── the builder's estimate ─────────────
+  // state.project.estimate: the builder's estimate (Buildertrend's "Construction Budget"), imported by the team and
+  // seen on every link. Each line is construction, or the allowance for a package's material or its installation,
+  // covering the items ticked for it. The script works out each item's share (a rate per SF when the items are
+  // measured alike) and how the pick compares; see estimateView_ in the script.
+
+  function est() { return state.project && state.project.estimate; }
+  /** The item's allowances. One that follows a whole-house pick has the whole-house item's. */
+  function estItem(s) {
+    const e = est();
+    if (!e || !s || !e.items) return null;
+    const h = followsHouse(s) ? houseOf(s) : null;
+    return e.items[(h || s).id] || null;
+  }
+  /** Covered by no line of the builder's estimate (only once there is one). */
+  function notInEstimate(s) {
+    if (!est() || !s || s.status === 'Not Needed') return false;
+    const x = estItem(s);
+    return !x || (!x.m && !x.i);
+  }
+  function estMissing() { return everyItem().filter(({ s }) => notInEstimate(s)); }
+  /** One line's share for an item: by size when the line has a rate, otherwise evenly. */
+  function lineShare(l, s) { return l.rate != null ? l.rate * (Number(s.quantity) || 0) : l.count ? l.amount / l.count : 0; }
+  function estLine(id) { const e = est(); return e ? e.lines.find(l => l.id === id) || null : null; }
+  function overText(n, what) {
+    if (n == null) return '';
+    if (Math.abs(n) < 1) return 'on ' + (what || 'the allowance');
+    return money(Math.abs(n)) + (n > 0 ? ' over' : ' under');
+  }
+  function rateText(x) { return x.rate != null && x.unit ? '$' + (Math.round(x.rate * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '/' + x.unit : ''; }
+
+  /** { material, install, decidedShare, decidedCost } over the selection lines, or one package's. */
+  function estTotals(pkg) {
+    const lines = (est().lines || []).filter(l => l.package && (!pkg || l.package === pkg));
+    const sum = (list, f) => list.reduce((n, l) => n + (f(l) || 0), 0);
+    return {
+      material: sum(lines.filter(l => l.kind === 'material'), l => l.amount),
+      install: sum(lines.filter(l => l.kind === 'install'), l => l.amount),
+      decidedShare: sum(lines, l => l.decidedShare), decidedCost: sum(lines, l => l.decidedCost),
+      decided: sum(lines.filter(l => l.kind === 'material'), l => l.decided)
+    };
+  }
+
+  /** Packages with items no line covers, and how many. */
+  function estUncovered() {
+    const e = est(), out = {};
+    if (!e) return [];
+    everyItem().forEach(({ s }) => {
+      const x = e.items[s.id];
+      if (x && (x.m || x.i)) return;
+      const k = s.package || 'Other';
+      out[k] = (out[k] || 0) + 1;
+    });
+    return Object.keys(out).map(k => ({ name: k, count: out[k] })).sort((a, b) => b.count - a.count);
+  }
+
+  /** Home: the builder's total, what the selections were given, and how the decisions so far compare. */
+  function estimateCard() {
+    const e = est();
+    if (!e) {
+      return state.role === 'team' ? el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'estimport' }) }, icon('file'), 'Import the builder\'s estimate') : null;
+    }
+    const t = estTotals();
+    const over = t.decidedCost - t.decidedShare;
+    const worst = e.lines.filter(l => l.package && l.over > 1).sort((a, b) => b.over - a.over).slice(0, 3);
+    return el('section', { class: 'panel budget' },
+      el('div', { class: 'eyebrow' }, 'Builder\'s estimate' + (e.builder ? ' · ' + e.builder : '')),
+      el('div', { class: 'bignum' }, money(e.total)),
+      el('div', { class: 'meta' }, money(t.material + t.install) + ' of it for selections' + (t.install ? ' (' + money(t.install) + ' installation)' : '')),
+      t.decidedShare ? el('div', { class: 'meta' + (over > 1 ? ' over' : '') }, 'Decided so far: ' + overText(over, 'budget')) : null,
+      worst.map(l => el('button', { class: 'overnote', type: 'button', onclick: () => go({ view: 'estline', id: l.id }) },
+        el('strong', null, l.item), ' is ' + money(l.over) + ' over')),
+      (n => n ? el('button', { class: 'overnote noestnote', type: 'button', onclick: () => go({ view: 'estmissing' }) },
+        el('strong', null, n + (n === 1 ? ' item isn\'t' : ' items aren\'t')), ' in the estimate ›') : null)(estMissing().length),
+      el('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => go({ view: 'estimate' }) }, 'Open the estimate ›'));
+  }
+
+  function renderEstimate(main) {
+    const e = est();
+    if (!e) { if (state.role === 'team') go({ view: 'estimport', replace: true }); else back(); return; }
+    const team = state.role === 'team';
+    setHeader('Builder\'s estimate', e.builder || projectTitle(), team ? [el('button', { onclick: () => go({ view: 'estimport' }) }, 'Import a newer one')] : []);
+    const t = estTotals();
+    const over = t.decidedCost - t.decidedShare;
+    main.appendChild(el('div', { class: 'banner' },
+      el('div', null, el('strong', null, (e.title || 'Estimate') + ': ' + money(e.total)), e.status ? ' · ' + e.status : ''),
+      el('div', { class: 'meta' }, [e.deadline ? 'Approval deadline ' + e.deadline : '', e.importedAt ? 'Added ' + friendlyDate(e.importedAt) + (e.source ? ' from ' + e.source : '') : ''].filter(Boolean).join(' · '))));
+    main.appendChild(el('div', { class: 'eststats' },
+      statBox('For selections', money(t.material + t.install), t.install ? money(t.material) + ' material, ' + money(t.install) + ' installation' : ''),
+      statBox('Decided so far', t.decidedShare ? overText(over, 'budget') : '—', t.decidedShare ? money(t.decidedCost) + ' against ' + money(t.decidedShare) + ' of allowance' : 'Nothing priced and decided yet', over > 1)));
+    main.appendChild(el('p', { class: 'hint' }, 'The allowances are the builder\'s. Each item gets its share by its size, so a floor\'s comes to a price per SF. ' +
+      'Installation counts at the allowance until a price is entered for a pick — a harder pattern can cost more to lay.'));
+
+    const missing = estUncovered();
+    if (missing.length) {
+      main.appendChild(el('div', { class: 'banner noestbox' }, el('strong', null, 'Not in the estimate: '),
+        missing.map(m => m.name + ' (' + m.count + ')').join(', '),
+        el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn secondary', onclick: () => go({ view: 'estmissing' }) }, team ? 'See and assign them ›' : 'See them ›'))));
+    }
+
+    const changes = estChanges(e);
+    if (changes.length) {
+      main.appendChild(el('details', { class: 'decided' }, el('summary', null, 'Changed since the one before (' + changes.length + ')'),
+        el('div', { class: 'list', style: 'margin-top:8px' }, changes.map(c => el('div', { class: 'meta' }, c)))));
+    }
+
+    // The estimate's own order. A section with nothing to select is folded, with its total.
+    const sections = [];
+    e.lines.forEach(l => {
+      const name = l.section + (l.sub ? ' · ' + l.sub : '');
+      if (!sections.length || sections[sections.length - 1].name !== name) sections.push({ name: name, lines: [] });
+      sections[sections.length - 1].lines.push(l);
+    });
+    sections.forEach(sec => {
+      const list = el('div', { class: 'estlines' }, sec.lines.map(estLineRow));
+      if (sec.lines.some(l => l.package)) { main.appendChild(el('h2', { class: 'section' }, sec.name)); main.appendChild(list); return; }
+      main.appendChild(el('details', { class: 'estfold' }, el('summary', null, el('span', { class: 'grow' }, sec.name),
+        el('span', { class: 'num' }, money(sec.lines.reduce((n, l) => n + l.amount, 0)))), list));
+    });
+    if (team) main.appendChild(el('button', { class: 'btn secondary', style: 'margin-top:16px', onclick: () => editEstimate() }, 'Change lines'));
+  }
+
+  /** "- Kitchen\n- Laundry" as "Kitchen · Laundry". */
+  function descLine(d) { return String(d || '').split(/\s*\n\s*/).map(x => x.replace(/^[-•*]\s*/, '')).filter(Boolean).join(' · '); }
+
+  function statBox(label, big, small, bad) {
+    return el('div', { class: 'panel eststat' }, el('div', { class: 'eyebrow' }, label), el('div', { class: 'bignum' + (bad ? ' over' : '') }, big), small ? el('div', { class: 'meta' }, small) : null);
+  }
+
+  function estLineRow(l) {
+    const sel = !!l.package;
+    const info = sel ? [l.package + (l.kind === 'install' ? ' · installation' : ''), l.count ? l.count + (l.count === 1 ? ' item' : ' items') : 'no items', rateText(l)].filter(Boolean).join(' · ') : '';
+    const progress = sel && l.decided ? l.decided + ' decided' + (l.decidedShare ? ' · ' + overText(l.over) : '') : '';
+    const body = [el('div', { class: 'grow' },
+      el('div', { class: 'title' }, l.item),
+      l.desc ? el('div', { class: 'meta estdesc' }, descLine(l.desc)) : null,
+      info ? el('div', { class: 'meta' }, info) : null,
+      progress ? el('div', { class: 'meta' + (l.over > 1 ? ' over' : '') }, progress) : null),
+      el('div', { class: 'num' }, money(l.amount))];
+    return sel ? el('button', { class: 'estline sel', type: 'button', onclick: () => go({ view: 'estline', id: l.id }) }, ...body)
+      : el('div', { class: 'estline' }, ...body);
+  }
+
+  /** "Windows: $23,000 → $33,000" and lines added or gone, against the estimate imported before this one. */
+  function estChanges(e) {
+    if (!e.previous) return [];
+    const key = l => (l.section + '|' + l.item).toLowerCase();
+    const before = new Map(), seen = new Set(), out = [];
+    e.previous.lines.forEach(l => before.set(key(l), (before.get(key(l)) || 0) + l.amount));
+    const now = new Map();
+    e.lines.forEach(l => now.set(key(l), (now.get(key(l)) || 0) + l.amount));
+    e.lines.forEach(l => {
+      const k = key(l);
+      if (seen.has(k)) return;
+      seen.add(k);
+      if (!before.has(k)) out.push('New: ' + l.item + ' ' + money(now.get(k)));
+      else if (Math.abs(before.get(k) - now.get(k)) >= 1) out.push(l.item + ': ' + money(before.get(k)) + ' → ' + money(now.get(k)));
+    });
+    e.previous.lines.forEach(l => { if (!now.has(key(l)) && !seen.has('gone' + key(l))) { seen.add('gone' + key(l)); out.push('Gone: ' + l.item + ' ' + money(l.amount)); } });
+    if (Math.abs((e.previous.total || 0) - e.total) >= 1) out.unshift('Total: ' + money(e.previous.total) + ' → ' + money(e.total));
+    return out;
+  }
+
+  /** One line: its items, each one's share, and how its pick compares. */
+  function renderEstLine(main, v) {
+    const l = estLine(v.id);
+    if (!l) { back(); return; }
+    setHeader(l.item, l.package ? l.package + (l.kind === 'install' ? ' · installation' : '') : 'Builder\'s estimate');
+    main.appendChild(el('div', { class: 'banner' },
+      el('div', null, el('strong', null, money(l.amount)), rateText(l) ? ' · ' + rateText(l) + ' over ' + l.quantity.toLocaleString('en-US') + ' ' + l.unit : ''),
+      l.desc ? el('div', { class: 'meta', style: 'white-space:pre-line;margin-top:4px' }, l.desc) : null));
+    const items = everyItem().filter(({ s }) => { const x = estItem(s); return x && [x.m, x.i].some(p => p && (p.lines || [p.line]).includes(l.id)); });
+    if (!items.length) main.appendChild(el('p', { class: 'hint' }, 'No items are on this line.'));
+    main.appendChild(el('div', { class: 'list' }, items.map(({ s, room }) => {
+      const x = estItem(s)[l.kind === 'install' ? 'i' : 'm'];
+      const decided = stage(s) === 'done';
+      const others = (x.lines || []).filter(id => id !== l.id).map(id => (estLine(id) || {}).item).filter(Boolean);
+      const pick = x.pick ? (l.kind === 'install' ? 'Installation priced: ' : 'Picked: ') + money(x.pick.cost) + ' · ' + overText(x.pick.over)
+        : decided ? (l.kind === 'install' ? 'Installation not priced: counted at the allowance' : 'Decided, no price yet') : 'Not decided';
+      return el('button', { class: 'card', type: 'button', onclick: () => go({ view: 'item', id: s.id }) },
+        el('div', { class: 'grow' },
+          el('div', { class: 'title' }, itemName(s)),
+          el('div', { class: 'meta' }, [roomTitle(room.name), qty(s), 'Allowance ' + money(lineShare(l, s)) + (others.length ? ' (with ' + others.join(', ') + ': ' + money(x.share) + ')' : '')].filter(Boolean).join(' · ')),
+          el('div', { class: 'meta' + (x.pick && x.pick.over > 1 ? ' over' : '') }, pick)));
+    })));
+    if (state.role === 'team') {
+      main.appendChild(el('button', { class: 'btn secondary', style: 'margin-top:14px', onclick: () => editEstimate(l.id) }, items.length ? 'Change which items it covers' : 'Choose the items it covers'));
+    }
+  }
+
+  /** The item's allowance from the estimate and how its pick compares; the team and owners can price installation. */
+  function estAllowance(selection) {
+    if (!est()) return null;
+    const x = estItem(selection);
+    const assign = state.role === 'team' && !followsHouse(selection)
+      ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'estassign', id: selection.id }) }, x && (x.m || x.i) ? 'Change estimate lines' : 'Assign to an estimate line') : null;
+    if (!x || (!x.m && !x.i)) {
+      return el('div', { class: 'banner noestbox' }, el('strong', null, 'Not in the builder\'s estimate. '),
+        state.role === 'team' ? 'Assign it to the line that pays for it, or ask the builder to add it.' : looking() ? 'Not in your estimate yet.' : 'Ballew Designs will check it with the builder.',
+        assign ? el('div', { style: 'margin-top:6px' }, assign) : null);
+    }
+    const approved = optionsFor(selection).find(o => o.status === 'Approved');
+    const part = (key, kind) => {
+      const p = x[key];
+      if (!p) return null;
+      const l = estLine(p.line) || {};
+      const rate = rateText(p);
+      const pick = p.pick ? (kind === 'install' ? 'Installation for the pick: ' : 'Picked: ') + money(p.pick.cost) + ', ' + overText(p.pick.over)
+        : kind === 'install' && approved ? 'No installation price for the pick: counted at the allowance' : '';
+      const names = (p.lines || [p.line]).map(id => estLine(id)).filter(Boolean);
+      return el('div', { class: 'estpart' },
+        el('div', null, el('strong', null, kind === 'install' ? 'Installation ' : 'Material '), money(p.share) + (rate ? ' (' + rate + ')' : ''),
+          names.flatMap((n, i) => [i ? ' + ' : ' · ', el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'estline', id: n.id }) }, n.item)])),
+        pick ? el('div', { class: 'meta' + (p.pick && p.pick.over > 1 ? ' over' : '') }, pick) : null);
+    };
+    const box = el('div', { class: 'banner estbox' }, el('div', { class: 'eyebrow' }, 'Builder\'s allowance'), part('m', 'material'), part('i', 'install'),
+      assign ? el('div', { style: 'margin-top:6px' }, assign) : null);
+    if (x.i && approved && (state.role === 'team' || state.role === 'owner')) box.appendChild(installPriceForm(selection, approved, x.i));
+    return box;
+  }
+
+  function installPriceForm(selection, option, share) {
+    const known = (est().installs || {})[option.id];
+    const unit = share.unit || selection.unit || '';
+    const price = el('input', { type: 'text', inputmode: 'decimal', placeholder: share.rate != null ? 'Allowance ' + rateText(share) : 'Price', value: known ? String(known.price) : '', style: 'width:9em' });
+    const per = el('select', null, [unit, 'EA', 'Total'].filter((u, i, a) => u && a.indexOf(u) === i).map(u => el('option', { value: u === 'Total' ? 'LS' : u, selected: known && (known.unit || 'LS') === (u === 'Total' ? 'LS' : u) }, u === 'Total' ? 'total' : '/ ' + u)));
+    const err = el('div');
+    const save = el('button', { class: 'btn secondary', type: 'submit' }, 'Save');
+    return el('details', { class: 'decided', open: false },
+      el('summary', null, known ? 'Installation price: $' + known.price + (known.unit && known.unit !== 'LS' ? '/' + known.unit : ' total') : 'Enter the installation price for this pick'),
+      el('form', { class: 'row', style: 'margin-top:8px;gap:8px;align-items:center', onsubmit: ev => {
+        ev.preventDefault();
+        save.disabled = true;
+        call('apiSetInstall', BOOT.token, state.project.folderId, option.id, price.value.trim(), per.value, myName())
+          .then(view => { state.project.estimate = view; toast(price.value.trim() ? 'Installation price saved.' : 'Installation price taken off.'); render(); })
+          .catch(e => { err.replaceChildren(el('div', { class: 'error' }, errorText(e))); save.disabled = false; });
+      } }, price, per, save),
+      el('div', { class: 'hint', style: 'margin:6px 0 0' }, 'From the installer\'s quote. Leave it blank to count installation at the allowance.'), err);
+  }
+
+  /** On an option: how it compares with the item's material allowance. */
+  function estOptionNote(o, selection) {
+    if (looking()) return null;
+    const x = estItem(selection);
+    if (!x || !x.m) return null;
+    let over = x.m.options && x.m.options[o.id] ? x.m.options[o.id].over : null;
+    if (over == null && o.price != null && o.price !== '') {
+      const n = Number(String(o.price).replace(/[$,\s]/g, ''));
+      if (n) over = estPriceFor(n, o.priceUnit, selection) - x.m.share;
+    }
+    if (over == null) return null;
+    return el('div', { class: 'optprice' + (over > 1 ? ' over' : ' under') }, Math.abs(over) < 1 ? 'On the allowance' : overText(over) + ' the allowance');
+  }
+
+  /** The script's priceFor_: per unit when the units match, otherwise the price as it is. */
+  function estPriceFor(price, unit, s) {
+    const clean = u => {
+      u = String(u || '').trim().replace(/^\//, '').toUpperCase();
+      if (['EACH', 'EA.', 'PC', 'PCS', 'PIECE'].includes(u)) return 'EA';
+      if (['SQ FT', 'SQFT', 'SQ. FT.', 'FT2'].includes(u)) return 'SF';
+      if (['LIN FT', 'LINEAR FT', 'FT'].includes(u)) return 'LF';
+      return u;
+    };
+    const u = clean(unit);
+    if (!u || ['EA', 'SET', 'PKG', 'PACKAGE', 'LS'].includes(u) || u !== clean(s.unit)) return price;
+    return price * (Number(s.quantity) || 0);
+  }
+
+  /** Everything no line of the estimate covers, by package; the team assigns each from here. */
+  function renderEstMissing(main) {
+    if (!est()) { back(); return; }
+    setHeader('Not in the estimate', est().builder || projectTitle());
+    const list = estMissing();
+    main.appendChild(el('p', { class: 'hint' }, list.length ? (state.role === 'team'
+      ? 'No line of the builder\'s estimate pays for these. Assign each to the line that does (a shower door to Primary Shower Glass), or ask the builder to add it.'
+      : 'No line of the builder\'s estimate covers these yet.') : 'Everything is in the estimate.'));
+    const byPkg = new Map();
+    list.forEach(x => { const k = x.s.package || 'Other'; if (!byPkg.has(k)) byPkg.set(k, []); byPkg.get(k).push(x); });
+    byPkg.forEach((xs, k) => {
+      main.appendChild(el('h2', { class: 'section' }, k + ' (' + xs.length + ')'));
+      main.appendChild(el('div', { class: 'list cols' }, xs.map(({ s, room }) => el('div', { class: 'card item noestcard' },
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, [roomTitle(room.name), qty(s)].filter(Boolean).join(' · '))),
+        el('div', { class: 'noestbtns' },
+          state.role === 'team' ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'estassign', id: s.id }) }, 'Assign') : null,
+          el('button', { class: 'btn ghost', onclick: () => go({ view: 'item', id: s.id }) }, 'Open'))))));
+    });
+  }
+
+  /** Tick the estimate lines that pay for one item: one or several, of any package; or a line not yet for selections. */
+  function renderEstAssign(main, v) {
+    const found = findSelection(v.id);
+    if (!found || !est() || state.role !== 'team') { back(); return; }
+    const s = found.selection;
+    if (!state.estDraft || state.estDraft.for !== s.id || state.estDraft.base !== est().stamp) {
+      editEstimate(null, true);
+      Object.assign(state.estDraft, { for: s.id, base: est().stamp });
+    }
+    const d = state.estDraft;
+    setHeader('Estimate lines', itemName(s));
+    main.appendChild(el('p', { class: 'hint' }, [roomTitle(found.room.name), qty(s), s.package].filter(Boolean).join(' · ')));
+    main.appendChild(el('p', { class: 'hint' }, 'Tick each line that pays for this item — material, and installation if the builder lists it. ' +
+      'On more than one line, it gets its share of each.'));
+    const row = l => {
+      const rest = l.rest && l.package === s.package && !d.lines.some(o => o.kind === l.kind && estCovers(o, s));
+      const box = el('input', { type: 'checkbox', checked: estCovers(l, s) || rest, disabled: rest && !estCovers(l, s) });
+      box.addEventListener('change', () => {
+        if (!l.package) { l.package = s.package || (state.project.packages || [])[0] || ''; l.kind = /install|labor/i.test(l.item) ? 'install' : 'material'; }
+        estTick(l, s, box.checked);
+        render();
+      });
+      return el('label', { class: 'card item pick' }, box, el('div', { class: 'grow' },
+        el('div', { class: 'title' }, l.item + ' · ' + money(l.amount)),
+        el('div', { class: 'meta' }, [l.package ? l.package + (l.kind === 'install' ? ' · installation' : '') : l.section, descLine(l.desc),
+          rest ? 'covers new ' + l.package + ' items' : ''].filter(Boolean).join(' · '))));
+    };
+    const sel = d.lines.filter(l => l.package);
+    const pkgs = [...new Set(sel.map(l => l.package))].sort((a, b) => (a === s.package ? -1 : b === s.package ? 1 : 0));
+    main.appendChild(el('div', { class: 'acrosslist' },
+      pkgs.map(k => el('details', { class: 'pkg', open: k === s.package || sel.some(l => l.package === k && estCovers(l, s)) },
+        el('summary', null, el('span', { class: 'pkgname' }, k)), el('div', { class: 'list' }, sel.filter(l => l.package === k).map(row)))),
+      el('details', { class: 'pkg' }, el('summary', null, el('span', { class: 'pkgname' }, 'Other lines (construction)')),
+        el('div', { class: 'list' }, d.lines.filter(l => !l.package).map(row)))));
+    const err = el('div');
+    const save = el('button', { class: 'btn primary', style: 'margin-top:14px' }, 'Save');
+    save.addEventListener('click', () => {
+      save.disabled = true;
+      saveEstimateDraft(d).then(() => { toast('Estimate lines saved.'); back(); }).catch(e2 => { err.replaceChildren(el('div', { class: 'error' }, errorText(e2))); save.disabled = false; });
+    });
+    main.appendChild(err);
+    main.appendChild(save);
+  }
+
+  function saveEstimateDraft(d) {
+    const e = est();
+    return call('apiSaveEstimate', BOOT.token, state.project.folderId, Object.assign({}, d.header, {
+      lines: d.lines.map(l => ({ id: l.kept ? l.id : '', section: l.section, sub: l.sub, item: l.item, desc: l.desc, amount: l.amount, package: l.package, kind: l.kind, rest: l.rest, ids: l.ids, keys: l.keys }))
+    }), myName(), e ? e.stamp : '', d.fresh).then(view => { state.project.estimate = view; state.estDraft = null; return view; });
+  }
+
+  // ── importing (team) ──
+
+  function renderEstImport(main) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader(est() ? 'Import a newer estimate' : 'Import the builder\'s estimate', projectTitle());
+    main.appendChild(el('p', { class: 'hint' }, 'In Buildertrend, open the estimate (or the owners\' “Construction Budget”) and save the page, or print it to PDF. ' +
+      'Choose that file here — or select the whole page, copy it and paste it below. You check each line before anything is saved.'));
+    const file = el('input', { type: 'file', accept: '.html,.htm,.mhtml,.pdf,.txt' });
+    const paste = el('textarea', { rows: 5, placeholder: 'Or paste the estimate here' });
+    const out = el('div');
+    const failed = err => out.replaceChildren(el('div', { class: 'error' }, errorText(err)));
+    const use = (parsed, source) => {
+      if (!parsed.lines.length) { failed(new Error('No lines with a price were found in that.')); return; }
+      state.estDraft = estDraft(parsed, source, true);
+      go({ view: 'estreview' });
+    };
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      out.replaceChildren(el('div', { class: 'center' }, loadingLogo(), 'Reading ' + f.name + '…'));
+      readEstimateFile(f).then(p => use(p, f.name)).catch(failed);
+    });
+    main.appendChild(el('form', { onsubmit: ev => { ev.preventDefault(); if (paste.value.trim()) use(parseEstimateText(paste.value), 'pasted text'); } },
+      fieldRow('Saved page or PDF', file),
+      fieldRow('Pasted estimate', paste),
+      el('button', { type: 'submit', class: 'btn secondary', style: 'margin-top:10px' }, 'Read the pasted estimate')));
+    main.appendChild(out);
+  }
+
+  async function readEstimateFile(f) {
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') return parseEstimateText(await pdfText(new Uint8Array(await f.arrayBuffer())));
+    const text = await f.text();
+    return /<(html|table|div)\b/i.test(text) ? parseEstimateHtml(text) : parseEstimateText(text);
+  }
+
+  /** A PDF's words, one line per row of print (pdf.js). */
+  async function pdfText(bytes) {
+    const lib = await loadPdfReader();
+    const task = lib.getDocument({ data: bytes, isEvalSupported: false });
+    const doc = await task.promise.catch(() => { throw new Error('That file couldn\'t be opened as a PDF.'); });
+    try {
+      const out = [];
+      for (let n = 1; n <= Math.min(doc.numPages, 40); n++) {
+        const items = (await (await doc.getPage(n)).getTextContent()).items.filter(i => i.str && i.str.trim());
+        const rows = [];
+        items.forEach(i => {
+          const y = i.transform[5], x = i.transform[4];
+          let row = rows.find(r => Math.abs(r.y - y) < 3);
+          if (!row) rows.push(row = { y: y, parts: [] });
+          row.parts.push({ x: x, s: i.str });
+        });
+        rows.sort((a, b) => b.y - a.y).forEach(r => out.push(r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join('\t')));
+      }
+      return out.join('\n');
+    } finally { task.destroy(); }
+  }
+
+  const MONEY_RE = /\$\s?(-?[\d,]+(?:\.\d{2})?)\s*$/;
+  function moneyOf(text) { const m = MONEY_RE.exec(String(text || '').trim()); return m ? Number(m[1].replace(/,/g, '')) : null; }
+
+  /** Buildertrend's page: section headings (ParentGroupHeader, SubGroupHeader), then rows of item, description, price. */
+  function parseEstimateHtml(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const text = n => (n ? n.textContent : '').replace(/ /g, ' ').trim();
+    const lines = [];
+    let section = '', sub = '';
+    doc.querySelectorAll('.ParentGroupHeader, .SubGroupHeader, tr.ant-table-row').forEach(n => {
+      if (n.classList.contains('ParentGroupHeader')) { section = text(n); sub = ''; return; }
+      if (n.classList.contains('SubGroupHeader')) { sub = text(n); return; }
+      const cells = n.querySelectorAll('td');
+      const item = text(n.querySelector('.ItemTitle')) || text(cells[0]);
+      const price = moneyOf(text(n.querySelector('[data-testid="ownerPriceValue"]')) || text(cells[cells.length - 1]));
+      if (!item || price == null || /^(sub)?total|^tax\b|total price/i.test(item)) return;
+      lines.push({ section: section || 'Estimate', sub: sub, item: item, desc: text(n.querySelector('[data-testid="cell-description"]')) || (cells.length > 2 ? text(cells[1]) : ''), amount: price });
+    });
+    if (!lines.length) return parseEstimateText(doc.body ? doc.body.innerText || doc.body.textContent : html);
+    const all = text(doc.body);
+    const builder = /choosing\s+(.+?)\s+for your project/i.exec(all);
+    const deadline = /Approval Deadline:\s*([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(all);
+    const total = moneyOf(text(doc.querySelector('[data-testid="proposalTotalPriceWithTaxValue"]')));
+    const title = text(doc.querySelector('.ProposalTitle')) || (/Construction Budget/.test(all) ? 'Construction Budget' : 'Estimate');
+    const status = /\b(Pending|Approved|Declined)\b/.exec(all);
+    return { builder: builder ? builder[1] : '', title: title.replace(/\s+(Pending|Approved|Declined)$/, ''), deadline: deadline ? deadline[1] : '', status: status ? status[1] : '', total: total, lines: lines };
+  }
+
+  /** Pasted or PDF text: a line ending in a price is an estimate line; "Items Description Price" starts a section named on the line before. */
+  function parseEstimateText(raw) {
+    const rows = String(raw || '').replace(/\r/g, '').split('\n').map(s => s.replace(/ /g, ' ').trim()).filter(Boolean);
+    const lines = [];
+    let section = 'Estimate', last = '', pendingDesc = [];
+    rows.forEach((row, i) => {
+      if (/^items\s+description\s+price$/i.test(row.replace(/\s*\|\s*/g, ' ').replace(/\t+/g, ' '))) { section = last || section; pendingDesc = []; return; }
+      const amount = moneyOf(row);
+      if (amount != null && !/^(sub)?total|^tax\b|total price/i.test(row)) {
+        const cells = row.replace(MONEY_RE, '').split(/\t+|\s{2,}|\s\|\s/).map(c => c.trim()).filter(Boolean);
+        const item = cells.shift() || pendingDesc.shift() || 'Line ' + (lines.length + 1);
+        lines.push({ section: section, sub: '', item: item, desc: pendingDesc.concat(cells).join('\n'), amount: amount });
+        pendingDesc = [];
+      } else if (/^-\s/.test(row)) pendingDesc.push(row);
+      last = /^-\s/.test(row) ? last : row;
+    });
+    const all = rows.join(' ');
+    const total = /total price:?\s*\$\s?([\d,]+(?:\.\d{2})?)/i.exec(all);
+    const builder = /choosing\s+(.+?)\s+for your project/i.exec(all);
+    return { builder: builder ? builder[1] : '', title: /Construction Budget/i.test(all) ? 'Construction Budget' : 'Estimate', deadline: '', status: '', total: total ? Number(total[1].replace(/,/g, '')) : null, lines: lines };
+  }
+
+  // Which package a line is for, by its name. Construction comes first so "Siding and Exterior Trim" isn't trim.
+  const EST_GUESS = [
+    [/window ?well|siding|exterior trim|roof|gutter|\bstone\b|rough|caulk|flatwork|landscape|concrete|excavat|footing|sewer|demolition|permit|dumpster|fenc|insulation|drywall|grade|waterproof|water service/i, ''],
+    [/window treat|blind|shade|drape|curtain/i, 'Window Treatments'],
+    [/\bwindows?\b/i, 'Windows'],
+    [/countertop|quartz|granite/i, 'Countertops'],
+    [/cabinet|vanit|cubb|closet/i, 'Cabinets'],
+    [/\btile\b|backsplash/i, 'Tile'],
+    [/wood floor|hardwood|carpet|\blvp\b|\blvt\b|vinyl plank|laminate|flooring/i, 'Flooring'],
+    [/paint|primer|stain\b/i, 'Paint'],
+    [/\bdoors?\b/i, 'Doors & Hardware'],
+    [/stair|railing/i, 'Stairs & Railings'],
+    [/trim|millwork|stair|railing|mantel|casing|baseboard/i, 'Trim & Millwork'],
+    [/shower system|toilet|faucet|\bsink|bath ?tub|\btub\b|disposal|shower drain|plumbing fixture/i, 'Plumbing Fixtures'],
+    [/light fixture|electrical fixture|lighting/i, 'Lighting'],
+    [/appliance/i, 'Appliances'],
+    [/shower glass|mirror|towel|accessor|^hardware$/i, 'Mirrors & Accessories'],
+    [/fireplace/i, 'Fireplace'],
+    [/bath fan|hood/i, 'Mechanical & Equipment']
+  ];
+  const EST_STOP = new Set(('and the for with per plan new all any see tbd estimate material materials install installation installs installed labor ' +
+    'includes include incl unit units set sets each from into onto this that are its unit item items').split(' '));
+
+  function estTokens(text) {
+    return String(text || '').toLowerCase().replace(/\b1st\b/g, 'first').replace(/\b2nd\b/g, 'second').replace(/\b3rd\b/g, 'third')
+      .split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !EST_STOP.has(w) && !/^\d+$/.test(w)).map(w => (w.length > 5 ? w.slice(0, 5) : w));
+  }
+
+  /** Everything said about an item, for matching it to a line: its name, Revit type, room and floor. */
+  function estItemText(s, room) {
+    return [s.label, s.type, s.item, room && !room.house ? room.name + ' ' + (room.level || '') : '', (s.rooms || []).map(r => r.name).join(' '),
+      s.level || ''].join(' ');
+  }
+
+  /**
+   * The draft the review screen edits: each line's package and kind, from the current estimate where the same line
+   * was set before, otherwise guessed; then the items each selection line covers, matched by words (a line's words
+   * that every line of its package shares, like "flooring", don't count). A package with one line covers all its
+   * items; one line of several that matches nothing takes the rest.
+   */
+  function estDraft(parsed, source, fresh) {
+    const cur = est();
+    const old = new Map();
+    (cur ? cur.lines : []).forEach(l => old.set((l.section + '|' + l.item).toLowerCase(), l));
+    const known = new Set(state.project.packages || []);
+    const lines = parsed.lines.map((l, i) => {
+      const was = old.get((l.section + '|' + l.item).toLowerCase());
+      if (was) return Object.assign({}, l, { id: 'n' + i, package: was.package, kind: was.kind, rest: was.rest, ids: (was.ids || []).slice(), keys: (was.keys || []).slice(), kept: true });
+      const guess = EST_GUESS.find(([re, p]) => re.test(l.item) && (!p || known.has(p)));
+      const pkg = guess ? guess[1] : '';
+      return Object.assign({}, l, { id: 'n' + i, package: pkg, kind: pkg ? (/install|labor/i.test(l.item) ? 'install' : 'material') : '', rest: false, ids: [], keys: [] });
+    });
+    const draft = { header: { builder: parsed.builder, title: parsed.title, deadline: parsed.deadline, status: parsed.status, printed: parsed.printed || '', source: source, total: parsed.total },
+      lines: lines, fresh: fresh };
+    estMatch(draft, lines.filter(l => !l.kept));
+    return draft;
+  }
+
+  const EST_LEVEL = new Set(['first', 'secon', 'third', 'basem', 'floor', 'level', 'upper', 'lower', 'main']);
+  // Words an estimate uses for what Revit calls something else.
+  const EST_SAME = { slidi: ['glid', 'slid', 'patio'], front: ['entra', 'entry', 'front'], rear: ['entra', 'rear', 'back'], inter: ['pocke', 'swing', 'bifol', 'barn', 'inter'],
+    batht: ['tub'], vanit: ['vanit', 'bath', 'pwdr', 'powde'], carpe: ['carpe', 'pile'], wood: ['wood', 'ash', 'oak', 'maple', 'hicko', 'walnu'],
+    light: ['light', 'pend', 'sconc', 'chand', 'recess'], mirro: ['mirro'], towel: ['towel'], showe: ['showe'] };
+
+  /**
+   * Which items each new selection line covers. An installation line takes the items of its material line ("Wood
+   * Flooring Installation" → "Wood Flooring"). A package with one line takes all its items. Otherwise each item goes
+   * to the line whose name names it (its words, or ones Revit uses for the same thing); a word most of the package's
+   * items share, like "floor", or one only in the description (a room, a floor) decides only when it points to one
+   * line. What's left is listed as not in the estimate, to tick by hand.
+   */
+  function estMatch(draft, fresh) {
+    const items = everyItem();
+    const key = l => l.package + '|' + l.kind;
+    const bare = t => estTokens(t).filter(w => !/^(insta|mater|labor)$/.test(w)).join(' ');
+    const groups = new Map();
+    fresh.filter(l => l.package).forEach(l => { if (!groups.has(key(l))) groups.set(key(l), []); groups.get(key(l)).push(l); });
+    ['material', 'install'].forEach(kind => groups.forEach((lines, k) => {
+      if (!k.endsWith('|' + kind)) return;
+      const pkg = lines[0].package;
+      const all = draft.lines.filter(l => key(l) === k);
+      const taken = new Set();
+      all.filter(l => !lines.includes(l)).forEach(l => l.ids.forEach(id => taken.add(id)));
+      if (kind === 'install') {
+        lines.slice().forEach(l => {
+          const twin = draft.lines.find(m => m.package === pkg && m.kind === 'material' && bare(m.item) === bare(l.item));
+          if (!twin) return;
+          items.filter(({ s }) => estCovers(twin, s) && !taken.has(s.id)).forEach(({ s }) => { estTick(l, s, true); taken.add(s.id); });
+          l.rest = twin.rest;
+          lines = lines.filter(x => x !== l);
+        });
+      }
+      const free = items.filter(({ s }) => s.package === pkg && !taken.has(s.id));
+      if (!lines.length) return;
+      if (all.length === 1) { lines[0].rest = true; free.forEach(({ s }) => estTick(lines[0], s, true)); return; }
+      const words = t => ' ' + String(t || '').toLowerCase().replace(/\b1st\b/g, 'first').replace(/\b2nd\b/g, 'second').replace(/[^a-z0-9]+/g, ' ') + ' ';
+      const own = free.map(({ s }) => words([s.label, s.type, s.item].join(' ')));
+      const place = free.map(({ s, room }) => words(estItemText(s, room)));
+      const has = (t, w) => (EST_SAME[w] || [w]).some(x => t.includes(x.length < 4 ? ' ' + x : x));
+      const shared = w => free.length >= 4 && place.filter(t => has(t, w)).length >= free.length * 0.7;
+      const named = lines.map(l => estTokens(l.item)), told = lines.map(l => estTokens(l.desc));
+      free.forEach(({ s }, n) => {
+        // the line's name in the item's own name counts most; in its room or floor, less; its description, less again
+        const score = lines.map((l, i) => named[i].reduce((v, w) => v + (shared(w) ? (has(place[n], w) ? 0.25 : 0) : has(own[n], w) ? 3 : has(place[n], w) ? 1 : 0), 0)
+          + told[i].reduce((v, w) => v + (shared(w) ? 0 : has(own[n], w) ? 2 : has(place[n], w) ? 0.5 : 0), 0));
+        const best = Math.max(...score);
+        let pick = best >= 1 ? score.indexOf(best) : -1;
+        if (pick < 0) {
+          // only the description points to it, by a room ("Kitchen - Vanities"), not a floor: when it's one line
+          const hint = lines.map((l, i) => told[i].filter(w => !EST_LEVEL.has(w) && !shared(w) && has(place[n], w)).length);
+          if (hint.filter(v => v > 0).length === 1) pick = hint.findIndex(v => v > 0);
+        }
+        if (pick >= 0) estTick(lines[pick], s, true);
+      });
+    }));
+  }
+
+  function estTick(line, s, on) {
+    const ids = new Set(line.ids), keys = new Set(line.keys);
+    if (on) { ids.add(s.id); (s.keys || []).forEach(k => keys.add(k)); }
+    else { ids.delete(s.id); (s.keys || []).forEach(k => keys.delete(k)); }
+    line.ids = [...ids];
+    line.keys = [...keys];
+  }
+
+  function estCovers(line, s) { return line.ids.includes(s.id) || (s.keys || []).some(k => line.keys.includes(k)); }
+
+  /** Opens the review screen on the saved estimate, to change packages or items. */
+  function editEstimate(lineId, stay) {
+    const e = est();
+    state.estDraft = {
+      header: { builder: e.builder, title: e.title, deadline: e.deadline, status: e.status, printed: e.printed, source: e.source, total: e.total },
+      lines: e.lines.map(l => ({ id: l.id, section: l.section, sub: l.sub, item: l.item, desc: l.desc, amount: l.amount, package: l.package, kind: l.kind, rest: l.rest, ids: (l.ids || []).slice(), keys: (l.keys || []).slice(), kept: true })),
+      fresh: false
+    };
+    if (!stay) go(lineId ? { view: 'estitems', id: lineId } : { view: 'estreview' });
+  }
+
+  function renderEstReview(main) {
+    const d = state.estDraft;
+    if (!d || state.role !== 'team') { back(); return; }
+    setHeader(d.fresh ? 'Check the estimate' : 'Change lines', d.header.builder || projectTitle());
+    const sum = d.lines.reduce((n, l) => n + l.amount, 0);
+    const sel = d.lines.filter(l => l.package);
+    main.appendChild(el('div', { class: 'banner' },
+      el('strong', null, d.lines.length + ' lines, ' + money(sum)),
+      d.header.total && Math.abs(d.header.total - sum) >= 1 ? el('div', { class: 'error', style: 'margin-top:6px' }, 'The estimate\'s total is ' + money(d.header.total) + ' — some lines may not have been read.') : null,
+      el('div', { class: 'meta', style: 'margin-top:4px' }, sel.length + ' for selections (' + money(sel.reduce((n, l) => n + l.amount, 0)) + '). Check the package and kind of each, and which items it covers.')));
+    if (d.fresh && est()) {
+      const changes = estChanges({ total: d.header.total || sum, lines: d.lines, previous: { total: est().total, lines: est().lines } });
+      if (changes.length) main.appendChild(el('details', { class: 'decided', open: true }, el('summary', null, 'Changes from the estimate you have now (' + changes.length + ')'),
+        el('div', { class: 'list', style: 'margin-top:8px' }, changes.map(c => el('div', { class: 'meta' }, c)))));
+    }
+    const packages = state.project.packages || [];
+    let section = null, list = null;
+    d.lines.forEach(l => {
+      const name = l.section + (l.sub ? ' · ' + l.sub : '');
+      if (name !== section) { section = name; main.appendChild(el('h2', { class: 'section' }, name)); list = el('div', { class: 'estlines' }); main.appendChild(list); }
+      const pkg = el('select', { 'aria-label': 'Package for ' + l.item },
+        el('option', { value: '' }, 'Not a selection'), packages.map(p => el('option', { value: p, selected: p === l.package }, p)));
+      const kind = el('select', { 'aria-label': 'Kind', disabled: !l.package },
+        el('option', { value: 'material', selected: l.kind !== 'install' }, 'Material'), el('option', { value: 'install', selected: l.kind === 'install' }, 'Installation'));
+      const count = l.package ? everyItem().filter(({ s }) => estCovers(l, s)).length : 0;
+      const items = el('button', { class: 'btn ghost', type: 'button', disabled: !l.package, onclick: () => go({ view: 'estitems', id: l.id }) },
+        l.package ? count + (count === 1 ? ' item' : ' items') + (l.rest ? ' + new ones' : '') + ' ›' : 'Items');
+      pkg.addEventListener('change', () => {
+        l.package = pkg.value; l.kind = l.package ? (l.kind || (/install|labor/i.test(l.item) ? 'install' : 'material')) : ''; l.ids = []; l.keys = []; l.rest = false;
+        if (l.package) estMatch(d, [l]);
+        render();
+      });
+      kind.addEventListener('change', () => { l.kind = kind.value; render(); });
+      list.appendChild(el('div', { class: 'estline review' + (l.package ? ' sel' : '') },
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, l.item),
+          l.desc ? el('div', { class: 'meta estdesc' }, descLine(l.desc)) : null,
+          el('div', { class: 'estpick' }, pkg, l.package ? kind : null, l.package ? items : null)),
+        el('div', { class: 'num' }, money(l.amount))));
+    });
+    const err = el('div');
+    const save = el('button', { class: 'btn primary', style: 'margin-top:16px' }, d.fresh ? (est() ? 'Use this estimate' : 'Save the estimate') : 'Save the changes');
+    save.addEventListener('click', () => {
+      save.disabled = true;
+      saveEstimateDraft(d)
+        .then(() => { toast('Builder\'s estimate saved.'); state.stack = state.stack.filter(x => !/^est(import|review|items)$/.test(x.view)); if (!state.stack.some(x => x.view === 'estimate')) state.stack.push({ view: 'estimate' }); render(); })
+        .catch(e2 => { err.replaceChildren(el('div', { class: 'error' }, errorText(e2))); save.disabled = false; });
+    });
+    main.appendChild(err);
+    main.appendChild(save);
+  }
+
+  /** Tick the items a line covers. Ticking one moves it off any other line of the same kind. */
+  function renderEstItems(main, v) {
+    const d = state.estDraft;
+    const l = d && d.lines.find(x => x.id === v.id);
+    if (!l || state.role !== 'team') { back(); return; }
+    setHeader(l.item, (l.package || '') + (l.kind === 'install' ? ' · installation' : ''));
+    const rest = el('input', { type: 'checkbox', checked: l.rest });
+    rest.addEventListener('change', () => { l.rest = rest.checked; if (rest.checked) d.lines.forEach(o => { if (o !== l && o.package === l.package && o.kind === l.kind) o.rest = false; }); });
+    main.appendChild(el('p', { class: 'hint' }, 'Tick what ' + money(l.amount) + ' covers. Its share for each item goes by size (or evenly, if they\'re counted rather than measured). ' +
+      'An item can be on more than one line — the entrance doors on Front Door and Rear Door.'));
+    main.appendChild(el('label', { class: 'fav' }, rest, 'Also anything new in ' + l.package + ' that no line covers'));
+    const others = d.lines.filter(o => o !== l && o.package && o.kind === l.kind);
+    const byPkg = new Map();
+    everyItem().forEach(x => { const k = x.s.package || 'Other'; if (!byPkg.has(k)) byPkg.set(k, []); byPkg.get(k).push(x); });
+    const block = (pkg, open) => {
+      const list = byPkg.get(pkg) || [];
+      return el('details', { class: 'pkg', open: open },
+        el('summary', null, el('span', { class: 'pkgname' }, pkg), el('span', { class: 'pkgcount' }, list.filter(({ s }) => estCovers(l, s)).length + ' of ' + list.length)),
+        list.map(({ s, room }) => {
+          const box = el('input', { type: 'checkbox', checked: estCovers(l, s) });
+          const elsewhere = others.find(o => estCovers(o, s));
+          box.addEventListener('change', () => {
+            estTick(l, s, box.checked);
+            render();
+          });
+          return el('label', { class: 'card item pick' }, box, el('div', { class: 'grow' },
+            el('div', { class: 'title' }, itemName(s)),
+            el('div', { class: 'meta' }, [roomTitle(room.name), qty(s), elsewhere ? 'also on ' + others.filter(o => estCovers(o, s)).map(o => o.item).join(', ') : ''].filter(Boolean).join(' · '))));
+        }));
+    };
+    main.appendChild(el('div', { class: 'acrosslist' }, block(l.package, true),
+      [...byPkg.keys()].filter(k => k !== l.package).map(k => block(k, false))));
+    main.appendChild(el('button', { class: 'btn primary', style: 'margin-top:14px', onclick: () => { if (state.stack.some(x => x.view === 'estreview')) back(); else { state.stack.pop(); go({ view: 'estreview' }); } } }, 'Done'));
+  }
 
   function renderImport(main) {
     if (state.role !== 'team') { back(); return; }
