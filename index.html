@@ -240,6 +240,26 @@
   .chip.done { background: var(--approved); color: #2d5e41; } .chip.pending { background: var(--sent); color: #7a5410; }
   .count { background: var(--brand); color: #fff; border-radius: 999px; min-width: 26px; text-align: center; padding: 2px 8px; font-size: 13px; }
 
+  .person { align-items: flex-start; }
+  .person .chip { margin-left: 8px; }
+  .personbtns { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 10px; }
+  .personbtns .btn { margin: 0; width: auto; text-decoration: none; }
+  .addperson { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+  .addperson input { flex: 1 1 220px; margin: 0; }
+  .addperson .btn { flex: 0 0 auto; width: auto; margin: 0; }
+  .whose { margin-top: 18px; }
+  .usage { margin-top: 12px; }
+  .card.urow { display: block; }
+  .urow summary { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; list-style: none; }
+  .urow summary::-webkit-details-marker { display: none; }
+  .urow .title .meta { font-weight: 400; }
+  .ucount { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; }
+  .ucount strong { font: 500 22px/1.1 var(--serif); }
+  .ucount .meta, .visit .meta, .history .meta { margin: 0; color: var(--muted); font-size: 13px; }
+  .visits { border-top: 1px solid var(--line); margin-top: 12px; }
+  .visit { padding: 10px 0 0; }
+  ul.did { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+  ul.did li { margin: 3px 0; }
   details.decided { margin-top: 18px; }
   details.decided summary { color: var(--muted); cursor: pointer; padding: 6px 2px; }
 
@@ -763,7 +783,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f01f2c30a3.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-1f2db60e20.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -790,7 +810,9 @@
 
     var startedAt = location.href;
     var start = readAddress(location.search);
-    var token = start.token;
+    // A shared link, on a device where someone has opened their own: it opens as theirs (swapLink in App.html).
+    var mine = function (t) { try { return t && clip((JSON.parse(localStorage.getItem('bdSelectionsSwap') || '{}') || {})[t], 100) || t; } catch (e) { return t; } };
+    var token = /[?&]look=1(&|$)/.test(location.search) ? start.token : mine(start.token);
     var visiting = false;
     // The link opened last is the one this device keeps, except that a team link is never replaced: an owner's or the
     // builder's link is then only visited, and the plain address still opens the team's view. The page finds out whose
@@ -834,7 +856,7 @@
         first = false;
         if (seen) return;
         var sent = readAddress(new URL(address).search);
-        if (sent.token && sent.token !== window.BOOT.token) { location.replace(address); return; }   // someone else's link: open it
+        if (sent.token && mine(sent.token) !== window.BOOT.token) { location.replace(address); return; }   // someone else's link: open it
         if (window.bdProduct) window.bdProduct(sent.product);
         else window.bdWaitingProduct = sent.product;   // the page below isn't ready yet: it picks this up
       });
@@ -1030,6 +1052,7 @@ function bdSendToSelections(base, token, toApp) {
     chat: 'M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7l-4.5 3.8v-3.8H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 9.3h8M8 12.6h5',
     store: 'M5 4h14l2 5.5H3zM3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M4.5 12.3V20h15v-7.7M9.5 20v-4.5h5V20',
     house: 'M3 11.5 12 4l9 7.5M5.5 9.6V20h13V9.6M10 20v-6h4v6',
+    people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.8 20c0-3.6 2.6-6 6.2-6s6.2 2.4 6.2 6M15.5 4.3a3.5 3.5 0 0 1 0 6.4M17.3 14.4c2.4.7 3.9 2.8 3.9 5.6',
     phone: 'M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
     computer: 'M5 4.5h14a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2zM12 16v4M8 20h8',
     pin: 'M9 3h6l-1 6.5 3.5 3v2h-11v-2l3.5-3zM12 14.5V21',
@@ -1084,7 +1107,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -1094,21 +1117,25 @@ function bdSendToSelections(base, token, toApp) {
   function call(fn, ...args) {
     if (READ_ONLY.test(fn)) return ask(fn, ...args);
     // Something is being saved: the copy of the project kept on this device is out of date from now until it's read again.
+    if (/^api(SavePerson|PersonLink|TeamLink|OwnerLink|BuilderLink)$/.test(fn)) return ask(fn, ...args);   // links aren't part of a project
     const changed = () => { kept.changed(args[1]); readAgainSoon(); };
     changed();
     return ask(fn, ...args).then(r => { changed(); return r; }, err => { changed(); throw err; });
   }
 
+  /** For the usage report: a phone or a computer, and whether this is the team only looking in on someone's link. */
+  function aboutMe() { return { device: isPhone() ? 'phone' : 'computer', look: !!(window.bdLook || BOOT.visiting) }; }
+
   function ask(fn, ...args) {
     if (!BOOT.api) {
       return new Promise((resolve, reject) => {
-        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).apiRun(fn, args, aboutMe());
       });
     }
     const send = () => fetch(BOOT.api, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ fn: fn, args: args }),
+      body: JSON.stringify({ fn: fn, args: args, info: aboutMe() }),
       redirect: 'follow'
     });
     // A request that only reads is tried once more after a dropped connection (Google sometimes
@@ -1270,6 +1297,7 @@ function bdSendToSelections(base, token, toApp) {
   function linkGone(err) {
     if (!/link isn't valid/i.test(errorText(err))) return false;
     kept.forget();
+    if (BOOT.api && !window.bdLook) forgetLink(BOOT.token);
     state.project = null;
     state.projects = [];
     state.stack = [{ view: 'error', text: errorText(err) }];
@@ -1616,7 +1644,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
     return el('button', { class: 'refresh' + (checking && state.project && checking === state.project.folderId ? ' busy' : ''), type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
@@ -1662,11 +1690,11 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|handed|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|handed|share|people|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|share|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|share|people|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -1698,6 +1726,8 @@ function bdSendToSelections(base, token, toApp) {
       case 'compare': return renderCompare(main, v.id);
       case 'form': return renderForm(main, v);
       case 'share': return renderShare(main);
+      case 'people': return renderPeople(main);
+      case 'usage': return renderUsage(main, v);
       case 'install': return renderInstall(main);
       case 'plan': return renderPlan(main, v);
       case 'elev': return renderElevation(main, v);
@@ -2254,6 +2284,18 @@ function bdSendToSelections(base, token, toApp) {
         el('span', { class: 'chev' }, '›')))));
     if (!state.capture && canInstallApp()) main.appendChild(appCard());
     if (!state.capture && !isPhone()) main.appendChild(installCard());
+    if (!state.capture) {
+      main.appendChild(el('button', { class: 'card', style: 'margin-top:12px', onclick: () => go({ view: 'people' }) }, cardIcon('people'),
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Your team and who\'s using it'), el('div', { class: 'meta' }, 'A link for each person, and the usage report.')), el('span', { class: 'chev' }, '›')));
+      main.appendChild(whoseLink());
+    }
+  }
+
+  /** Whose link this is, and a way to open another. */
+  function whoseLink() {
+    return el('p', { class: 'hint whose' }, state.me ? 'This is ' + state.me.name + '\'s link. ' : '',
+      state.role === 'team' ? '' : 'Ballew Designs can see when this project is opened and what\'s sent from here. ',
+      BOOT.api && !window.bdLook ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'link' }) }, 'Use a different link') : null);
   }
 
   function toPickText() { return looking() ? ' not picked yet' : ' to pick'; }
@@ -2290,6 +2332,7 @@ function bdSendToSelections(base, token, toApp) {
     }
     if (state.role !== 'team' && canInstallApp()) side.appendChild(appCard());
     if (state.role === 'owner' && !isPhone()) side.appendChild(installCard());
+    if (state.role !== 'team') side.appendChild(whoseLink());
   }
 
   /** [{ name, rooms }] by floor (bottom up, as Selections Sync ordered them), each with its rooms in their own order. */
@@ -3639,7 +3682,7 @@ function bdSendToSelections(base, token, toApp) {
   /** Hands over the .xlsx: the share sheet on a phone (Files, Mail…), a download on a computer. */
   function saveList(list) {
     const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const name = (projectTitle() + ' - ' + list.file + ' ' + todayDay()).replace(/[\\/:*?"<>|]+/g, ' ') + '.xlsx';
+    const name = ((list.about || projectTitle()) + ' - ' + list.file + ' ' + todayDay()).replace(/[\\/:*?"<>|]+/g, ' ') + '.xlsx';
     const blob = new Blob([writeXlsx(list)], { type: type });
     const download = () => {
       const url = URL.createObjectURL(blob);
@@ -3672,7 +3715,7 @@ function bdSendToSelections(base, token, toApp) {
     const files = {}, names = [];
 
     list.sheets.forEach((s, n) => {
-      const top = [[projectTitle() + ': ' + (list.sheets.length > 1 ? s.name : list.title), 1], ['Ballew Designs. ' + listHead(list), 2]].concat(s.notes.map(t => [t, 2]));
+      const top = [[(list.about || projectTitle()) + ': ' + (list.sheets.length > 1 ? s.name : list.title), 1], ['Ballew Designs. ' + listHead(list), 2]].concat(s.notes.map(t => [t, 2]));
       const head = top.length + 2, last = col(s.cols.length - 1), end = head + s.rows.length, links = [];
       const rows = top.map(([t, style], i) => '<row r="' + (i + 1) + '">' + cell('A' + (i + 1), t, style) + '</row>');
       rows.push('<row r="' + head + '">' + s.cols.map((c, i) => cell(col(i) + head, c.name, 3)).join('') + '</row>');
@@ -4415,6 +4458,7 @@ function bdSendToSelections(base, token, toApp) {
     } else {
       main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' }, 'This one is decided. To change it, contact Ballew Designs.'));
     }
+    if (state.role === 'team' && !state.capture) main.appendChild(itemHistory(selection));
   }
 
   /**
@@ -4669,7 +4713,7 @@ function bdSendToSelections(base, token, toApp) {
   /** Team: this room's item picks its own, or goes back to the whole-house pick (applied at the next sync). */
   function setScope(selection, scope, button) {
     if (button) button.disabled = true;
-    call('apiScope', BOOT.token, state.project.folderId, selection.keys || [], scope, localStorage.getItem(NAME_KEY) || '').then(saved => {
+    call('apiScope', BOOT.token, state.project.folderId, selection.keys || [], scope, myName()).then(saved => {
       state.project.scopes = (state.project.scopes || []).concat([saved]);
       toast(scope === 'room' ? 'This room will be picked separately after the next sync.' : 'Back to the whole-house pick after the next sync.');
       render();
@@ -4833,7 +4877,9 @@ function bdSendToSelections(base, token, toApp) {
   }
   function dayWithYear(ymd) { return friendlyDate(ymd) + (ymd.slice(0, 4) !== todayDay().slice(0, 4) ? ', ' + ymd.slice(0, 4) : ''); }
   function weeksText(w) { return w === 1 ? '1 week' : w + ' weeks'; }
-  function myName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } }
+  /** The name on a person's own link, else the one typed last on this device. */
+  function myName() { if (state.me) return state.me.name; try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } }
+  function keepName(name) { if (!state.me) try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* private mode */ } }
 
   function sched() { return (state.project && state.project.schedule) || null; }
   function phases() { const s = sched(); return (s && s.phases) || []; }
@@ -6715,7 +6761,8 @@ function bdSendToSelections(base, token, toApp) {
       const by = myName() || (nameBox && nameBox.value.trim()), project = state.project, hit = target || findSelection(v.forItem);
       if (!by) { toast('Please enter your name.'); nameBox.focus(); return; }
       if (!hit) { toast('Choose what it\'s for.'); return; }
-      try { localStorage.setItem(NAME_KEY, by); if (state.role === 'team') { localStorage.setItem('bd-paint-line', v.line); localStorage.setItem('bd-paint-sheen', v.sheen); } } catch (e) { /* private mode */ }
+      keepName(by);
+      try { if (state.role === 'team') { localStorage.setItem('bd-paint-line', v.line); localStorage.setItem('bd-paint-sheen', v.sheen); } } catch (e) { /* private mode */ }
       bar.querySelectorAll('button, select, input').forEach(x => { x.disabled = true; });
       let sent = 0;
       for (const c of picked) {
@@ -7179,7 +7226,7 @@ function bdSendToSelections(base, token, toApp) {
     allFrom.addEventListener('change', () => { q.supplier = allFrom.value.trim(); });
     const send = el('button', { class: 'btn primary', type: 'button', onclick: sendAll });
     main.appendChild(el('section', { class: 'panel' }, el('div', { class: 'eyebrow' }, 'For all of these'),
-      el('div', { class: 'qgrid' }, labelled('Room', allRoom), labelled('Brand', allBrand), labelled('Where from', allFrom), labelled('Your name', name))));
+      el('div', { class: 'qgrid' }, labelled('Room', allRoom), labelled('Brand', allBrand), labelled('Where from', allFrom), state.me ? null : labelled('Your name', name))));
     main.appendChild(errorBox);
     main.appendChild(list);
     main.appendChild(el('button', { class: 'btn secondary', type: 'button', onclick: addOwn }, '+ Add a product yourself'));
@@ -7285,7 +7332,7 @@ function bdSendToSelections(base, token, toApp) {
         if (!p.item && !(p.what || '').trim()) { problem(n + ': say what it is, for example “Dishwasher”.'); return; }
         if (!(p.name || '').trim() && !p.crop) { problem(n + ' needs a product name or a picture.'); return; }
       }
-      try { localStorage.setItem(NAME_KEY, by); } catch (e) { /* private mode */ }
+      keepName(by);
       main.querySelectorAll('input, select, button').forEach(x => { x.disabled = true; });
       let sent = 0;
       for (const p of todo) {
@@ -7592,7 +7639,7 @@ function bdSendToSelections(base, token, toApp) {
       const list = commentsOn(on);
       const fresh = unanswered(on).length;
       const text = el('textarea', { rows: 2, placeholder: team ? 'Reply or add a comment for the owners' : 'Ask a question or leave a comment', 'aria-label': 'Comment' });
-      const known = localStorage.getItem(NAME_KEY) || '';
+      const known = myName();
       const name = el('input', { type: 'text', value: known, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
       const error = el('div');
       const button = el('button', { type: 'submit', class: 'btn secondary' }, 'Send comment');
@@ -7615,7 +7662,7 @@ function bdSendToSelections(base, token, toApp) {
           ev.preventDefault();
           if (!text.value.trim()) { text.focus(); return; }
           if (!name.value.trim()) { failed('Please enter your name.'); name.focus(); return; }
-          localStorage.setItem(NAME_KEY, name.value.trim());
+          keepName(name.value.trim());
           button.disabled = true;
           button.textContent = 'Sending…';
           call('apiComment', BOOT.token, state.project.folderId, on, text.value, name.value.trim()).then(done).catch(failed);
@@ -7699,7 +7746,7 @@ function bdSendToSelections(base, token, toApp) {
       save.disabled = true;
       save.textContent = 'Saving…';
       errorBox.replaceChildren();
-      call('apiSaveSpec', BOOT.token, state.project.folderId, l ? l.key : '', changed, localStorage.getItem(NAME_KEY) || '').then(result => {
+      call('apiSaveSpec', BOOT.token, state.project.folderId, l ? l.key : '', changed, myName()).then(result => {
         state.project.specs = result.specs;
         const saved = specById(result.id);
         if (photo && saved) keepThumb(saved.image, photo.dataUrl);
@@ -7730,7 +7777,7 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('button', { type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: ev => {
         if (!confirm('Take "' + l.shown + '" off the list?')) return;
         ev.currentTarget.disabled = true;
-        call('apiRemoveSpec', BOOT.token, state.project.folderId, l.key, localStorage.getItem(NAME_KEY) || '').then(result => {
+        call('apiRemoveSpec', BOOT.token, state.project.folderId, l.key, myName()).then(result => {
           state.project.specs = result.specs;
           toast('Removed.');
           state.stack.pop();   // the line's own screen goes too
@@ -8003,7 +8050,7 @@ function bdSendToSelections(base, token, toApp) {
       ev.preventDefault();
       collect();
       saveBtn.disabled = true;
-      call('apiSetProjectVendors', BOOT.token, state.project.folderId, d, localStorage.getItem(NAME_KEY) || '').then(shown => {
+      call('apiSetProjectVendors', BOOT.token, state.project.folderId, d, myName()).then(shown => {
         state.project.vendors = shown;
         if (state.vbook) state.vbook.project = { intro: d.intro, lines: d.lines, fromList: d.fromList };
         toast('Saved.');
@@ -8034,7 +8081,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!name || !name.trim()) return;
     const same = state.vbook.lists.find(l => l.name.toLowerCase() === name.trim().toLowerCase());
     if (same && !confirm('Replace the builder\'s list "' + same.name + '" with these lines?')) return;
-    call('apiSaveVendorList', BOOT.token, { id: same ? same.id : '', name: name.trim(), intro: d.intro, lines: d.lines }, localStorage.getItem(NAME_KEY) || '').then(list => {
+    call('apiSaveVendorList', BOOT.token, { id: same ? same.id : '', name: name.trim(), intro: d.intro, lines: d.lines }, myName()).then(list => {
       state.vbook.lists = state.vbook.lists.filter(l => l.id !== list.id).concat([list]);
       d.fromList = list.id;
       toast('Saved as "' + list.name + '" — other projects can start from it.');
@@ -8097,7 +8144,7 @@ function bdSendToSelections(base, token, toApp) {
       const vendor = { id: v.id, name: f.name.value, location: f.location.value, address: f.address.value, contact: f.contact.value,
         phones: parsePhones(f.phones.value), email: f.email.value, website: f.website.value, hours: f.hours.value,
         notes: f.notes.value, teamNotes: f.teamNotes.value, categories: cats.value() };
-      call('apiSaveVendor', BOOT.token, vendor, localStorage.getItem(NAME_KEY) || '').then(saved => {
+      call('apiSaveVendor', BOOT.token, vendor, myName()).then(saved => {
         state.vbook.vendors = state.vbook.vendors.filter(y => y.id !== saved.id).concat([saved]).sort((a, b) => a.name.localeCompare(b.name));
         // The project's lines show the change straight away.
         const pv = state.project.vendors;
@@ -8139,7 +8186,7 @@ function bdSendToSelections(base, token, toApp) {
       : o.status === 'Approved' ? 'This is the approved pick. Remove it? The item opens for picking again at the next update.'
       : 'Remove this option? It comes off the page now, and off the Selections workbook at the next update.';
     if (!confirm(question)) return;
-    const name = (document.querySelector('input[name="submittedBy"]') || {}).value || localStorage.getItem(NAME_KEY) || '';
+    const name = (document.querySelector('input[name="submittedBy"]') || {}).value || myName();
     sendButton.disabled = true;
     errorBox.textContent = '';
     call('apiRemove', BOOT.token, state.project.folderId, o.id, name).then(result => {
@@ -8274,7 +8321,9 @@ function bdSendToSelections(base, token, toApp) {
     f.favorite = el('input', { type: 'checkbox', checked: eo && eo.favorite ? true : null });
     form.appendChild(el('label', { class: 'fav' }, f.favorite, ' This is my favorite'));
 
-    form.appendChild(field('submittedBy', 'Your name', { value: localStorage.getItem(NAME_KEY) || '', required: true, autocomplete: 'name' }));
+    const nameField = field('submittedBy', 'Your name', { value: myName(), required: true, autocomplete: 'name' });
+    if (!state.me) form.appendChild(nameField);
+    else { f.submittedBy.type = 'hidden'; form.append(f.submittedBy, el('p', { class: 'hint' }, (editing ? 'Saved as ' : 'Sent as ') + state.me.name)); }
 
     const sendLabel = editing ? 'Save changes' : 'Send to Ballew Designs';
     const sendButton = el('button', { type: 'submit', class: 'btn primary' }, sendLabel);
@@ -8327,7 +8376,7 @@ function bdSendToSelections(base, token, toApp) {
       errorBox.replaceChildren();
       const name = f.submittedBy.value.trim();
       if (!name) { errorBox.appendChild(el('div', { class: 'error' }, 'Please enter your name.')); return; }
-      localStorage.setItem(NAME_KEY, name);
+      keepName(name);
 
       const payload = {
         selectionKeys: Array.from(new Set([].concat(...targets.map(t => t.keys || [])))),
@@ -8415,49 +8464,274 @@ function bdSendToSelections(base, token, toApp) {
   function renderShare(main) {
     setHeader('Links', projectTitle());
     const folderId = state.project.folderId;
-    const row = { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' };
-
-    main.appendChild(el('h2', null, 'Owners'));
-    main.appendChild(el('p', { class: 'hint' },
-      'Send this link to the owners of ' + projectTitle() + '. It shows only this project — rooms, what still needs picking, and the options sent in. No costs or allowances.'));
-    const box = el('div', { class: 'linkbox' }, 'Getting the link…');
-    const copy = el('button', { class: 'btn secondary', disabled: true }, 'Copy link');
-    const replace = el('button', { class: 'btn ghost' }, 'Replace link (turns the old one off)');
-    main.appendChild(box);
-    main.appendChild(el('div', row, copy, replace));
-
-    const load = (replaceIt) => call('apiOwnerLink', BOOT.token, folderId, replaceIt).then(url => {
-      box.textContent = url;
-      copy.disabled = false;
-      copy.onclick = () => copyText(url);
-    }).catch(err => { box.textContent = errorText(err); });
-
-    replace.onclick = () => {
-      if (confirm('Make a new owner link? The old link will stop working.')) { box.textContent = 'Making a new link…'; load(true); }
-    };
-    load(false);
-
+    main.appendChild(el('button', { class: 'card', onclick: () => go({ view: 'usage', project: folderId }) }, cardIcon('people'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Who\'s been using it'), el('div', { class: 'meta' }, 'Who opened ' + projectTitle() + ', when, and what they did.')), el('span', { class: 'chev' }, '›')));
+    main.appendChild(el('h2', { style: 'margin-top:24px' }, 'Owners'));
+    main.appendChild(el('p', { class: 'hint' }, 'Give each person their own link. Their name goes on what they send, and you can turn one off without touching the others. ' +
+      'It shows only this project: rooms, what still needs picking, and the options sent in. No costs or allowances.'));
+    main.appendChild(peopleBox('owner', folderId, 'Add an owner', 'Their name'));
+    main.appendChild(sharedBox('apiOwnerLink', folderId, 'owners'));
     main.appendChild(el('h2', { style: 'margin-top:28px' }, 'Builder'));
     main.appendChild(el('p', { class: 'hint' },
       'For looking only. It shows what\'s been decided in each room, exterior and construction with sizes and quantities, the lumber estimate, the plans and elevations, and the suppliers. ' +
       'It leaves out options still being looked at, prices, allowances, deadlines, comments and your private notes.'));
-    const part = el('div');
-    main.appendChild(part);
-    const failed = err => part.replaceChildren(el('div', { class: 'error' }, errorText(err)));
-    const ask = action => { part.replaceChildren(el('div', { class: 'linkbox' }, 'One moment…')); call('apiBuilderLink', BOOT.token, folderId, action).then(show).catch(failed); };
-    const show = url => part.replaceChildren(...(url ? [
-      el('div', { class: 'linkbox builder' }, url),
-      el('div', row,
-        el('button', { class: 'btn secondary', onclick: () => copyText(url) }, 'Copy link'),
-        BOOT.api ? el('a', { class: 'btn secondary', style: 'text-decoration:none', href: url + '&look=1', target: '_blank', rel: 'noopener' }, 'See what they see') : null,
-        el('button', { class: 'btn ghost', onclick: () => { if (confirm('Make a new builder link? The old link will stop working.')) ask('replace'); } }, 'Replace link'),
-        el('button', { class: 'btn ghost', onclick: () => { if (confirm('Turn the builder link off? It will stop working.')) ask('off'); } }, 'Turn off'))
-    ] : [el('button', { class: 'btn primary', style: 'margin-top:0', onclick: () => ask('make') }, 'Make a builder link')]));
-    call('apiBuilderLink', BOOT.token, folderId, 'look').then(show).catch(failed);
+    main.appendChild(peopleBox('builder', folderId, 'Add a builder', 'Their name'));
+    main.appendChild(sharedBox('apiBuilderLink', folderId, 'builder'));
   }
 
-  function copyText(text) {
-    const done = () => toast('Link copied.');
+  /** The team: a link each, the shared one, and the report. */
+  function renderPeople(main) {
+    setHeader('Your team', 'People and usage');
+    main.appendChild(el('button', { class: 'card', onclick: () => go({ view: 'usage' }) }, cardIcon('people'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Usage report'), el('div', { class: 'meta' }, 'Who opened each project, when, and what they did.')), el('span', { class: 'chev' }, '›')));
+    main.appendChild(el('h2', { style: 'margin-top:24px' }, 'Team links'));
+    main.appendChild(el('p', { class: 'hint' }, 'Each opens every project, with prices, so keep them private. Owners and builders get theirs inside a project, under Links.'));
+    const shared = el('div');
+    main.appendChild(peopleBox('team', '', 'Add a person', 'Their name', view => {
+      shared.replaceChildren(...(!view.teamLink ? [el('p', { class: 'hint' }, 'The link the whole team used to share is off.')] : [
+        el('h2', { style: 'margin-top:28px' }, 'The shared team link'),
+        el('p', { class: 'hint' }, 'It still works, with names typed in. Once everyone on the team has opened their own link, turn it off.'),
+        state.me ? el('button', { class: 'btn secondary', onclick: e => {
+          if (!confirm('Turn off the shared team link? Anyone still using it will need their own.')) return;
+          e.currentTarget.disabled = true;
+          call('apiTeamLink', BOOT.token, 'off').then(() => { toast('The shared team link is off.'); render(); }).catch(err => { toast(errorText(err)); render(); });
+        } }, 'Turn off the shared link') : el('p', { class: 'hint' }, 'You\'re on the shared link now. Make your own above and open it here first.')]));
+    }));
+    main.appendChild(shared);
+  }
+
+  /** The people of one kind (in one project), each with a link: copy, rename, replace, turn off; and a box to add one. */
+  function peopleBox(role, folderId, addText, hint, then) {
+    const list = el('div', null, el('p', { class: 'hint' }, 'Getting the links…')), problem = el('div');
+    const act = (button, promise, done) => {
+      if (button) button.disabled = true;
+      problem.replaceChildren();
+      return promise.then(view => { draw(view); if (button) button.disabled = false; if (done) done(view); })
+        .catch(err => { if (button) button.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
+    };
+    const small = (text, onclick) => el('button', { class: 'btn ghost', type: 'button', onclick: onclick }, text);
+    const row = p => el('div', { class: 'card person' }, el('div', { class: 'grow' },
+      el('div', { class: 'title' }, p.name, p.me ? el('span', { class: 'chip' }, 'You') : null),
+      el('div', { class: 'meta' }, p.seen ? 'Last opened ' + whenText(p.seen) : 'Not opened yet'),
+      el('div', { class: 'personbtns' },
+        el('button', { class: 'btn secondary', type: 'button', onclick: () => copyText(p.url) }, 'Copy link'),
+        role !== 'team' && BOOT.api ? el('a', { class: 'btn ghost', href: p.url + '&look=1', target: '_blank', rel: 'noopener' }, 'See what they see') : null,
+        small('Rename', e => {
+          const name = (prompt('Name on this link', p.name) || '').trim();
+          if (name && name !== p.name) act(e.currentTarget, call('apiSavePerson', BOOT.token, { id: p.id, name: name }), () => { if (p.me) state.me = { name: name }; });
+        }),
+        p.me ? null : small('Replace', e => {
+          if (!confirm('Give ' + p.name + ' a new link? The one they have now stops working.')) return;
+          act(e.currentTarget, call('apiPersonLink', BOOT.token, p.id, 'replace'), v => { const q = v.people.find(x => x.id === p.id); if (q) copyText(q.url, p.name + '\'s new link is copied.'); });
+        }),
+        p.me ? null : small('Turn off', e => {
+          if (confirm('Turn off ' + p.name + '\'s link? It stops working. What they did stays in the history.')) act(e.currentTarget, call('apiPersonLink', BOOT.token, p.id, 'off'));
+        }))));
+    const draw = view => {
+      const mine = view.people.filter(p => p.role === role && p.folderId === folderId), off = mine.filter(p => p.off);
+      list.replaceChildren(el('div', { class: 'list' }, mine.filter(p => !p.off).map(row)));
+      if (off.length) {
+        list.appendChild(el('details', { class: 'decided' }, el('summary', null, 'Turned off (' + off.length + ')'), el('div', { class: 'list', style: 'margin-top:10px' }, off.map(p =>
+          el('div', { class: 'card person' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, p.name), el('div', { class: 'meta' }, 'Turned off ' + whenText(p.offAt))),
+            small('Give a new link', e => act(e.currentTarget, call('apiPersonLink', BOOT.token, p.id, 'on'))))))));
+      }
+      if (then) then(view);
+    };
+    const name = el('input', { type: 'text', maxlength: 60, placeholder: hint, 'aria-label': addText, autocomplete: 'off' });
+    const add = el('button', { class: 'btn primary', type: 'submit' }, addText);
+    const form = el('form', { class: 'addperson', onsubmit: e => {
+      e.preventDefault();
+      const who = name.value.trim();
+      if (!who) { name.focus(); return; }
+      act(add, call('apiSavePerson', BOOT.token, { name: who, role: role, folderId: folderId }), v => {
+        name.value = '';
+        const q = v.people.find(x => !x.off && x.role === role && x.folderId === folderId && x.name === who);
+        if (q) copyText(q.url, who + '\'s link is made and copied.');
+      });
+    } }, name, add);
+    act(null, call('apiPeople', BOOT.token));
+    return el('div', { class: 'people' }, list, form, problem);
+  }
+
+  /** The one link everybody on that side used before people had their own. Only shown while there is one. */
+  function sharedBox(fn, folderId, who) {
+    const box = el('div');
+    const ask = action => call(fn, BOOT.token, folderId, action).then(show).catch(err => toast(errorText(err)));
+    const show = url => box.replaceChildren(...(!url ? [] : [el('details', { class: 'decided' },
+      el('summary', null, who === 'owners' ? 'The link the owners share' : 'The link the builder shares'),
+      el('p', { class: 'hint' }, 'It still works, with names typed in. Once everyone has their own link, turn this one off.'),
+      el('div', { class: 'linkbox ' + who }, url),
+      el('div', { class: 'personbtns' },
+        el('button', { class: 'btn secondary', type: 'button', onclick: () => copyText(url) }, 'Copy link'),
+        el('button', { class: 'btn ghost', type: 'button', onclick: () => { if (confirm('Make a new shared link? The old one will stop working.')) ask('replace'); } }, 'Replace'),
+        el('button', { class: 'btn ghost', type: 'button', onclick: () => { if (confirm('Turn off the shared link? It will stop working for everyone using it.')) ask('off'); } }, 'Turn off')))]));
+    call(fn, BOOT.token, folderId, 'look').then(show).catch(() => {});
+    return box;
+  }
+
+  // ───────────── who's been using it (team) ─────────────
+
+  const DONE = {   // what was done: [one, several, in a sentence]
+    added: ['option added', 'options added', 'Added'], changed: ['option changed', 'options changed', 'Changed'], removed: ['option removed', 'options removed', 'Removed'],
+    assigned: ['item assigned', 'items assigned', 'Assigned'], commented: ['comment', 'comments', 'Commented'], uncommented: ['comment deleted', 'comments deleted', 'Deleted a comment'],
+    scope: ['whole-house change', 'whole-house changes', 'Set it to be'], combined: ['set combined', 'sets combined', 'Combined items as'], separated: ['set separated', 'sets separated', 'Separated items'],
+    install: ['installation price', 'installation prices', 'Set an installation price'], priority: ['priority set', 'priorities set', 'Set the priority to'],
+    spec: ['exterior line changed', 'exterior lines changed', 'Changed the line'], board: ['mood board', 'mood boards', 'Arranged the mood board'],
+    schedule: ['schedule change', 'schedule changes', 'Changed the schedule'], estimate: ['estimate change', 'estimate changes', 'Changed the builder\'s estimate'],
+    vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
+    walk: ['walk-through change', 'walk-through changes', 'Changed the 3D walk-through'], people: ['link change', 'link changes', 'Changed a person\'s link']
+  };
+  const ROLE_NAME = { team: 'Team', owner: 'Owner', builder: 'Builder' };
+
+  function doneText(e) { return (DONE[e.a] || [0, 0, e.a])[2] + (e.x ? (e.a === 'commented' ? ': “' + e.x + '”' : ' ' + e.x) : '') + (e.m ? ' · ' + e.m.replace(/^\d+[A-Z]?\s+/, '') : ''); }
+  function doneCounts(events) {
+    const n = {};
+    events.forEach(e => { if (e.a !== 'visit') n[e.a] = (n[e.a] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => n[b] - n[a]).map(a => n[a] + ' ' + (DONE[a] || [a, a])[n[a] === 1 ? 0 : 1]).join(', ');
+  }
+
+  /** "today, 9:14 AM", "yesterday", "Dec 9". A bare day has no time. */
+  function whenText(iso) {
+    const bare = /^\d{4}-\d{2}-\d{2}$/.test(iso), d = bare ? new Date(iso + 'T12:00') : new Date(iso);
+    if (isNaN(d)) return '';
+    const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(d).setHours(12, 0, 0, 0)) / 86400000);
+    const year = d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+    return (days === 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString(undefined, Object.assign({ month: 'short', day: 'numeric' }, year))) +
+      (bare ? '' : ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
+  }
+
+  /** One person's events put into visits: a new one after half an hour with nothing. Things from before counting began aren't visits. */
+  function visitsOf(events) {
+    const out = [];
+    events.filter(e => !e.old).forEach(e => {
+      const at = Date.parse(e.t), last = out[out.length - 1];
+      if (last && at - last.end < 30 * 60000) {
+        last.end = at;
+        last.events.push(e);
+        if (e.f && !last.folders.includes(e.f)) last.folders.push(e.f);
+      } else out.push({ start: e.t, end: at, events: [e], folders: e.f ? [e.f] : [], device: e.d });
+    });
+    return out;
+  }
+
+  /** A row for each person (or name typed on a shared link), plus everyone with a link who did nothing in this time. */
+  function usageRows(data, project) {
+    const rows = {}, people = {};
+    const row = (key, name, role, folderId, person) => rows[key] || (rows[key] = { key: key, name: name, role: role, folderId: folderId, person: person || null, events: [] });
+    data.people.forEach(p => { people[p.id] = p; });
+    data.people.filter(p => !p.off && (!project || !p.folderId || p.folderId === project)).forEach(p => row(p.id, p.name, p.role, p.folderId, p));
+    const shared = { team: 'Team link', owner: 'Owners\' link', builder: 'Builder\'s link' };
+    data.events.filter(e => !project || e.f === project).forEach(e => {
+      const p = e.w && people[e.w], side = e.r === 'team' ? '' : e.f;
+      (e.w ? row(e.w, p ? p.name : e.n, e.r, side, p) : row('~' + e.r + side + '|' + (e.n || '').toLowerCase(), e.n || shared[e.r], e.r, side)).events.push(e);
+    });
+    return Object.values(rows).map(r => Object.assign(r, { visits: visitsOf(r.events), last: r.events.length ? r.events[r.events.length - 1].t : '', shared: !r.person && !r.events.some(e => e.w) }))
+      .sort((a, b) => b.last.localeCompare(a.last) || a.name.localeCompare(b.name));
+  }
+
+  function renderUsage(main, v) {
+    if (state.role !== 'team') { back(); return; }
+    setHeader('Usage report', 'Team only');
+    if (v.project === undefined) v.project = '';
+    if (v.days === undefined) v.days = 30;
+    const body = el('div');
+    const period = el('select', null, [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year'], [0, 'Everything']].map(([n, t]) => el('option', { value: String(n) }, t)));
+    period.value = String(v.days);
+    const project = el('select'), who = el('select');
+    period.addEventListener('change', () => { v.days = Number(period.value); load(); });
+    project.addEventListener('change', () => { v.project = project.value; v.who = ''; draw(); });
+    who.addEventListener('change', () => { v.who = who.value; draw(); });
+    const filters = el('div', { class: 'qgrid' }, el('label', null, 'When', period), el('label', null, 'Project', project), el('label', null, 'Person', who));
+    main.append(filters, body);
+    const title = f => { const p = v.data.projects.find(x => x.folderId === f); return p ? displayName(p.name) : f ? 'A project no longer listed' : 'All projects'; };
+
+    function load() {
+      const days = v.days, d = new Date();
+      d.setDate(d.getDate() - days);
+      const two = n => String(n).padStart(2, '0'), from = days ? d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) : '';
+      filters.hidden = !v.data;
+      body.replaceChildren(el('div', { class: 'center' }, loadingLogo(), 'Putting the report together…'));
+      call('apiUsage', BOOT.token, from, '').then(data => { if (days !== v.days) return; v.data = data; draw(); })
+        .catch(err => body.replaceChildren(el('div', { class: 'error' }, errorText(err)), el('button', { class: 'btn ghost', onclick: load }, 'Try again')));
+    }
+
+    function draw() {
+      const data = v.data;
+      filters.hidden = false;
+      project.replaceChildren(el('option', { value: '' }, 'Every project'), ...data.projects.map(p => el('option', { value: p.folderId }, displayName(p.name))));
+      project.value = v.project;
+      const all = usageRows(data, v.project);
+      who.replaceChildren(el('option', { value: '' }, 'Everyone'), ...all.slice().sort((a, b) => a.name.localeCompare(b.name)).map(r => el('option', { value: r.key }, r.name + ' · ' + ROLE_NAME[r.role])));
+      who.value = v.who || '';
+      const rows = all.filter(r => !v.who || r.key === v.who), used = rows.filter(r => r.events.length), quiet = rows.filter(r => !r.events.length);
+      const where = r => (v.project || r.role !== 'team' ? title(v.project || r.folderId) : Array.from(new Set(r.events.map(e => e.f).filter(Boolean))).map(title).join(', ') || 'All projects');
+      const tag = r => el('span', { class: 'meta' }, ROLE_NAME[r.role] + (r.shared ? ' · shared link' : '') + (r.person && r.person.off ? ' · turned off' : ''));
+      const detail = r => {
+        const old = r.events.filter(e => e.old), done = list => el('ul', { class: 'did' }, list);
+        return el('div', { class: 'visits' }, r.visits.slice().reverse().slice(0, 60).map(x => {
+          const did = x.events.filter(e => e.a !== 'visit');
+          return el('div', { class: 'visit' }, el('strong', null, whenText(x.start)),
+            el('span', { class: 'meta' }, [x.device ? 'on a ' + x.device : '', v.project ? '' : x.folders.map(title).join(', ')].filter(Boolean).map(t => ' · ' + t).join('')),
+            did.length ? done(did.map(e => el('li', null, doneText(e)))) : el('div', { class: 'meta' }, 'Looked only'));
+        }), old.length ? el('div', { class: 'visit' }, el('strong', null, 'Before counting began'), done(old.slice().reverse().slice(0, 60).map(e => el('li', null, whenText(e.t) + ': ' + doneText(e))))) : null);
+      };
+      body.replaceChildren(...[
+        el('p', { class: 'hint' }, (data.since ? 'Visits are counted since ' + friendlyDate(data.since) + '. Coming back within half an hour is the same visit.' : 'Visits are counted from now on.') +
+          ' A name on a shared link is whatever was typed.' + (data.more ? ' Only the newest are shown: choose a shorter time for the rest.' : '')),
+        used.length ? el('button', { class: 'btn ghost', type: 'button', onclick: () => { try { saveList(sheet(rows, where)); } catch (e) { toast('The Excel file couldn\'t be made here.'); } } }, icon('save'), 'Excel') : null,
+        used.length ? el('div', { class: 'list usage' }, used.map(r => el('details', { class: 'card urow', open: v.who ? true : null },
+          el('summary', null,
+            el('div', { class: 'grow' }, el('div', { class: 'title' }, r.name + ' ', tag(r)), el('div', { class: 'meta' }, where(r)), el('div', { class: 'meta' }, doneCounts(r.events) || 'Looked only')),
+            el('div', { class: 'ucount' }, el('strong', null, r.visits.length ? String(r.visits.length) : '–'), el('span', { class: 'meta' }, r.visits.length === 1 ? 'visit' : 'visits'), el('span', { class: 'meta' }, whenText(r.last)))),
+          detail(r)))) : el('div', { class: 'center' }, 'Nothing in this time.'),
+        quiet.length ? el('h2', { class: 'section' }, v.days ? 'Not in this time' : 'Not yet') : null,
+        quiet.length ? el('div', { class: 'list' }, quiet.map(r => el('div', { class: 'card' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, r.name + ' ', tag(r)),
+          el('div', { class: 'meta' }, (r.role === 'team' ? '' : title(r.folderId) + ' · ') + (r.person && r.person.seen ? 'Last opened ' + whenText(r.person.seen) : 'Has never opened their link')))))) : null
+      ].filter(Boolean));
+    }
+
+    function sheet(rows, where) {
+      const at = t => (/^\d{4}-\d{2}-\d{2}$/.test(t) ? t : new Date(t).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+      const kind = r => ROLE_NAME[r.role] + (r.shared ? ' (shared link)' : '');
+      const all = [].concat(...rows.map(r => r.events.map(e => ({ r: r, e: e })))).sort((a, b) => b.e.t.localeCompare(a.e.t));
+      return { title: 'Usage', file: 'Usage', about: v.project ? title(v.project) : 'Selections', sheets: [
+        { name: 'People', notes: [period.options[period.selectedIndex].textContent + '.'],
+          cols: [{ name: 'Person', width: 26 }, { name: 'Kind', width: 20 }, { name: 'Project', width: 34 }, { name: 'Last opened', width: 24 }, { name: 'Visits', width: 10, num: true }, { name: 'What they did', width: 50 }],
+          rows: rows.map(r => [r.name, kind(r), where(r), r.last ? at(r.last) : r.person && r.person.seen ? at(r.person.seen) : 'Never', r.visits.length, r.events.length ? doneCounts(r.events) || 'Looked only' : '']) },
+        { name: 'Everything', notes: [],
+          cols: [{ name: 'When', width: 24 }, { name: 'Person', width: 26 }, { name: 'Kind', width: 20 }, { name: 'Project', width: 30 }, { name: 'On', width: 12 }, { name: 'What', width: 70 }],
+          rows: all.map(({ r, e }) => [at(e.t), r.name, kind(r), title(e.f), e.d || '', e.a === 'visit' ? 'Opened it' : doneText(e)]) }] };
+    }
+
+    if (v.data) draw(); else load();
+  }
+
+  /** Team: who did what to this item, read when it's opened. Options from before counting began have a name and a day of their own. */
+  function itemHistory(s) {
+    const box = el('div', null, el('p', { class: 'hint' }, 'Looking…'));
+    const load = () => {
+      const options = (s.options || []).concat(pendingFor(s));
+      call('apiHistory', BOOT.token, state.project.folderId, [s.id].concat(s.keys || []), options.map(o => o.id)).then(events => {
+        const known = {};
+        events.forEach(e => { if (e.a === 'added') known[e.o] = true; });
+        const all = events.concat(options.filter(o => !known[o.id] && o.submittedBy).map(o => ({ a: 'added', t: String(o.submittedAt || o.submittedDate || ''), n: o.submittedBy, r: o.role, x: o.summary || optionTitle(o) })));
+        if (s.decided) all.push({ a: 'decided', t: String(s.decided), x: selectedText(s) });
+        all.sort((a, b) => b.t.localeCompare(a.t));
+        const line = e => {
+          if (e.a === 'decided') return 'Decided' + (e.x ? ': ' + e.x : '');
+          const did = doneText(Object.assign({}, e, { m: '' }));
+          return [el('strong', null, e.n || ROLE_NAME[e.r] + ' link'), (e.r === 'owner' ? ' (owner) ' : ' ') + did.charAt(0).toLowerCase() + did.slice(1)];
+        };
+        box.replaceChildren(all.length ? el('ul', { class: 'did history' }, all.map(e => el('li', null, line(e), el('span', { class: 'meta' }, e.t ? ' · ' + whenText(e.t) : '')))) : el('p', { class: 'hint' }, 'Nothing yet.'));
+      }).catch(err => box.replaceChildren(el('div', { class: 'error' }, errorText(err))));
+    };
+    const d = el('details', { class: 'decided' }, el('summary', null, 'History'), box);
+    d.addEventListener('toggle', () => { if (d.open) load(); });
+    return d;
+  }
+
+  function copyText(text, said) {
+    const done = () => toast(said || 'Link copied.');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(() => fallback());
     } else {
@@ -8496,7 +8770,7 @@ function bdSendToSelections(base, token, toApp) {
     render();
     const asked = Date.now();
     call('apiRefreshProjects', BOOT.token).then(projects => {
-      kept.put('home', JSON.stringify({ role: 'team', projects: projects }), asked);
+      kept.put('home', JSON.stringify({ role: 'team', person: state.me || null, projects: projects }), asked);
       state.projects = projects;
       state.stack = [{ view: 'projects' }];
       render();
@@ -8511,17 +8785,53 @@ function bdSendToSelections(base, token, toApp) {
   function noteLink() {
     if (!BOOT.api || window.bdLook) return;
     const LINK = 'bdSelectionsLink', TEAM = 'bdSelectionsTeamLink', BEFORE = 'bdSelectionsLinkBefore';
+    const mine = BOOT.token, own = !!state.me;
     const keepTeam = token => { localStorage.setItem(TEAM, token); localStorage.setItem(LINK, token); localStorage.removeItem(BEFORE); };
+    const gone = err => /isn't valid/.test(errorText(err));
     try {
-      if (state.role === 'team') { keepTeam(BOOT.token); return; }
+      if (state.role === 'team') {
+        const other = localStorage.getItem(TEAM);
+        if (!other || other === mine) { keepTeam(mine); return; }
+        // Two team links on this device: a person's own one wins over the shared one, which then opens as theirs.
+        ask('apiWho', other).then(w => {
+          if (w.role === 'team' && !own && w.person) { swapLink(mine, other); keepTeam(other); return; }
+          if (w.role === 'team' && own && !w.person) swapLink(other, mine);
+          keepTeam(mine);
+        }).catch(err => { if (gone(err)) { if (own) swapLink(other, mine); keepTeam(mine); } });
+        return;
+      }
       const before = localStorage.getItem(BEFORE);
       if (!before || BOOT.visiting) return;
-      call('apiHome', before).then(home => {
-        if (home.role !== 'team') { localStorage.removeItem(BEFORE); return; }
-        keepTeam(before);
-        BOOT.visiting = true;
-        if (current() && current().view === 'rooms') render();
-      }).catch(err => { if (/isn't valid/.test(errorText(err))) localStorage.removeItem(BEFORE); });
+      ask('apiWho', before).then(w => {
+        if (w.role === 'team') {
+          keepTeam(before);
+          BOOT.visiting = true;
+          if (current() && current().view === 'rooms') render();
+          return;
+        }
+        localStorage.removeItem(BEFORE);
+        if (w.role !== state.role || !state.project || w.folderId !== state.project.folderId || !!w.person === own) return;
+        if (own) swapLink(before, mine);
+        else { swapLink(mine, before); localStorage.setItem(LINK, before); }
+      }).catch(err => { if (gone(err)) localStorage.removeItem(BEFORE); });
+    } catch (e) { /* storage blocked */ }
+  }
+
+  /** From now on the shared link opens as the person's own on this device, so old bookmarks and browser buttons keep working.
+   *  (Read in app/index.template.html.) */
+  function swapLink(shared, own) {
+    const all = JSON.parse(localStorage.getItem('bdSelectionsSwap') || '{}') || {};
+    all[shared] = own;
+    localStorage.setItem('bdSelectionsSwap', JSON.stringify(all));
+  }
+
+  /** A link that no longer works isn't opened again on this device. */
+  function forgetLink(token) {
+    try {
+      ['bdSelectionsLink', 'bdSelectionsTeamLink', 'bdSelectionsLinkBefore'].forEach(k => { if (localStorage.getItem(k) === token) localStorage.removeItem(k); });
+      const all = JSON.parse(localStorage.getItem('bdSelectionsSwap') || '{}') || {};
+      Object.keys(all).forEach(k => { if (all[k] === token) delete all[k]; });
+      localStorage.setItem('bdSelectionsSwap', JSON.stringify(all));
     } catch (e) { /* storage blocked */ }
   }
 
@@ -8541,8 +8851,9 @@ function bdSendToSelections(base, token, toApp) {
     const fresh = ask('apiHome', BOOT.token).then(home => {
       const text = JSON.stringify(home.project || home.projects || []);
       // An owner's or the builder's home is the project itself.
-      kept.put('home', JSON.stringify(home.project ? { role: home.role, folderId: home.project.folderId } : home), asked);
+      kept.put('home', JSON.stringify(home.project ? { role: home.role, person: home.person || null, folderId: home.project.folderId } : home), asked);
       if (home.project) kept.put(home.project.folderId, text, asked);
+      if (state.role === home.role) state.me = home.person || null;   // renamed since last time
       return { home: home, text: text };
     });
     fresh.catch(() => {});   // answered below
@@ -8554,7 +8865,7 @@ function bdSendToSelections(base, token, toApp) {
       const home = old.value;
       if (!home.folderId && state.capture && !here && (home.projects || []).length === 1) return null;   // it would go straight to that one: be sure it's still the only one
       if (!home.folderId) return home.projects && home.projects.length ? { home: home, text: JSON.stringify(home.projects) } : null;
-      return kept.get(home.folderId).then(p => p && { home: { role: home.role, project: p.value }, text: p.text, asked: p.asked });
+      return kept.get(home.folderId).then(p => p && { home: { role: home.role, person: home.person || null, project: p.value }, text: p.text, asked: p.asked });
     }).catch(() => null).then(old => {
       if (!old) return fresh.then(r => { landed(r.home, here, asked); }).catch(failed);
       landed(old.home, here, old.asked);
@@ -8573,6 +8884,7 @@ function bdSendToSelections(base, token, toApp) {
   /** Home is here (kept or fresh): the owners' or builder's project, or the team's list. */
   function landed(home, here, asked) {
     state.role = home.role;
+    state.me = home.person || null;
     state.keptAt = asked || Date.now();
     noteLink();
     if (looking()) { state.capture = null; arriving = null; }   // nothing can be added from this link
