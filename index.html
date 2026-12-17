@@ -763,7 +763,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8172719997.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-910db670b3.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1083,12 +1083,23 @@ function bdSendToSelections(base, token, toApp) {
     return node;
   }
 
+  // Requests that only look something up; everything else saves.
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook)$/;
+
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
    * Selections app (its own web address, BOOT.api set) it's a POST of {fn, args} as plain text, which
    * needs no CORS preflight. The answer also says which app versions the script still works with.
    */
   function call(fn, ...args) {
+    if (READ_ONLY.test(fn)) return ask(fn, ...args);
+    // Something is being saved: the copy of the project kept on this device is out of date from now until it's read again.
+    const changed = () => { kept.changed(args[1]); readAgainSoon(); };
+    changed();
+    return ask(fn, ...args).then(r => { changed(); return r; }, err => { changed(); throw err; });
+  }
+
+  function ask(fn, ...args) {
     if (!BOOT.api) {
       return new Promise((resolve, reject) => {
         google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
@@ -1103,7 +1114,7 @@ function bdSendToSelections(base, token, toApp) {
     // A request that only reads is tried once more after a dropped connection (Google sometimes
     // drops the first one while the script starts up). Ones that save something aren't, so nothing
     // is ever sent twice.
-    const readOnly = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|Cover|Schedule|Thumbs|Lookup|Version|Colors)$/.test(fn);
+    const readOnly = READ_ONLY.test(fn);
     const first = readOnly ? send().catch(() => new Promise(r => setTimeout(r, 1200)).then(send)) : send();
     return first.then(r => {
       if (!r.ok) throw new Error('The server didn\'t answer (' + r.status + '). Check your connection and try again.');
@@ -1137,6 +1148,135 @@ function bdSendToSelections(base, token, toApp) {
     return (h >>> 0).toString(36);
   })(String(BOOT.token || ''));
 
+  // ───────────── the last copy of each project, kept on this device ─────────────
+  // Reading a project from Drive takes seconds. The copy from last time is shown at once, and the fresh one takes its place
+  // when it arrives (freshen). A copy from before this device last saved something isn't shown: it wouldn't have the change.
+
+  const KEPT_DAYS = 30;
+  const kept = (() => {
+    const mark = HERE_KEY.replace('Here', 'Changed') + '-' + String(BOOT.token || '').length;
+    const marks = () => { try { return JSON.parse(localStorage.getItem(mark) || '{}') || {}; } catch (e) { return {}; } };
+    let db = null;
+    const open = () => db || (db = new Promise(resolve => {
+      try {
+        const req = indexedDB.open('bd-selections-projects', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('kept');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = req.onblocked = () => resolve(null);
+      } catch (e) { resolve(null); }
+    }));
+    const run = (mode, fn) => open().then(d => d ? new Promise(resolve => {
+      try {
+        const tx = d.transaction('kept', mode), req = fn(tx.objectStore('kept'));
+        tx.oncomplete = () => resolve(req ? req.result : null);
+        tx.onerror = tx.onabort = () => resolve(null);
+      } catch (e) { resolve(null); }
+    }) : null);
+    const keyOf = what => String(BOOT.token || '') + '|' + what;   // each link its own: what one sees is never shown on another
+    const off = () => !!window.bdLook;   // "See what they see": always fresh, and nothing kept
+    return {
+      /** When this device last saved something in a project (or in what every project shares). */
+      changedAt(what) { const m = marks(); return Math.max(m.all || 0, m[what] || 0); },
+      changed(folderId) {
+        const m = marks();
+        m[typeof folderId === 'string' && state.project && folderId === state.project.folderId ? folderId : 'all'] = Date.now();
+        try { localStorage.setItem(mark, JSON.stringify(m)); } catch (e) { run('readwrite', st => st.clear()); }
+      },
+      get(what) {
+        if (off()) return Promise.resolve(null);
+        return run('readonly', st => st.get(keyOf(what))).then(v => {
+          if (!v || !v.text || Date.now() - v.asked > KEPT_DAYS * 86400000 || v.asked <= this.changedAt(what)) return null;
+          try { return { value: JSON.parse(v.text), text: v.text, asked: v.asked }; } catch (e) { return null; }
+        });
+      },
+      put(what, text, asked) { return off() ? Promise.resolve(null) : run('readwrite', st => st.put({ text: text, asked: asked }, keyOf(what))); },
+      /** This link no longer works: nothing it showed stays here. */
+      forget() {
+        return run('readwrite', st => {
+          const cur = st.openCursor();
+          cur.onsuccess = () => { const c = cur.result; if (c) { if (String(c.key).startsWith(keyOf(''))) c.delete(); c.continue(); } };
+          return null;
+        });
+      }
+    };
+  })();
+
+  /** A project fresh from Drive, kept for next time. { value, text, asked } */
+  function readProject(folderId) {
+    const asked = Date.now();
+    return ask('apiProject', BOOT.token, folderId).then(project => {
+      const text = JSON.stringify(project);
+      kept.put(folderId, text, asked);
+      return { value: project, text: text, asked: asked };
+    });
+  }
+
+  /** A little after the last thing saved, the kept copy is brought up to date, so the next visit opens at once too. */
+  let againTimer = 0, missed = false;   // missed: a fresh copy was passed over because something was being saved
+  function readAgainSoon() {
+    clearTimeout(againTimer);
+    againTimer = setTimeout(() => {
+      const p = state.project;
+      if (!p || checking) return;
+      if (missed) { missed = false; freshen(p.folderId, ''); } else readProject(p.folderId).catch(() => {});
+    }, 8000);
+  }
+
+  let checking = '';      // the project being read again behind the copy on screen
+  let newer = null;       // the fresh copy, waiting for a screen where nothing is being typed
+  const CALM = /^(rooms|room|packages|package|item|compare|vendors|specs|lumber|moods)$/;
+  function calm() { const v = current(); return !!v && CALM.test(v.view) && !state.typed && !state.picking && !document.querySelector('.lightbox'); }
+
+  /** Reads the project again behind the copy on screen, and shows what changed. */
+  function freshen(folderId, text, reading) {
+    checking = folderId;
+    newer = null;
+    const here = () => state.project && state.project.folderId === folderId && checking === folderId;
+    const busy = on => document.querySelectorAll('header .refresh').forEach(b => { b.classList.toggle('busy', on); });
+    busy(true);
+    const look = (read, tries) => read.then(got => {
+      if (!here()) return null;
+      // Something was saved from here while it was being read, so it may be missing that: read once more.
+      if (got.asked <= kept.changedAt(folderId) && tries > 0) return look(readProject(folderId), tries - 1);
+      checking = '';
+      busy(false);
+      if (got.text === text) return null;
+      if (got.asked <= kept.changedAt(folderId)) { missed = true; return null; }
+      newer = got;
+      if (calm()) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+      return null;
+    });
+    look(reading || readProject(folderId), 2).catch(err => {
+      if (!here()) return;
+      checking = '';
+      busy(false);
+      if (linkGone(err)) return;
+      toast('Couldn\'t check for changes. This is the list from ' + friendlyDate(new Date(state.keptAt || Date.now()).toISOString()) + '.');
+    });
+  }
+
+  /** Puts the waiting fresh copy in place (from render, on a screen that can take it). */
+  function takeNewer() {
+    if (!newer) return;
+    const got = newer;
+    if (!state.project || got.value.folderId !== state.project.folderId) { newer = null; return; }
+    if (got.asked <= kept.changedAt(got.value.folderId)) { newer = null; missed = true; return; }
+    if (!calm()) return;
+    newer = null;
+    setProject(got.value);
+  }
+
+  /** The link was turned off or replaced: clears what it kept here and says so. */
+  function linkGone(err) {
+    if (!/link isn't valid/i.test(errorText(err))) return false;
+    kept.forget();
+    state.project = null;
+    state.projects = [];
+    state.stack = [{ view: 'error', text: errorText(err) }];
+    render();
+    return true;
+  }
+
   function rememberHere(spot) {
     if (!state.project) return;
     try {
@@ -1166,9 +1306,39 @@ function bdSendToSelections(base, token, toApp) {
         if (m.type === 'hello') { others = true; post({ type: 'here' }); }
         else if (m.type === 'here') others = true;
         else if (m.type === 'sent') optionSentElsewhere(m);
+        else if (m.type === 'offer') { if (m.link === HERE_KEY && isFree()) post({ type: 'ready', to: m.from, app: inApp(), at: lastUsed }); }
+        else if (m.to !== me) return;
+        else if (m.type === 'ready') { if (ready) ready.push(m); }
+        else if (m.type === 'product') { if (isFree()) { post({ type: 'got', to: m.from }); window.bdProduct(m.product); window.focus(); toast('From your browser: ' + (m.product.title || m.product.url)); } }
+        else if (m.type === 'got') { if (got) got(); }
       };
     }
+    let ready = null, got = null, lastUsed = Date.now();
+    ['pointerdown', 'keydown', 'focus'].forEach(t => window.addEventListener(t, () => { lastUsed = Date.now(); }, true));
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    /** This window is in view, has a project open and nothing half typed. One that's covered or minimized says no: you wouldn't see the product arrive. */
+    const isFree = () => {
+      const v = current();
+      return document.visibilityState === 'visible' && !!state.project && !looking() && !!v && v.view !== 'loading' && !state.capture
+        && !(state.typed && NO_REFRESH.test(v.view));
+    };
     return {
+      /** Gives a product to a Selections window already open and in view on this computer, the app first. True once that window has it. */
+      hand(product) {
+        if (!channel) return Promise.resolve(false);
+        ready = [];
+        post({ type: 'offer', link: HERE_KEY });
+        return wait(300).then(() => {
+          const best = ready.sort((a, b) => (b.app - a.app) || (b.at - a.at))[0];
+          ready = null;
+          if (!best) return false;
+          return new Promise(resolve => {
+            got = () => resolve(true);
+            post({ type: 'product', to: best.from, product: product });
+            setTimeout(() => resolve(false), 700);
+          });
+        });
+      },
       hello() { post({ type: 'hello' }); },
       get othersOpen() { return others; },
       sent(folderId, option, target) { post({ type: 'sent', folderId: folderId, option: option, target: target }); }
@@ -1445,10 +1615,10 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(loading|error|link|quote|colors|form|combine|across|acrossname|sent|share|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
-    return el('button', { class: 'refresh', type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
+    return el('button', { class: 'refresh' + (checking && state.project && checking === state.project.folderId ? ' busy' : ''), type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
   }
 
   /** Gets the project again (a new sync, or what others sent since it was opened) and stays on the same screen. */
@@ -1456,7 +1626,9 @@ function bdSendToSelections(base, token, toApp) {
     const was = state.project, view = current();
     button.disabled = true;
     button.classList.add('busy');
-    call('apiProject', BOOT.token, was.folderId).then(project => {
+    checking = '';   // this one takes over from a check already under way
+    newer = null;
+    readProject(was.folderId).then(({ value: project }) => {
       if (state.project !== was) return;   // moved to another project meanwhile
       const y = window.scrollY;
       setProject(project);
@@ -1489,7 +1661,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|handed|share|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
@@ -1497,6 +1669,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function render() {
     const main = document.getElementById('main');
+    takeNewer();
     main.replaceChildren();
     const v = current();
     if (!v) return;
@@ -1537,6 +1710,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'across': return renderAcross(main, v);
       case 'acrossname': return renderAcrossName(main, v);
       case 'sent': return renderSent(main, v);
+      case 'handed': return renderHanded(main, v);
       case 'appinstall': return renderAppInstall(main);
       case 'link': return renderLink(main);
       case 'vendors': return renderVendors(main);
@@ -1563,6 +1737,17 @@ function bdSendToSelections(base, token, toApp) {
       case 'estassign': return renderEstAssign(main, v);
       case 'estmissing': return renderEstMissing(main, v);
     }
+  }
+
+  /** The button's small window, once an open Selections window has the product. */
+  function renderHanded(main, v) {
+    setHeader('Selections');
+    main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, v.title), el('div', null, 'is in your open Selections window. Pick the item there.')));
+    const closeNote = el('p', { class: 'hint' });
+    main.appendChild(el('button', { class: 'btn primary', onclick: () => closeWindow(closeNote) }, 'Close this window'));
+    main.appendChild(closeNote);
+    main.appendChild(el('button', { class: 'btn ghost', onclick: () => { state.capture = v.product; start(); } }, 'Use this window instead'));
+    if (!v.tried) { v.tried = true; setTimeout(() => closeWindow(null), 300); }
   }
 
   /** After the browser button's window sends something while another Selections tab is open. */
@@ -3841,6 +4026,8 @@ function bdSendToSelections(base, token, toApp) {
         : 'Works in any browser, with or without the app.'));
     }
     main.appendChild(el('p', { class: 'hint' },
+      'If Selections is already open on your screen with a project up, the product goes straight to that window, so you can shop on one screen and pick on the other.'));
+    main.appendChild(el('p', { class: 'hint' },
       'Already have the button? After installing the app, or if it opens an old page, drag this one up and delete the old one.'));
 
     main.appendChild(el('h2', null, 'On a computer (Chrome, Edge, Safari, Firefox)'));
@@ -6063,7 +6250,7 @@ function bdSendToSelections(base, token, toApp) {
 
   const THUMB_PX = 240;        // long side of a kept thumbnail (tiles are 110px; Drive's own thumbnails are about 220px)
   const THUMB_BATCH = 12;      // pictures per apiThumbs call (the server's limit too)
-  const PICTURE_CALLS = 3;     // picture calls running at once
+  const PICTURE_CALLS = 5;     // picture calls running at once
 
   /** Pictures kept on this phone (IndexedDB). Every call quietly does nothing if storage isn't allowed. */
   const picStore = (() => {
@@ -6602,7 +6789,7 @@ function bdSendToSelections(base, token, toApp) {
       ? call('apiAssign', BOOT.token, project.folderId, o.id, target ? target.keys : [], myName()).then(r => {
         project.pending = (project.pending || []).filter(p => p.id !== o.id || p.edit).concat([r.option]);
       })
-      : call('apiAssignItem', BOOT.token, project.folderId, item.key, target ? target.keys : [], myName()).then(() => call('apiProject', BOOT.token, project.folderId)).then(fresh => {
+      : call('apiAssignItem', BOOT.token, project.folderId, item.key, target ? target.keys : [], myName()).then(() => readProject(project.folderId)).then(({ value: fresh }) => {
         if (state.project !== project) return;
         setProject(fresh);
         if (target) moveMoodPiece(item.room, 'item:' + item.key, 'item:' + target.keys[0]);
@@ -8279,19 +8466,28 @@ function bdSendToSelections(base, token, toApp) {
   // ───────────── loading ─────────────
 
   function openProject(folderId) {
-    go({ view: 'loading', text: 'Opening project…' });
-    call('apiProject', BOOT.token, folderId).then(project => {
+    const loading = { view: 'loading', text: 'Opening project…' };
+    go(loading);
+    kept.get(folderId).then(copy => {
+      if (!copy) return readProject(folderId);
+      if (current() === loading) setTimeout(() => freshen(folderId, copy.text), 0);
+      return copy;
+    }).then(({ value: project, asked }) => {
+      if (current() !== loading) return;   // went elsewhere meanwhile
+      state.keptAt = asked;
       setProject(project);
       state.stack.pop();
       if (state.capture) { placeCapture(null); render(); window.scrollTo(0, 0); return; }
       go({ view: 'rooms' });
-    }).catch(err => { state.stack.pop(); go({ view: 'error', text: errorText(err) }); });
+    }).catch(err => { if (current() !== loading || linkGone(err)) return; state.stack.pop(); go({ view: 'error', text: errorText(err) }); });
   }
 
   function refreshProjects() {
     state.stack = [{ view: 'loading', text: 'Looking for projects…' }];
     render();
+    const asked = Date.now();
     call('apiRefreshProjects', BOOT.token).then(projects => {
+      kept.put('home', JSON.stringify({ role: 'team', projects: projects }), asked);
       state.projects = projects;
       state.stack = [{ view: 'projects' }];
       render();
@@ -8332,33 +8528,76 @@ function bdSendToSelections(base, token, toApp) {
     // where you last were (the project, and the item if one was open).
     const here = state.capture ? recallHere() : null;
     if (state.capture) tabs.hello();
-    const hereProject = here ? call('apiProject', BOOT.token, here.folderId).catch(() => null) : Promise.resolve(null);
+    const asked = Date.now();
+    const fresh = ask('apiHome', BOOT.token).then(home => {
+      const text = JSON.stringify(home.project || home.projects || []);
+      // An owner's or the builder's home is the project itself.
+      kept.put('home', JSON.stringify(home.project ? { role: home.role, folderId: home.project.folderId } : home), asked);
+      if (home.project) kept.put(home.project.folderId, text, asked);
+      return { home: home, text: text };
+    });
+    fresh.catch(() => {});   // answered below
+    const failed = err => { if (linkGone(err)) return; state.stack = [{ view: 'error', text: errorText(err) }]; render(); };
 
-    call('apiHome', BOOT.token).then(home => {
-      state.role = home.role;
-      noteLink();
-      if (looking()) { state.capture = null; arriving = null; }   // nothing can be added from this link
-      if (home.project) {
-        setProject(home.project);
-        state.stack = [{ view: 'rooms' }];
-        if (state.capture) placeCapture(here && here.folderId === home.project.folderId ? here : null);
-        render();
-        takeArriving();
-        return;
+    // What this link showed last time, at once; what's new follows.
+    kept.get('home').then(old => {
+      if (!old) return null;
+      const home = old.value;
+      if (!home.folderId && state.capture && !here && (home.projects || []).length === 1) return null;   // it would go straight to that one: be sure it's still the only one
+      if (!home.folderId) return home.projects && home.projects.length ? { home: home, text: JSON.stringify(home.projects) } : null;
+      return kept.get(home.folderId).then(p => p && { home: { role: home.role, project: p.value }, text: p.text, asked: p.asked });
+    }).catch(() => null).then(old => {
+      if (!old) return fresh.then(r => { landed(r.home, here, asked); }).catch(failed);
+      landed(old.home, here, old.asked);
+      if (old.home.project) {
+        freshen(old.home.project.folderId, old.text, fresh.then(r => ({ value: r.home.project, text: r.text, asked: asked })));
+        return null;
       }
-      state.projects = home.projects || [];
+      return fresh.then(r => {
+        if (r.text === old.text) return;
+        state.projects = r.home.projects || [];
+        if (current().view === 'projects') render();
+      }).catch(err => { if (!linkGone(err) && current().view === 'projects') toast('Couldn\'t check for changes. ' + errorText(err)); });
+    }).catch(failed);
+  }
+
+  /** Home is here (kept or fresh): the owners' or builder's project, or the team's list. */
+  function landed(home, here, asked) {
+    state.role = home.role;
+    state.keptAt = asked || Date.now();
+    noteLink();
+    if (looking()) { state.capture = null; arriving = null; }   // nothing can be added from this link
+    if (home.project) {
+      setProject(home.project);
+      state.stack = [{ view: 'rooms' }];
+      if (state.capture) placeCapture(here && here.folderId === home.project.folderId ? here : null);
+      render();
+      takeArriving();
+      return;
+    }
+    state.projects = home.projects || [];
+    state.stack = [{ view: 'projects' }];
+    // A product for the only project there is: no need to ask which.
+    const only = state.capture && state.projects.length === 1 ? state.projects[0].folderId : null;
+    const open = id => kept.get(id).then(copy => {
+      if (copy) setTimeout(() => freshen(id, copy.text), 0);
+      return copy || readProject(id);
+    }).catch(() => null);
+    const want = state.capture && ((here && here.folderId) || only);
+    if (!want) { render(); takeArriving(); return; }
+    state.stack = [{ view: 'loading', text: 'Opening project…' }];
+    render();
+    open(want).then(got => got || (only && only !== want ? open(only) : null)).then(got => {
       state.stack = [{ view: 'projects' }];
-      // A product for the only project there is: no need to ask which.
-      const only = state.capture && state.projects.length === 1 ? state.projects[0].folderId : null;
-      return hereProject.then(project => project || (only ? call('apiProject', BOOT.token, only).catch(() => null) : null)).then(project => {
-        if (project && state.capture) {
-          setProject(project);
-          placeCapture(here && here.folderId === project.folderId ? here : null);
-        }
-        render();
-        takeArriving();
-      });
-    }).catch(err => { state.stack = [{ view: 'error', text: errorText(err) }]; render(); });
+      if (got && state.capture) {
+        const project = got.value;
+        state.keptAt = got.asked;
+        setProject(project);
+        placeCapture(here && here.folderId === project.folderId ? here : null);
+      }
+      render();
+      takeArriving();
+    });
   }
 
   /**
@@ -8399,7 +8638,21 @@ function bdSendToSelections(base, token, toApp) {
   document.getElementById('main').addEventListener('input', () => { state.typed = true; });
   if (inApp()) noteApp();
   window.addEventListener('appinstalled', noteApp);
-  start();
+  // Opened by the browser button while Selections is already open beside the store: the product goes to that window, and
+  // this one closes.
+  if (state.capture && BOOT.token && !inApp()) {
+    const product = state.capture;
+    state.stack = [{ view: 'loading' }];
+    render();
+    tabs.hand(product).then(taken => {
+      if (!taken) { start(); return; }
+      state.capture = null;
+      state.stack = [{ view: 'handed', title: product.title || product.url, product: product }];
+      render();
+    });
+  } else {
+    start();
+  }
 })();
 </script>
 
