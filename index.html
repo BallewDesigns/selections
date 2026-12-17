@@ -763,7 +763,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f3c69ae3f3.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8172719997.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -783,7 +783,7 @@
         token: clip(q.get('t'), 100),
         product: {
           url: safe(url), title: clip(q.get('title'), 300), image: safe(q.get('image')), price: clip(q.get('price'), 40),
-          brand: clip(q.get('brand'), 120), sku: clip(q.get('sku'), 120), finish: clip(q.get('finish'), 120), text: clip(text, 500)
+          brand: clip(q.get('brand'), 120), sku: clip(q.get('sku'), 120), finish: clip(q.get('finish'), 120), kind: clip(q.get('kind'), 300), text: clip(text, 500)
         }
       };
     };
@@ -936,6 +936,27 @@ function bdSendToSelections(base, token, toApp) {
   var brand = p.brand;
   if (Array.isArray(brand)) brand = brand[0];
   if (brand && typeof brand === 'object') brand = brand.name;
+  // What the store files it under ("Bathroom > Bathroom Faucets"), so Selections can open the right package.
+  var crumbs = [];
+  var trail = function (node, depth) {
+    if (!node || depth > 6 || crumbs.length) return;
+    if (Array.isArray(node)) { node.forEach(function (x) { trail(x, depth + 1); }); return; }
+    if (typeof node !== 'object') return;
+    if (/\bBreadcrumbList\b/.test([].concat(node['@type'] || []).join(' '))) {
+      crumbs = [].concat(node.itemListElement || []).map(function (x) { return (x && (x.name || (x.item && x.item.name))) || ''; });
+      return;
+    }
+    trail(node['@graph'], depth + 1);
+    trail(node.breadcrumb, depth + 1);
+  };
+  d.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+    try { trail(JSON.parse(s.textContent), 0); } catch (e) { /* not JSON */ }
+  });
+  if (!crumbs.length) {
+    crumbs = [].map.call(d.querySelectorAll('[aria-label*="readcrumb"] a, [class*="readcrumb"] a, [itemtype*="BreadcrumbList"] [itemprop=name]'), function (e) { return e.textContent; });
+  }
+  if (typeof p.category === 'string') crumbs = crumbs.concat(p.category);
+  var kind = crumbs.map(function (t) { return String(t).replace(/\s+/g, ' ').trim(); }).filter(function (t, i, all) { return t && all.indexOf(t) === i; }).slice(-6).join(' > ').slice(-300);
   var data = {
     url: location.href,
     title: p.name || pick('meta[property="og:title"]') || pick('[itemtype*="schema.org/Product"] [itemprop=name]') || d.title,
@@ -945,6 +966,7 @@ function bdSendToSelections(base, token, toApp) {
       pick('meta[property="product:price:amount"]') || pick('[itemprop=price]'),
     image: image,
     finish: typeof p.color === 'string' ? p.color : '',
+    kind: kind,
     text: String(window.getSelection ? window.getSelection() : '')
   };
   var url = base + '?t=' + encodeURIComponent(token);
@@ -1484,7 +1506,11 @@ function bdSendToSelections(base, token, toApp) {
     if (state.capture && v.view !== 'form') {
       main.appendChild(el('div', { class: 'banner' },
         el('strong', null, 'Adding: '), state.capture.title || state.capture.url,
-        el('div', { class: 'hint' }, 'Pick the room, then the item this is for.'),
+        el('div', { class: 'hint' }, v.view === 'projects' ? 'Pick the project this is for.' : v.view === 'package' ? 'Tap the item this is for.'
+          : v.view === 'packages' ? 'Pick the package, then the item this is for.' : 'Pick the room, then the item this is for.'),
+        /^packages?$/.test(v.view) ? el('button', { class: 'btn ghost', onclick: () => navTo('rooms') }, 'Look by room') : null,
+        v.view === 'package' ? el('button', { class: 'btn ghost', onclick: () => navTo('packages') }, 'All packages') : null,
+        v.view === 'rooms' ? el('button', { class: 'btn ghost', onclick: () => navTo('packages') }, 'Look by package') : null,
         el('button', { class: 'btn ghost', onclick: () => { state.capture = null; render(); } }, 'Cancel')));
     }
 
@@ -2242,6 +2268,10 @@ function bdSendToSelections(base, token, toApp) {
 
   function renderPackages(main) {
     setHeader('Packages', '');
+    if (state.capture) {   // a product in hand: only the packages to choose from
+      main.appendChild(el('div', { class: 'pkggrid' }, packageStats().map(packageCard)));
+      return;
+    }
     main.appendChild(el('p', { class: 'hint' }, looking() ? 'Everything in the house by kind: what\'s decided, and what isn\'t yet.'
       : 'Everything in the house by kind, room by room. Green is decided, amber is waiting for approval.'));
     const keep = listButtons(selectionsList);
@@ -2267,6 +2297,7 @@ function bdSendToSelections(base, token, toApp) {
     const items = everyItem().filter(x => (x.s.package || 'Other') === v.name);
     if (!items.length) { back(); return; }
     setHeader(v.name, '');
+    if (state.capture) { packageFor(main, v, items); return; }
     const p = packageStats().find(x => x.name === v.name);
     main.appendChild(el('div', { class: 'roomhead' },
       twoBar(p.done, p.waiting, p.all),
@@ -3625,6 +3656,143 @@ function bdSendToSelections(base, token, toApp) {
     return svg;
   }
 
+  // ───────────── what a product from a website is, and where it belongs ─────────────
+  // The browser button and the phone's Share menu bring a product; its name, the store's own category and the address say
+  // what it is, so the page opens on that package instead of asking for a room.
+
+  const FIT_KINDS = [   // [the words, what it is, its package, true = only when nothing plainer is there]
+    [/range hoods?|vent(ilation)? hoods?|\bhoods?\b/i, 'Range hood', 'Appliances'], [/dish ?washers?|dish ?drawers?/i, 'Dishwasher', 'Appliances'], [/microwaves?/i, 'Microwave', 'Appliances'],
+    [/wine (coolers?|fridges?|refrigerators?|cellars?|storage)|beverage (centers?|coolers?|fridges?|refrigerators?)/i, 'Beverage fridge', 'Appliances'], [/ice ?makers?/i, 'Ice maker', 'Appliances'],
+    [/freezers?/i, 'Freezer', 'Appliances'], [/refrigerators?|refrigeration|fridges?/i, 'Refrigerator', 'Appliances'], [/\branges?\b(?! of)/i, 'Range', 'Appliances'],
+    [/cook ?tops?|range ?tops?/i, 'Cooktop', 'Appliances'], [/\bovens?\b|warming drawers?/i, 'Oven', 'Appliances'], [/\bwashers?\b|washing machines?/i, 'Washer', 'Appliances'], [/\bdryers?\b/i, 'Dryer', 'Appliances'],
+    [/disposals?\b|disposers?\b/i, 'Disposal', 'Appliances'], [/\bgrills?\b/i, 'Grill', 'Appliances'],
+
+    [/pot fillers?/i, 'Pot filler', 'Plumbing Fixtures'], [/faucets?|tub (fillers?|spouts?)|tub and shower trim/i, 'Faucet', 'Plumbing Fixtures'],
+    [/showers?|rain ?heads?|body ?sprays?|valve trim|diverters?/i, 'Shower', 'Plumbing Fixtures'], [/toilets?|bidets?|urinals?|water closets?/i, 'Toilet', 'Plumbing Fixtures'],
+    [/bath ?tubs?|\btubs?\b|(soaking|freestanding|whirlpool) baths?\b/i, 'Tub', 'Plumbing Fixtures'], [/\bsinks?\b|lavator(y|ies)|wash ?basins?|\bbasins?\b/i, 'Sink', 'Plumbing Fixtures'],
+
+    [/shower (rods?|curtains?|shel(f|ves)|cadd(y|ies)|seats?|bench(es)?)/i, 'Shower accessory', 'Mirrors & Accessories'], [/towel (bars?|rings?|racks?|hooks?|holders?|warmers?|shel(f|ves))/i, 'Towel bar', 'Mirrors & Accessories'],
+    [/(robe|coat) hooks?/i, 'Robe hook', 'Mirrors & Accessories'], [/(toilet )?(paper|tissue) holders?/i, 'Paper holder', 'Mirrors & Accessories'], [/grab bars?/i, 'Grab bar', 'Mirrors & Accessories'],
+    [/medicine cabinets?/i, 'Medicine cabinet', 'Mirrors & Accessories'], [/soap (dish(es)?|dispensers?|holders?)|bath(room)? accessor(y|ies)/i, 'Bath accessory', 'Mirrors & Accessories'], [/mirrors?/i, 'Mirror', 'Mirrors & Accessories'],
+
+    [/pendants?( lights?)?/i, 'Pendant', 'Lighting'], [/chandeliers?/i, 'Chandelier', 'Lighting'], [/(wall )?sconces?/i, 'Sconce', 'Lighting'], [/ceiling fans?/i, 'Ceiling fan', 'Lighting'],
+    [/lighting|lanterns?|\blamps?\b|flush ?mounts?|down ?lights?|recessed lights?|(vanity|bath|bathroom|wall|picture|mirror|ceiling|island|track|step|outdoor|barn|led|linear) lights?\b/i, 'Light', 'Lighting'], [/\blights?\b/i, 'Light', 'Lighting', true],
+    [/\bswitch(es)?\b|switch ?plates?|dimmers?|\boutlets?\b|receptacles?|wall ?plates?|thermostats?/i, 'Switch or outlet', 'Electrical'],
+
+    [/(vanity|counter|bar) ?tops?\b|\bslabs?\b|\bquartz\b|quartzite|granite|soapstone/i, 'Countertop', 'Countertops'], [/\btiles?\b|mosaics?|backsplash(es)?|zellige/i, 'Tile', 'Tile'],
+    [/hardwood|laminate|vinyl planks?|\blvp\b|\blvt\b|carpets?\b|flooring|engineered (wood|oak|hickory|maple)/i, 'Flooring', 'Flooring'], [/\bfloors?\b|\bplanks?\b/i, 'Flooring', 'Flooring', true],
+    [/wall ?papers?|wall ?coverings?/i, 'Wallpaper', 'Paint'], [/\bpaints?\b|paint colors?/i, 'Paint', 'Paint'], [/\b(primer|stain)\b/i, 'Paint', 'Paint', true],
+    [/crown mou?lding|base ?boards?|mou?ldings?|wainscot(ing)?|bead ?board|shiplap|corbels?|\bcasings?\b/i, 'Trim', 'Trim & Millwork'],
+    [/\bvanit(y|ies)\b/i, 'Vanity', 'Cabinets'], [/\bcabinets?\b|cabinetry/i, 'Cabinet', 'Cabinets'],
+    [/(cabinet|drawer|door|appliance) (pulls?|knobs?|handles?|hardware|hinges?|levers?|stops?)|\bknobs?\b|\bpulls?\b(?![- ]?(down|out))|hinges?\b|deadbolts?|handle ?sets?|lock ?sets?|door ?stops?/i, 'Hardware', 'Doors & Hardware'],
+    [/shower (doors?|enclosures?)/i, 'Shower door', 'Doors & Hardware'], [/(interior|entry|front|barn|patio|pocket|bifold|garage|exterior) doors?/i, 'Door', 'Doors & Hardware'], [/\bdoors?\b/i, 'Door', 'Doors & Hardware', true],
+    [/(roller|roman|window|cellular|solar|woven( wood)?|cordless) (shades?|blinds?)|window treatments?|\bblinds\b|curtains?|drapes?\b|drapery|shutters?/i, 'Window treatment', 'Window Treatments'],
+    [/(casement|picture|awning|bay|double[- ]hung|single[- ]hung) windows?/i, 'Window', 'Windows'], [/\bwindows?\b/i, 'Window', 'Windows', true],
+
+    [/fire ?places?|fire ?box(es)?|hearths?|mantels?|gas logs?/i, 'Fireplace', 'Fireplace'], [/\bstairs?\b|stair ?treads?|railings?|hand ?rails?|balusters?|newel posts?/i, 'Stair part', 'Stairs & Railings'],
+    [/\bsiding\b|roofing|shingles?|\bbricks?\b|stone veneer|gutters?|decking|\bpavers?\b|stucco/i, 'Exterior finish', 'Exterior'],
+    [/sofas?|sectionals?|\b(arm|dining|lounge|accent)? ?chairs?\b|(bar ?|counter )?stools?\b|\btables?\b|dressers?|night ?stands?|\bbeds?\b|headboards?|\bdesks?\b|\brugs?\b|ottomans?|book ?cases?|\bbench(es)?\b/i, 'Furniture', 'Furniture'],
+    [/water heaters?|furnaces?|air conditioners?|heat pumps?|boilers?\b|(exhaust|bath|bathroom|ventilation) fans?|vent covers?/i, 'Equipment', 'Mechanical & Equipment']
+  ];
+  const FIT_STORES = [[/(^|\.)(sherwin-williams|benjaminmoore|farrow-ball|behr)\./i, 'Paint', 'Paint'], [/(^|\.)(caesarstoneus|cambriausa|silestoneusa|cosentino)\./i, 'Countertop', 'Countertops']];
+
+  /**
+   * What some words name, or null. In "Kitchen Sink Faucet" it's the last thing said; in "Vanity with Sink" and "Range in Blue, 5 Burners" it's what
+   * comes before "with", "in" or the comma. faint: also take words that are often only a description ("light oak", "glass door").
+   */
+  function fitWords(text, faint) {
+    const last = words => {
+      let best = null;
+      FIT_KINDS.forEach(kind => {
+        if (kind[3] && !faint) return;
+        const all = new RegExp(kind[0].source, 'gi');
+        for (let m; (m = all.exec(words));) {
+          const end = m.index + m[0].length;
+          if (!best || end > best.end || (end === best.end && m.index < best.at)) best = { kind: kind, at: m.index, end: end };
+        }
+      });
+      return best && best.kind;
+    };
+    for (const part of String(text || '').split(/\s*[,;|•·–—(]\s*|\s+-\s+/)) {
+      const hit = last(part.split(/\s(?:with|w\/|for|in(?!\.)|featuring|including|by)\s/i)[0]) || last(part);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  /** What the product in hand is: [words, kind, package], or null when nothing says. */
+  function captureKind(c) {
+    if (!c) return null;
+    let host = '', path = '';
+    try { const u = new URL(c.url); host = u.hostname; path = decodeURIComponent(u.pathname).replace(/\.\w{2,5}$/, ''); } catch (e) { /* no link, or an odd one */ }
+    const store = FIT_STORES.find(x => x[0].test(host));
+    if (store) return store;
+    // "… | Ferguson Bath, Kitchen & Lighting": the store's own name after the product says nothing about it.
+    const plain = t => t.toLowerCase().replace(/[^a-z0-9]/g, ''), site = plain(host.replace(/^www\./, '').split('.').slice(0, -1).join(''));
+    const title = String(c.title || '').split(/\s*[|–—]\s*|\s+-\s+/).filter((t, i) => {
+      const p = plain(t);
+      return i === 0 || !site || !p || !(p.includes(site) || site.includes(p) || plain(t.split(/\s/)[0]).length > 3 && site.includes(plain(t.split(/\s/)[0])));
+    }).join(' | ');
+    const crumbs = String(c.kind || '').split(/\s*>\s*/).filter(Boolean).reverse();
+    const slug = path.split('/').filter(Boolean).reverse().map(t => t.replace(/[-_+]+/g, ' '));
+    const look = faint => [title].concat(crumbs, slug).reduce((hit, t) => hit || fitWords(t, faint), null);
+    return look(false) || look(true);
+  }
+
+  // "Light" on one side covers a pendant on the other; shower trim is sold as a faucet as often as not.
+  const FIT_SAME = { Light: /^(Pendant|Chandelier|Sconce|Ceiling fan)$/, Shower: /^Faucet$/, Vanity: /^Cabinet$/ };
+  function fitSame(a, b) { return a === b || !!(FIT_SAME[a] && FIT_SAME[a].test(b)) || !!(FIT_SAME[b] && FIT_SAME[b].test(a)); }
+  function fitsKind(s, kind) { const k = fitWords(s.label, true); return !!(k && kind && fitSame(k[1], kind[1])); }
+
+  /** The project's own package for that kind: by name, else wherever its items of that kind are. Null when it has neither. */
+  function fitPackage(kind) {
+    if (!kind) return null;
+    const named = packageStats().find(p => p.name.toLowerCase() === kind[2].toLowerCase());
+    if (named) return named.name;
+    const n = {};
+    everyItem().forEach(({ s }) => { if (fitsKind(s, kind)) { const p = s.package || 'Other'; n[p] = (n[p] || 0) + 1; } });
+    return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
+  }
+
+  /**
+   * A product just arrived and the project is open: the item last open when the product could be for it, else the package
+   * it belongs to, else all the packages. Back leads the usual way.
+   */
+  function placeCapture(here) {
+    const kind = captureKind(state.capture), name = fitPackage(kind);
+    const at = state.stack.map(x => x.view).lastIndexOf('rooms');
+    state.stack = at >= 0 ? state.stack.slice(0, at + 1) : state.stack.filter(x => x.view === 'projects').concat([{ view: 'rooms' }]);
+    state.filter = 'all';
+    state.captureTo = null;
+    const found = here && here.id && findSelection(here.id), s = found && found.selection;
+    if (s && stage(s) !== 'done') {
+      const its = fitWords(s.label, true);   // a bare model number says nothing, and could be anything
+      const bare = !its && /^[A-Z0-9][A-Z0-9 .\/-]{4,}$/.test(s.label) && /\d/.test(s.label);
+      if (!kind || bare || (its ? fitSame(its[1], kind[1]) : s.package === name)) { jumpToHere(here); return; }
+    }
+    state.stack.push({ view: 'packages' });
+    if (name) state.stack.push({ view: 'package', name: name, had: s && stage(s) !== 'done' ? s.id : null });
+  }
+
+  /** A package while a product is in hand: the items most like it first, then the rest still open, then same-kind items filed elsewhere. */
+  function packageFor(main, v, items) {
+    const kind = captureKind(state.capture), open = x => stage(x.s) !== 'done';
+    const byName = (a, b) => a.s.label.localeCompare(b.s.label) || roomTitle(a.room.name).localeCompare(roomTitle(b.room.name));
+    const had = everyItem().filter(x => x.s.id === v.had && open(x)), isHad = x => x.s.id === v.had;
+    const like = items.filter(x => open(x) && !isHad(x) && fitsKind(x.s, kind)).sort(byName);
+    const rest = items.filter(x => open(x) && !isHad(x) && !like.includes(x)).sort(byName);
+    const elsewhere = kind ? everyItem().filter(x => open(x) && !isHad(x) && (x.s.package || 'Other') !== v.name && fitsKind(x.s, kind)).sort(byName) : [];
+    const done = items.filter(x => !open(x)).sort(byName);
+    const cards = list => el('div', { class: 'list cols' }, list.map(x => selectionCard(x.s, roomTitle(x.room.name))));
+    const section = (title, list) => { if (list.length) { main.appendChild(el('h2', { class: 'section' }, title)); main.appendChild(cards(list)); } };
+    section('Closest match', like);
+    section('The item you had open', had);
+    section(like.length ? 'Also in ' + v.name : 'Still to decide', rest);
+    section('Same kind, in another package', elsewhere);
+    if (!like.length && !rest.length && !elsewhere.length) main.appendChild(el('p', { class: 'hint' }, 'Everything in ' + v.name + ' is decided.'));
+    if (done.length) main.appendChild(el('details', { class: 'decided' }, el('summary', null, 'Already decided (' + done.length + ')'), el('div', { style: 'margin-top:10px' }, cards(done))));
+  }
+
   // ───────────── browser button ─────────────
 
   /** The button's code, tied to this link (an owner's button only reaches their project). */
@@ -3658,9 +3826,9 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(el('p', { class: 'hint' },
       'On any product page — Ferguson, Virginia Tile, a lighting store — click this button in your browser. ' +
       (toApp
-        ? 'The Selections app comes to the front with the product filled in, already pointed at the item you last had open.'
-        : 'A small window opens beside the store with the product filled in, already pointed at the item you last had ' +
-          'open in Selections. Send it and the window closes; your Selections tab shows the new option straight away.')));
+        ? 'The Selections app comes to the front with the product filled in, on the package it belongs to (a faucet opens Plumbing Fixtures), or on the item you last had open if it fits.'
+        : 'A small window opens beside the store with the product filled in, on the package it belongs to (a faucet opens Plumbing Fixtures), ' +
+          'or on the item you last had open if it fits. Send it and the window closes; your Selections tab shows the new option straight away.')));
     if (BOOT.api) {
       const choice = (label, value) => el('button', {
         type: 'button', class: toApp === value ? 'on' : '', 'aria-pressed': String(toApp === value),
@@ -7832,11 +8000,9 @@ function bdSendToSelections(base, token, toApp) {
           [site ? 'From ' + site : '', remembered ? selection.label + ' · ' + roomTitle(roomName) : ''].filter(Boolean).join(' → ')),
         el('button', { class: 'btn ghost', onclick: chooseOther }, 'Choose a different item')));
     }
-    /** Back to the rooms (or the room) with the product still in hand. */
+    /** To the package the product belongs to (or all of them), with the product still in hand. */
     function chooseOther() {
-      state.captureTo = null;
-      const at = state.stack.map(x => x.view).lastIndexOf('rooms');
-      state.stack = state.stack.slice(0, at >= 0 ? at + 1 : 1);
+      placeCapture(null);
       render();
       window.scrollTo(0, 0);
     }
@@ -8117,6 +8283,7 @@ function bdSendToSelections(base, token, toApp) {
     call('apiProject', BOOT.token, folderId).then(project => {
       setProject(project);
       state.stack.pop();
+      if (state.capture) { placeCapture(null); render(); window.scrollTo(0, 0); return; }
       go({ view: 'rooms' });
     }).catch(err => { state.stack.pop(); go({ view: 'error', text: errorText(err) }); });
   }
@@ -8174,18 +8341,19 @@ function bdSendToSelections(base, token, toApp) {
       if (home.project) {
         setProject(home.project);
         state.stack = [{ view: 'rooms' }];
-        if (here && here.folderId === home.project.folderId) jumpToHere(here);
+        if (state.capture) placeCapture(here && here.folderId === home.project.folderId ? here : null);
         render();
         takeArriving();
         return;
       }
       state.projects = home.projects || [];
       state.stack = [{ view: 'projects' }];
-      return hereProject.then(project => {
-        if (project) {
+      // A product for the only project there is: no need to ask which.
+      const only = state.capture && state.projects.length === 1 ? state.projects[0].folderId : null;
+      return hereProject.then(project => project || (only ? call('apiProject', BOOT.token, only).catch(() => null) : null)).then(project => {
+        if (project && state.capture) {
           setProject(project);
-          state.stack.push({ view: 'rooms' });
-          jumpToHere(here);
+          placeCapture(here && here.folderId === project.folderId ? here : null);
         }
         render();
         takeArriving();
@@ -8209,9 +8377,7 @@ function bdSendToSelections(base, token, toApp) {
     state.picking = null;
     const here = recallHere();
     if (!state.project || (here && here.folderId !== state.project.folderId)) { start(); return; }
-    const at = state.stack.map(x => x.view).lastIndexOf('rooms');
-    state.stack = at >= 0 ? state.stack.slice(0, at + 1) : [{ view: 'rooms' }];
-    if (here) jumpToHere(here);
+    placeCapture(here);
     render();
     window.scrollTo(0, 0);
   };
