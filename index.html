@@ -447,6 +447,7 @@
   .dtools .btn { width: auto; margin: 0; padding: 9px 14px; font-size: 14px; }
   .dbox { display: block; margin: 0 0 12px; cursor: default; }
   .dtips { font-size: 14px; color: #7a5a14; background: #fbf3de; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+  .ddetails { margin-top: 12px; } .ddetails summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
   .dgrid { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
   .dgrid input, .dgrid select { margin-top: 4px; } .dgrid input.bad { border-color: #9c2f16; background: #fdeeea; }
   .dend + .dend { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 4px; }
@@ -806,7 +807,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-c167389ba2.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8efd0f4892.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -947,6 +948,8 @@
  * and checked the same way in both places. No page or server calls here.
  *
  * Closets: ClosetModel.cs (Compute, ComputeSet, SetJointOwner) and the closet half of DesignPlan.cs (Of, Apply).
+ * Kitchens, baths, powder, mud and laundry rooms: KitchenModel.cs, RoomType.cs and the kitchen half of DesignPlan.cs. Left out: which
+ *   family makes the crown and its returns (TrimParams), which only the build needs.
  *
  * Change either copy and run  node tests/rules.test.js , which puts the same designs through both and fails on any difference.
  * Nothing here decides what gets built: Revit reads and checks every design again before you accept it.
@@ -1184,14 +1187,1100 @@ const BDRules = (() => {
     return { T: T, HANGS: HANGS, newSection: newSection, compute: compute, computeSet: computeSet, jointCorner: jointCorner, setJointOwner: setJointOwner, open: open, save: save };
   })();
 
-  return { FORMAT: FORMAT, r16: r16, fmt: fmt, parseLen: parseLen, closet: closet };
+  // ---------------------------------------------------------------- kitchens, and the rooms on the same rules (baths, powder, mud and laundry rooms)
+  const kitchen = (() => {
+    const BASE_H = 34.5, BASE_D = 24, TOP = 1.5, FRONT = 1, PANEL = 0.75, FRIDGE_H = 70, FRIDGE_CAB_Z = 71, BAR_TOP = 42, WASHER_D = 35, FOLD_Z = 40;
+    // the numbers saved in a design
+    const K = { base: 0, sink: 1, cooktop: 2, dishwasher: 3, range: 4, fridge: 5, tall: 6, filler: 7, open: 8, bench: 9, locker: 10, washer: 11, hamper: 12, ironing: 13 };
+    const A = { none: 0, cabinet: 1, hood: 2, mirror: 3, shelves: 4, shelvesRod: 5, cabinetRod: 6, cubbies: 7, hooks: 8, hooksCubbies: 9, rack: 10 };
+    const UP = { cabinet: 0, hood: 1, filler: 2, open: 3, shelves: 4 };
+    const KINDS = ['Base cabinet', 'Sink base', 'Cooktop base', 'Dishwasher', 'Range', 'Refrigerator', 'Tall cabinet', 'Filler', 'Open (knee space)',
+      'Bench', 'Locker', 'Washer and dryer', 'Hamper', 'Ironing board'];
+    const UPPERS = ['Wall cabinet', 'Hood', 'Filler', 'Open', 'Open shelves'];
+    const BASE_LAYOUTS = 14, WALL_LAYOUTS = 9, TALL_LAYOUTS = 7, PULLS = 5;
+
+    const unit = o => Object.assign({ kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null }, o);
+    const MADE = {
+      [K.sink]: { width: 36 }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
+      [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
+      [K.bench]: { width: 48, style: 3, above: A.hooksCubbies }, [K.locker]: { width: 18, style: 2, panel: true, above: A.none },
+      [K.washer]: { width: 56, panel: true, above: A.shelvesRod }, [K.hamper]: { width: 18, bowls: 2 }, [K.ironing]: { width: 18, above: A.none }
+    };
+    /** A sensible new unit of a kind. */
+    const newUnit = kind => unit(Object.assign({ kind: kind }, MADE[kind]));
+
+    const ROOMS = {
+      kitchen: { name: 'Kitchen', baseHeight: BASE_H, baseDepth: BASE_D, round3: true, kinds: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      bath: { name: 'Bathroom', vanity: true, baseHeight: 30.5, baseDepth: 21, round3: true, kinds: [0, 1, 6, 12, 7, 8] },
+      powder: { name: 'Powder room', vanity: true, baseHeight: 30.5, baseDepth: 21, round3: true, kinds: [0, 1, 7, 8] },
+      mudroom: { name: 'Mud room', builtin: true, baseHeight: BASE_H, baseDepth: 18, round3: false, kinds: [10, 9, 0, 6, 7, 8] },
+      laundry: { name: 'Laundry room', builtin: true, baseHeight: BASE_H, baseDepth: BASE_D, round3: false, kinds: [11, 0, 1, 12, 13, 6, 9, 7, 8] }
+    };
+    const type = st => ROOMS[st.room];
+    const wallsOnly = st => !!(type(st).vanity || type(st).builtin);
+    const isFree = st => st.run !== 0;
+
+    const newCorner = o => Object.assign({ type: 0, width: 36, legB: 36, blind: 27, upper: true, upperWidth: 24, upperLegB: 24 }, o);
+    const newRun = room => ({
+      construction: 2, doorStyle: 'Kitchen Front - Shaker', frontMaterial: 'Kitchen - White Paint', counterMaterial: 'Kitchen - White Quartz', doorPull: 1, drawerPull: 1,
+      toeKick: true, upperHeight: 30, upperDepth: 12, upperBottom: 54, splash: 1, wallFiller: 1.5, endPanels: true, round3: ROOMS[room].round3, crown: false,
+      crownProfile: 'Crown 3 1/4"', lightRail: false, lightRailProfile: 'Panel Moulding 1"', room: room, baseHeight: ROOMS[room].baseHeight, baseDepth: ROOMS[room].baseDepth,
+      float: 0, mirrorStyle: 2, lightStyle: 1, fixture: '', towel: 0, towelRight: true, seatHeight: 18, valet: 0, showOpen: false,
+      length: 156, gapL: 0, gapR: 0, units: [], separateUppers: false, uppers: [], run: 0, back: 2, overhang: 12, waterfall: false, offset: 0, spot: null,
+      cornerL: newCorner(), cornerR: newCorner()
+    });
+    const VANITY = ['float', 'mirrorStyle', 'lightStyle', 'fixture', 'towel', 'towelRight'], BUILTIN = ['seatHeight', 'valet', 'showOpen'];
+    /** Settings of the whole room, the same on every run. */
+    const WHOLE = ['construction', 'doorStyle', 'frontMaterial', 'counterMaterial', 'doorPull', 'drawerPull', 'toeKick', 'upperHeight', 'upperDepth', 'upperBottom', 'splash',
+      'wallFiller', 'endPanels', 'round3', 'crown', 'crownProfile', 'lightRail', 'lightRailProfile', 'room', 'baseHeight', 'baseDepth'].concat(VANITY, BUILTIN);
+    const copyWhole = (from, to) => { if (from !== to) WHOLE.forEach(k => { to[k] = from[k]; }); };
+    const copyRun = st => Object.assign({}, st, {
+      units: st.units.map(u => Object.assign({}, u)), uppers: st.uppers.map(u => Object.assign({}, u)), spot: st.spot && st.spot.slice(),
+      cornerL: Object.assign({}, st.cornerL), cornerR: Object.assign({}, st.cornerR)
+    });
+
+    // ---- small rules
+    /** Rounds a half to the even number, as Math.Round does in the Revit tools. */
+    const even = x => { const f = Math.floor(x), d = x - f; return d < 0.5 ? f : d > 0.5 ? f + 1 : f % 2 ? f + 1 : f; };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const near = (a, b, t) => Math.abs(a - b) < t;
+    const last = a => a[a.length - 1];
+    const sum = a => a.reduce((t, x) => t + x, 0);
+    const kindName = k => KINDS[k].toLowerCase();
+    const isTall = k => k === K.fridge || k === K.tall || k === K.locker;
+    const noCounterBeside = k => k === K.bench || k === K.washer || k === K.ironing;
+    const hasCounter = k => k !== K.range && !isTall(k) && !noCounterBeside(k);
+    const hasCabinet = a => a === A.cabinet || a === A.cabinetRod;
+    const stacked = u => u.kind === K.washer && u.style === 4;
+    const upperTop = st => st.upperBottom + st.upperHeight;
+    const tallH = st => Math.min(96, upperTop(st));
+    const benchD = st => Math.min(st.baseDepth, 18);
+    const washerSize = style => (style === 2 ? [55, 43] : style === 3 ? [55, 53] : style === 4 ? [27, 78] : [55, 39]);
+    const backOverhang = st => (st.back === 2 ? PANEL + st.overhang : st.back === 3 ? 0 : PANEL + FRONT);
+    // under 24" a double door becomes a single one
+    const baseLayout = (lay, w) => (w >= 24 - 0.01 ? lay : ({ 2: 1, 4: 3, 11: 10 })[lay] || lay);
+    const wallLayout = (lay, w) => (w >= 24 - 0.01 ? lay : ({ 2: 1, 4: 3 })[lay] || lay);
+    const cornerUpperW = (st, c) => (st.separateUppers ? c.upperWidth : Math.min(c.upperWidth, c.width));
+    const blindUpper = (st, c) => Math.max(st.upperDepth + (c.blind - st.baseDepth), 3);
+    const joint = (info, side) => (side === 'L' ? info.jointL : info.jointR) || null;
+    const far = j => !!j && !j.owner;   // the corner stands on the other wall
+
+    /** What can go over a unit (the names are in the room's choices). */
+    function aboveChoices(st, u) {
+      if ([K.tall, K.locker, K.filler, K.ironing].includes(u.kind)) return [A.none];
+      if (isFree(st)) return [A.none, A.hood];
+      if (u.kind === K.fridge) return [A.none, A.cabinet];
+      if (stacked(u)) return [A.none];
+      if (type(st).vanity) return [A.none, A.cabinet, A.mirror, A.shelves];
+      if (!type(st).builtin) return [A.none, A.cabinet, A.hood, A.shelves];
+      const l = [A.none, A.cabinet, A.shelves, A.shelvesRod, A.cubbies, A.hooks, A.hooksCubbies];
+      if (st.room === 'laundry') { l.splice(2, 0, A.cabinetRod); l.push(A.rack); }
+      return l;
+    }
+
+    // ---- pieces
+    /** One piece: u along the wall, v out from it, z up from the floor; w, d, h its size; slot the part of the base row it belongs to. */
+    const place = (fam, u, v, z, w, d, h, slot, p, more) => Object.assign({
+      fam: fam, u: u, v: v, z: z, w: w, d: d, h: h, slot: slot, p: p, xdir: [1, 0], mirror: false, styled: false, upper: false, centered: false, product: null,
+      legB: 0, overL: 0, overR: 0, legL: 0, legR: 0, splash: 0, upperItem: null, cuts: null
+    }, more);
+    const turned = p => Math.abs(p.xdir[1]) > 0.5;
+    /** A piece's extent along the wall. */
+    const span = p => (p.centered ? [p.u - p.w / 2, p.u + p.w / 2] : p.mirror || p.xdir[1] > 0.5 ? [p.u - p.w, p.u]
+      : p.fam === 'counter' ? [p.u - p.overL, p.u + p.w + p.overR] : [p.u, p.u + p.w]);
+    const fillerP = (w, h, d, toe) => ({ 'Kitchen Width': w, 'Kitchen Height': h, 'Kitchen Depth': d, 'Return': 0, 'Toe Kick': toe });
+    const panelP = (h, d, left, toe) => ({ 'Kitchen Height': h, 'Kitchen Depth': d, 'Finished Left': left, 'Toe Notch': toe });
+    const cabOf = st => more => Object.assign({ 'Construction': st.construction, 'Door Pull Style': st.doorPull, 'Drawer Pull Style': st.drawerPull }, more);
+    const wallP = (st, w, layout, d, h) => cabOf(st)({ 'Kitchen Width': w, 'Front Layout': wallLayout(layout, w), 'Kitchen Depth': d, 'Kitchen Height': h });
+    const plainTop = { 'Left Leg Length': 0, 'Right Leg Length': 0, 'Backsplash Height': 0, 'Back Splash': 0, 'Left Splash': 0, 'Right Splash': 0, 'Waterfall Left': 0, 'Waterfall Right': 0 };
+    const upperFiller = (st, u, w) => place('filler', u, 0, st.upperBottom, w, st.upperDepth, st.upperHeight, null, fillerP(w, st.upperHeight, st.upperDepth, 0), { upper: true });
+
+    /** A peninsula or island as it is laid out: no uppers but a hood, no backsplash. */
+    function freeView(st) {
+      const v = copyRun(st);
+      v.units.forEach(u => { if (u.above !== A.hood) u.above = A.none; });
+      v.separateUppers = false;
+      v.splash = 0;
+      v.cornerL.upper = v.cornerR.upper = false;
+      return v;
+    }
+
+    // ---------------------------------------------------------------- one run
+    function compute(st, info) {
+      if (isFree(st)) st = freeView(st);
+      const free = isFree(st), T = type(st), H = st.baseHeight, D = st.baseDepth, cab = cabOf(st);
+      const lay = { places: [], slots: [], counters: [], upperSlots: [], trimPaths: [], errors: [], warnings: [], auto: 0, leftover: 0, xL: 0, xR: 0 };
+      const P = lay.places, slots = lay.slots, units = st.units, n = units.length;
+      const L = st.length, xL = st.gapL, xR = L - st.gapR, ub = st.upperBottom, uh = st.upperHeight, ud = st.upperDepth, th = tallH(st);
+
+      // ends: a corner, a filler at a side wall, an end panel at an open end, or nothing against another run
+      const endSlot = side => {
+        const c = st['corner' + side], touch = info['touch' + side];
+        if (c.type === 1) return { what: 'Corner', width: c.width, side: side };
+        if (c.type === 2) return { what: 'Blind', width: c.width, side: side };
+        if (touch) return info['touchFiller' + side] ? { what: 'WallFiller', width: 3, side: side } : null;
+        if (info['side' + side]) return st.wallFiller > 0 ? { what: 'WallFiller', width: st.wallFiller, side: side } : null;
+        if (free && st.waterfall) return { what: 'EndPanel', width: TOP, side: side };
+        return st.endPanels ? { what: 'EndPanel', width: PANEL, side: side } : null;
+      };
+      const wide = s => (s ? s.width : 0), isCorner = s => !!s && (s.what === 'Corner' || s.what === 'Blind');
+      const sl = endSlot('L');
+      let sr = endSlot('R');
+      let start = xL + wide(sl), end = xR - wide(sr);
+      const space = end - start, fixed = sum(units.filter(u => u.width != null).map(u => u.width)), autos = units.filter(u => u.width == null).length;
+      let wa = 0, leftover = space - fixed, extra = 0, shiftR = 0, runFiller = 0;
+      if (autos) {
+        wa = (space - fixed) / autos;
+        wa = st.round3 ? Math.floor(wa / 3 + 1e-9) * 3 : Math.floor(wa * 16) / 16;
+        leftover = space - fixed - wa * autos;
+      }
+      // a vanity (or a built-in with every width set) shorter than its wall stops short with an open right end
+      if ((T.vanity || (T.builtin && autos === 0)) && leftover > 6 && st.cornerR.type === 0 && !joint(info, 'R')) {
+        leftover += wide(sr);
+        sr = st.endPanels ? { what: 'EndPanel', width: PANEL, side: 'R' } : null;
+        leftover -= wide(sr);
+        shiftR = leftover;
+        end = xR - shiftR - wide(sr);
+        leftover = 0;
+      }
+      if (leftover > 1 / 32) {
+        const f = sr && sr.what === 'WallFiller' ? sr : sl && sl.what === 'WallFiller' ? sl : null;
+        if (f) {
+          f.width += leftover;
+          if (f === sr) end -= leftover; else start += leftover;
+          leftover = 0;
+        } else if (!info.sideR && !info.touchR && st.cornerR.type === 0) { shiftR = leftover; leftover = 0; }   // an open right end: the run stops short
+        else if (autos && !st.round3) { extra = leftover; leftover = 0; }   // the last auto unit takes the sixteenths
+        else if (isCorner(sr) || (!sr && (info.sideR || info.touchR))) { runFiller = leftover; end -= leftover; leftover = 0; }
+      }
+      const lastAuto = units.map(u => u.width == null).lastIndexOf(true);
+      const slot = o => Object.assign({ unit: -1, side: '' }, o);
+      const push = o => { const s = slot(o); slots.push(s); return s; };
+      const slotL = sl && push(Object.assign(sl, { u0: xL, u1: xL + sl.width }));
+      let x = start;
+      units.forEach((u, i) => {
+        const w = u.width == null ? wa + (i === lastAuto ? extra : 0) : u.width;
+        push({ what: 'Unit', unit: i, u0: x, u1: x + w, width: w });
+        x += w;
+      });
+      const slotF = runFiller > 0 ? push({ what: 'WallFiller', width: runFiller, side: 'R', u0: x, u1: x + runFiller }) : null;
+      const slotR = sr && push(Object.assign(sr, { u0: xR - shiftR - sr.width, u1: xR - shiftR }));
+      Object.assign(lay, { auto: wa, leftover: leftover, xL: xL, xR: xR });
+
+      const of = s => (s && s.what === 'Unit' ? units[s.unit] : null);
+      const slotTall = s => { const u = of(s); return !!u && isTall(u.kind); };
+      const slotLow = s => { const u = of(s); return !!u && noCounterBeside(u.kind); };
+      const upperAt = [];
+      if (st.separateUppers) upperRow(st, info, lay, slotL, slotR, slotF, upperAt);
+      const slotUpper = s => {
+        if (!s) return false;
+        if (isCorner(s)) return st['corner' + s.side].upper;
+        const u = of(s);
+        return !!u && !st.separateUppers && hasCabinet(u.above) && !stacked(u);
+      };
+      // a filler or end panel beside a bench stops at its seat; beside an ironing board there is nothing to finish
+      const lowH = s => (!slotLow(s) ? H : of(s).kind === K.bench ? st.seatHeight : of(s).kind === K.ironing ? 0 : H);
+      const upperMeets = (s, nb) => (st.separateUppers && (!nb || nb.what === 'Unit')
+        ? upperAt.some(a => (s.side === 'L' ? near(a[0], s.u1, 0.05) : near(a[1], s.u0, 0.05))) : slotUpper(nb));
+
+      // an upper corner narrower than the base corner: the next upper widens over the gap, or a piece of its own fills it
+      const gaps = [];
+      const cornerGap = (s, baseW, uw, nb) => {
+        const gap = baseW - uw;
+        if (st.separateUppers || gap < 0.1 || !nb || !slotUpper(nb)) return;
+        gaps.push({ s: s, g0: s.side === 'L' ? s.u0 + uw : s.u1 - baseW, gap: gap, nb: nb });
+      };
+      const fillGap = q => {
+        const i = P.findIndex(p => p.fam === 'wall' && p.upper && p.slot === q.nb && near(p.z, ub, 0.1));
+        if (i >= 0 && P[i].w + q.gap <= 48.01 && q.nb.what === 'Unit') { P[i] = widen(P[i], q.gap, q.g0, of(q.nb), q.nb); return; }
+        P.push(q.gap >= 9 - 0.01 ? place('wall', q.g0, 0, ub, q.gap, ud, uh, q.s, wallP(st, q.gap, 1, ud, uh), { styled: true, upper: true })
+          : place('filler', q.g0, 0, ub, q.gap, ud, uh, q.s, fillerP(q.gap, uh, ud, 0), { upper: true }));
+      };
+      const toe = st.toeKick ? 1 : 0;
+
+      slots.forEach((s, si) => {
+        const prev = slots[si - 1] || null, next = slots[si + 1] || null, left = s.side === 'L', nb = left ? next : prev, c = st['corner' + s.side];
+        if (s.what === 'Corner') {
+          const u0 = left ? s.u0 : s.u1, uw = cornerUpperW(st, c);
+          P.push(place('cbase', u0, 0, 0, c.width, D, H, s, cab({ 'Kitchen Width': c.width, 'Leg B Width': c.legB, 'Toe Kick': toe }), { mirror: !left, styled: true, legB: c.legB }));
+          if (c.upper) {
+            P.push(place('cwall', u0, 0, ub, uw, ud, uh, s, cab({ 'Kitchen Width': uw, 'Leg B Width': c.upperLegB, 'Kitchen Depth': ud, 'Kitchen Height': uh }),
+              { mirror: !left, styled: true, legB: c.upperLegB, upper: true }));
+            cornerGap(s, c.width, uw, nb);
+          }
+          // the open end of leg B gets a finished panel, unless the next wall's run carries on there
+          if (st.endPanels && !joint(info, s.side)) {
+            const turn = left ? [0, -1] : [0, 1];
+            P.push(place('endp', u0, left ? c.legB + PANEL : c.legB, 0, D + PANEL, PANEL, H, s, panelP(H, D + PANEL, left ? 1 : 0, toe), { xdir: turn }));
+            if (c.upper) P.push(place('endp', u0, left ? c.upperLegB + PANEL : c.upperLegB, ub, ud + PANEL, PANEL, uh, s, panelP(uh, ud + PANEL, left ? 1 : 0, 0), { xdir: turn, upper: true }));
+          }
+        } else if (s.what === 'Blind') {
+          P.push(place('base', s.u0, 0, 0, s.width, D, H, s, cab({ 'Kitchen Width': s.width, 'Front Layout': 1, 'Blind Width': c.blind, 'Blind Left': left ? 1 : 0, 'Toe Kick': toe }), { styled: true }));
+          if (c.upper) {
+            const uw = cornerUpperW(st, c);
+            P.push(place('wall', left ? s.u0 : s.u1 - uw, 0, ub, uw, ud, uh, s, cab({
+              'Kitchen Width': uw, 'Front Layout': 1, 'Blind Width': blindUpper(st, c), 'Blind Left': left ? 1 : 0, 'Kitchen Depth': ud, 'Kitchen Height': uh
+            }), { styled: true, upper: true }));
+            cornerGap(s, c.width, uw, nb);
+          }
+        } else if (s.what === 'WallFiller') {
+          if (slotTall(nb)) P.push(place('filler', s.u0, 0, 0, s.width, D, th, s, fillerP(s.width, th, D, toe)));
+          else {
+            const fh = lowH(nb);
+            if (fh > 0) P.push(place('filler', s.u0, 0, 0, s.width, D, fh, s, fillerP(s.width, fh, D, toe)));
+            if (upperMeets(s, nb) && !far(joint(info, s.side))) P.push(place('filler', s.u0, 0, ub, s.width, ud, uh, s, fillerP(s.width, uh, ud, 0), { upper: true }));
+          }
+        } else if (s.what === 'EndPanel') {
+          if (free && st.waterfall) return;   // the counter turns down here
+          const h = slotTall(nb) ? (of(nb).kind === K.fridge && of(nb).above !== A.cabinet ? FRIDGE_H : th) : lowH(nb);
+          if (h < 0.01) return;
+          const bk = free ? PANEL : 0;   // it also covers the edge of the back panel
+          P.push(place('endp', s.u0, free ? -PANEL : 0, 0, PANEL, D + PANEL + bk, h, s, panelP(h, D + PANEL + bk, left ? 1 : 0, toe)));
+          if (!slotTall(nb) && upperMeets(s, nb)) P.push(place('endp', s.u0, 0, ub, PANEL, ud + PANEL, uh, s, panelP(uh, ud + PANEL, left ? 1 : 0, 0), { upper: true }));
+        } else unitPlaces(st, units[s.unit], s, P, toe, prev, next, slotUpper);
+      });
+      gaps.forEach(fillGap);
+      if (!st.separateUppers) ['L', 'R'].forEach(side => jointUppers(st, info, lay, side, slotUpper));
+
+      if (st.crown) trims(st, info, lay, 1);
+      if (st.lightRail) trims(st, info, lay, 2);
+
+      // countertops: one per stretch of counter-height pieces
+      const splashH = st.splash === 1 ? 4 : st.splash === 2 ? Math.max(ub - (H + TOP), 0) : 0;
+      let seg = [];
+      const counter = () => {
+        if (!seg.length) return;
+        const first = seg[0], lst = last(seg), before = slots[slots.indexOf(first) - 1], after = slots[slots.indexOf(lst) + 1];
+        const u0 = first.u0, u1 = lst.u1;
+        const atL = u0 <= xL + 0.01 && ((info.sideL && st.gapL < 0.01) || info.touchL), atR = u1 >= xR - 0.01 && ((info.sideR && st.gapR < 0.01) || info.touchR);
+        let oL = before || atL ? 0 : FRONT, oR = after || atR ? 0 : FRONT;
+        // against another run: back over the filler to that run's counter
+        if (u0 <= xL + 3.01 && info.touchL && info.touchFillerL && st.gapL > D + FRONT) oL = Math.min(st.gapL - (D + FRONT), 3);
+        if (u1 >= xR - 3.01 && info.touchR && info.touchFillerR && st.gapR > D + FRONT) oR = Math.min(st.gapR - (D + FRONT), 3);
+        const legL = first.what === 'Corner' && first.side === 'L' ? st.cornerL.legB : 0, legR = lst.what === 'Corner' && lst.side === 'R' ? st.cornerR.legB : 0;
+        const jl = joint(info, 'L'), jr = joint(info, 'R');
+        const sideL = (atL && !info.touchL) || (legL > 0 && !(jl && jl.free)), sideR = (atR && !info.touchR) || (legR > 0 && !(jr && jr.free));
+        const wfL = free && st.waterfall && first.what === 'EndPanel', wfR = free && st.waterfall && lst.what === 'EndPanel';
+        if (wfL) oL = 0;
+        if (wfR) oR = 0;
+        const p = {
+          'Kitchen Width': u1 - u0, 'Kitchen Depth': D, 'Front Overhang': FRONT, 'Left Overhang': oL, 'Right Overhang': oR, 'Left Leg Length': legL, 'Right Leg Length': legR,
+          'Backsplash Height': splashH, 'Back Splash': splashH > 0 ? 1 : 0, 'Left Splash': sideL && splashH > 0 ? 1 : 0, 'Right Splash': sideR && splashH > 0 ? 1 : 0,
+          'Waterfall Left': wfL ? 1 : 0, 'Waterfall Right': wfR ? 1 : 0
+        };
+        if (free) p['Back Overhang'] = backOverhang(st);
+        if (wfL || wfR) p['Waterfall Height'] = H;
+        const cp = place('counter', u0, 0, H, u1 - u0, D + FRONT, TOP, null, p, { overL: oL, overR: oR, legL: legL, legR: legR, splash: splashH });
+        P.push(cp);
+        lay.counters.push([u0 - oL, u1 + oR]);
+        P.forEach(q => { if (['sink', 'vsink', 'cooktop'].includes(q.fam) && q.slot && seg.includes(q.slot)) q.cuts = cp; });
+        seg = [];
+      };
+      slots.forEach((s, i) => {
+        const nb = slots[i + (s.side === 'L' ? 1 : -1)], end = s.what === 'WallFiller' || s.what === 'EndPanel';
+        const on = s.what === 'Unit' ? hasCounter(of(s).kind) : end && slotLow(nb) ? false : s.what === 'WallFiller' ? !slotTall(nb)
+          : s.what === 'EndPanel' ? (free && st.waterfall) || P.some(p => p.slot === s && p.fam === 'endp' && p.h <= H + 0.01) : true;
+        if (on) seg.push(s); else counter();
+      });
+      counter();
+      if (free) freeBack(st, info, lay);
+
+      // a room with base sizes of its own
+      if (Math.abs(H - BASE_H) > 0.01 || Math.abs(D - BASE_D) > 0.01)
+        P.forEach(p => {
+          if (!['base', 'cbase', 'tall'].includes(p.fam) || p.upper) return;
+          p.p['Kitchen Depth'] = D;
+          if (p.fam !== 'tall') p.p['Kitchen Height'] = H;
+        });
+      floatPlaces(st, P);
+      towelPlace(st, lay);
+      valetPlace(st, info, lay);
+      openings(info, lay);   // once every piece is in
+      check(st, info, lay);
+      return lay;
+    }
+
+    /** A wall cabinet made wider by gap, starting no further right than g0. */
+    const widen = (q, gap, g0, u, s) => {
+      const w = q.w + gap;
+      return place('wall', Math.min(q.u, g0), 0, q.z, w, q.d, q.h, s, Object.assign({}, q.p, { 'Kitchen Width': w, 'Front Layout': wallLayout(clamp(u.upperLayout, 1, WALL_LAYOUTS), w) }),
+        { styled: true, upper: true });
+    };
+
+    /** The back of a peninsula or island, and a raised bar's own top. */
+    function freeBack(st, info, lay) {
+      const slots = lay.slots, P = lay.places;
+      if (!slots.length) return;
+      const a = slots[0], b = last(slots), jl = joint(info, 'L'), jr = joint(info, 'R'), bar = st.back === 3;
+      const u0 = jl ? 0 : a.what === 'EndPanel' ? a.u1 : a.u0, u1 = jr ? st.length : b.what === 'EndPanel' ? b.u0 : b.u1;
+      if (u1 - u0 < 1) return;
+      const h = bar ? BAR_TOP - TOP : st.baseHeight;
+      P.push(place('endp', u0, 0, 0, u1 - u0, PANEL, h, null, panelP(h, u1 - u0, 1, 0), { xdir: [0, -1] }));
+      if (!bar) return;
+      const oL = jl ? 0 : FRONT + (a.what === 'EndPanel' ? a.width : 0), oR = jr ? 0 : FRONT + (b.what === 'EndPanel' ? b.width : 0);
+      P.push(place('counter', u0, 0, BAR_TOP - TOP, u1 - u0, 3 + FRONT, TOP, null, Object.assign({
+        'Kitchen Width': u1 - u0, 'Kitchen Depth': 3, 'Front Overhang': FRONT, 'Back Overhang': PANEL + st.overhang, 'Left Overhang': oL, 'Right Overhang': oR
+      }, plainTop), { overL: oL, overR: oR }));
+    }
+
+    function shelves(st, x, w, z, count, rod, s, item) {
+      const c = clamp(count, 1, 4), d = Math.max(st.upperDepth - 2, 8), gap = c > 1 ? Math.min(14, Math.max((upperTop(st) - z - 1.5) / (c - 1), 8)) : 14;
+      return place('shelf', x, 0, z, w, d, (c - 1) * gap + 1.5, s, { 'Kitchen Width': w, 'Kitchen Depth': d, 'Shelf Count': c, 'Shelf Spacing': gap, 'Hanging Rod': rod ? 1 : 0 },
+        { upper: true, upperItem: item == null ? null : item });
+    }
+
+    const hood = (st, x, w, s, more) => {
+      const z = st.baseHeight + TOP + 30, body = 10, top = upperTop(st);
+      return place('hood', x, 0, z, w, 22, Math.max(top - z, body), s, { 'Kitchen Width': w, 'Hood Type': 1, 'Chimney Height': Math.max(top - z - body, 0) }, more);
+    };
+
+    /** The cabinets, machines and fixtures of one unit, and what is over it. */
+    function unitPlaces(st, u, s, P, toe, prev, next, slotUpper) {
+      const H = st.baseHeight, D = st.baseDepth, cab = cabOf(st), w = s.width, x = s.u0, mid = x + w / 2, ub = st.upperBottom, uh = st.upperHeight, ud = st.upperDepth;
+      const utop = upperTop(st), prod = u.product || null, out = (D + FRONT) / 2;
+      const add = (fam, u0, v, z, pw, d, h, p, more) => P.push(place(fam, u0, v, z, pw, d, h, s, p, more));
+      const base = layout => add('base', x, 0, 0, w, D, H, cab({ 'Kitchen Width': w, 'Front Layout': layout, 'Toe Kick': toe }), { styled: true });
+      switch (u.kind) {
+        case K.base: base(baseLayout(clamp(u.layout, 1, BASE_LAYOUTS), w)); break;
+        case K.sink:
+          base(w >= 27 ? 11 : 10);
+          if (type(st).vanity) {
+            const round = clamp(u.style, 1, 3) === 3, sw = round ? 16 : Math.max(Math.min(w - 10, 22), 12), sd = round ? 16 : Math.min(15, D - 5);
+            add('vsink', mid, out, H + TOP, sw, sd, 6, { 'Kitchen Width': sw, 'Kitchen Depth': sd, 'Sink Style': clamp(u.style, 1, 3), 'Faucet Style': clamp(u.bowls, 1, 2) }, { product: prod, centered: true });
+          } else add('sink', mid, out, H + TOP, Math.min(w - 3, 33), 22, 9, { 'Kitchen Width': Math.max(Math.min(w - 3, 33), 12), 'Sink Style': clamp(u.style, 1, 3), 'Bowls': clamp(u.bowls, 1, 2) },
+            { product: prod, centered: true });
+          break;
+        case K.cooktop:
+          base(13);
+          add('cooktop', mid, out, H + TOP, Math.max(w - 6, 24), 21, 4, { 'Kitchen Width': Math.max(w - 6, 24), 'Cooktop Type': clamp(u.style, 1, 3) }, { product: prod, centered: true });
+          break;
+        case K.dishwasher: add('dw', x, 0, 0, w, D, H, { 'Kitchen Width': w, 'Panel Ready': u.panel ? 1 : 0 }, { product: prod, styled: u.panel }); break;
+        case K.range: add('range', x, 0, 0, w, D + FRONT, H + TOP, { 'Kitchen Width': w, 'Range Type': clamp(u.style, 1, 3) }, { product: prod }); break;
+        case K.fridge:
+          add('fridge', x, 0, 0, w, D, FRIDGE_H, { 'Kitchen Width': w, 'Kitchen Height': FRIDGE_H, 'Refrigerator Style': clamp(u.style, 1, 4), 'Panel Ready': u.panel ? 1 : 0 }, { product: prod, styled: u.panel });
+          if (u.above === A.cabinet && utop - FRIDGE_CAB_Z >= 6) add('wall', x, 0, FRIDGE_CAB_Z, w, D, utop - FRIDGE_CAB_Z, wallP(st, w, 2, D, utop - FRIDGE_CAB_Z), { styled: true, upper: true });
+          break;
+        case K.tall: {
+          const layout = clamp(u.layout, 1, TALL_LAYOUTS), th = tallH(st), zo = (st.toeKick ? 4 : 0) + 10.125;
+          add('tall', x, 0, 0, w, D, th, cab({ 'Kitchen Width': w, 'Kitchen Height': th, 'Front Layout': layout, 'Toe Kick': toe }), { styled: true });
+          if (layout >= 6) add('oven', x, 0, zo, w, D, 29, { 'Kitchen Width': w, 'Oven Type': 1 }, { product: prod });
+          if (layout === 7) add('mw', x, 0, zo + 30.125, w, D - 1, 15.5, { 'Kitchen Width': w, 'Microwave Type': 2 });
+          break;
+        }
+        case K.filler:
+          add('filler', x, 0, 0, w, D, H, fillerP(w, H, D, toe));
+          if (!st.separateUppers && (slotUpper(prev) || slotUpper(next))) add('filler', x, 0, ub, w, ud, uh, fillerP(w, uh, ud, 0), { upper: true });
+          break;
+        case K.bench:
+          add('bench', x, 0, 0, w, benchD(st), st.seatHeight, {
+            'Kitchen Width': w, 'Kitchen Depth': benchD(st), 'Seat Height': st.seatHeight, 'Below Style': clamp(u.style, 1, 4), 'Below Columns': clamp(even(w / 18), 1, 4),
+            'Cushion': u.panel ? 1 : 0, 'Toe Kick': toe
+          });
+          break;
+        case K.locker: {
+          const th = tallH(st);
+          add('locker', x, 0, 0, w, D, th, {
+            'Kitchen Width': w, 'Kitchen Depth': D, 'Kitchen Height': th, 'Seat Height': st.seatHeight, 'Cubby Height': th - 18, 'Hook Height': th - 26,
+            'Below Style': clamp(u.style, 1, 3), 'Upper Style': u.panel ? 2 : 1, 'Locker Hooks': w > 24 ? 3 : 2, 'Toe Kick': toe
+          });
+          break;
+        }
+        case K.washer: {
+          const [mw, mh] = washerSize(u.style);
+          add('washer', x + (w - mw) / 2, 0, 0, mw, WASHER_D, mh, { 'Stacked': u.style === 4 ? 1 : 0, 'Front Load': u.style === 2 ? 0 : 1, 'Pedestals': u.style === 3 ? 1 : 0 });
+          if (u.style === 1 && u.panel)
+            P.push(place('counter', x, 0, FOLD_Z, w, WASHER_D + FRONT, TOP, null, Object.assign({ 'Kitchen Width': w, 'Kitchen Depth': WASHER_D, 'Front Overhang': FRONT, 'Left Overhang': 0, 'Right Overhang': 0 }, plainTop)));
+          break;
+        }
+        case K.hamper:
+          add('hamper', x, 0, 0, w, D, H, { 'Kitchen Width': w, 'Kitchen Depth': D, 'Kitchen Height': H, 'Hamper Style': clamp(u.style, 1, 2), 'Bins': clamp(u.bowls, 1, 2), 'Open': 0, 'Toe Kick': toe });
+          break;
+        case K.ironing:
+          add('ironing', x + (w - 15) / 2, 0, 18, 15, 4, 48, { 'Kitchen Width': 15, 'Kitchen Depth': 4, 'Kitchen Height': 48, 'Ironing Style': 1, 'Board Height': 18, 'Board Down': st.showOpen ? 1 : 0 });
+          break;
+      }
+      if (u.kind === K.ironing || stacked(u) || isTall(u.kind) || u.kind === K.filler || st.separateUppers) return;
+      const up = (fam, u0, z, pw, d, h, p) => add(fam, u0, 0, z, pw, d, h, p, { upper: true });
+      const hooks = two => up('hooks', x, 58, w, 1, 5.5, { 'Kitchen Width': w, 'Kitchen Depth': 1, 'Double Hooks': two ? 1 : 0 });
+      const cubbies = (z, h, rows) => up('cubbies', x, z, w, ud, h, {
+        'Kitchen Width': w, 'Kitchen Depth': ud, 'Kitchen Height': h, 'Rows': rows, 'Columns': clamp(even(w / 14), 1, 4), 'Baskets': u.upperLayout === 2 ? 1 : 0
+      });
+      switch (u.above) {
+        case A.mirror: mirrorPlaces(st, x, w, s, P); break;
+        case A.shelves: case A.shelvesRod: P.push(shelves(st, x, w, ub, u.upperLayout, u.above === A.shelvesRod, s)); break;
+        case A.cubbies: cubbies(ub, uh, clamp(even(uh / 15), 1, 4)); break;
+        case A.hooks: hooks(u.upperLayout === 2); break;
+        case A.hooksCubbies: hooks(true); cubbies(utop - 15, 15, 1); break;
+        case A.rack: {
+          const rw = clamp(Math.trunc(w - 2), 12, 36);
+          up('rack', x + (w - rw) / 2, 50, rw, 1.5, 30, { 'Kitchen Width': rw, 'Kitchen Height': 30, 'Rack Style': 2, 'Open': st.showOpen ? 1 : 0 });
+          break;
+        }
+        case A.hood: P.push(hood(st, x, w, s)); break;
+        case A.cabinet: case A.cabinetRod: {
+          if (u.above === A.cabinetRod) up('rod', x, ub, w, ud, 0, { 'Kitchen Width': w, 'Kitchen Depth': ud, 'Rack Style': 1, 'Rod Drop': 3 });
+          const k = u.kind === K.washer && w > 48.01 ? 2 : 1;   // over a washer and dryer side by side, a pair
+          for (let i = 0; i < k; i++) add('wall', x + i * w / k, 0, ub, w / k, ud, uh, wallP(st, w / k, clamp(u.upperLayout, 1, WALL_LAYOUTS), ud, uh), { styled: true, upper: true });
+          break;
+        }
+      }
+    }
+
+    /** A mirror or medicine cabinet over a vanity unit, with its lights. */
+    function mirrorPlaces(st, x, w, s, P) {
+      const med = st.mirrorStyle === 3, mh = med ? 30 : 36, z = st.baseHeight + TOP + (st.splash > 0 ? 4 : 0) + 4, light = clamp(st.lightStyle, 0, 3), mid = x + w / 2, fix = st.fixture || null;
+      let mw = Math.max(Math.min(w - 6, 36), 16);
+      if (light === 3) mw = Math.max(Math.min(mw, 2 * (Math.min(mid, st.length - x - w / 2) - 9)), 12);   // room for a sconce each side
+      P.push(place('mirror', x + (w - mw) / 2, 0, z, mw, med ? 4.75 : 1, mh, s,
+        { 'Kitchen Width': mw, 'Kitchen Height': mh, 'Mirror Style': clamp(st.mirrorStyle, 1, 3), 'Light Style': fix ? 1 : light + 1 }, { upper: true }));
+      if (!fix || light === 0) return;
+      const lamp = (u, zz, lw, d, h) => P.push(place('light', u, 0, zz, lw, d, h, s, {}, { product: fix, centered: true, upper: true }));
+      if (light === 3) [mid - mw / 2 - 6, mid + mw / 2 + 6].forEach(u => lamp(u, z + mh / 2 - 6, 5, 5, 12));
+      else lamp(mid, z + mh + 4, light === 1 ? Math.min(mw, 30) : 6, 5, 5);
+    }
+
+    /** A vanity's towel holder: on the wall past its end, or over the counter there. */
+    function towelPlace(st, lay) {
+      if (!type(st).vanity || st.towel === 0 || isFree(st)) return;
+      const tw = st.towel === 1 ? 7 : st.towel === 2 ? 6 : 24, th = st.towel === 2 ? 8 : 3;
+      const low = lay.places.filter(p => !p.upper && p.fam !== 'vsink' && p.fam !== 'sink').map(span);
+      if (!low.length) return;
+      const r0 = Math.min(...low.map(q => q[0])), r1 = Math.max(...low.map(q => q[1]));
+      let z = st.towel === 1 ? 66 : st.baseHeight + TOP + 20, u;
+      if (st.towelRight ? st.length - r1 >= tw + 8 : r0 >= tw + 8) {
+        u = st.towelRight ? r1 + 6 : r0 - 6 - tw;
+        if (st.towel !== 1) z = 48;
+      } else {
+        u = st.towelRight ? r1 - 4 - tw : r0 + 4;
+        if (st.towel !== 1 && lay.places.some(p => (p.fam === 'mirror' || p.fam === 'light') && u < span(p)[1] + 2 && u + tw > span(p)[0] - 2)) {
+          lay.warnings.push('No room for the towel holder beside the vanity or beside the mirrors. Put it on another wall, or choose hooks.');
+          return;
+        }
+      }
+      lay.places.push(place('towel', u, 0, z, tw, 3, th, null, { 'Towel Style': st.towel }, { upper: true }));
+    }
+
+    /** A pull-out valet rod on the open side nearest the chosen end. */
+    function valetPlace(st, info, lay) {
+      if (!type(st).builtin || st.valet === 0) return;
+      const right = st.valet === 2;
+      let best = null, at = 0;
+      lay.places.forEach(p => {
+        const tall = ['tall', 'locker', 'endp'].includes(p.fam) && p.z < 0.01 && p.h > 70;
+        if (turned(p) || (!tall && !(p.upper && (p.fam === 'wall' || p.fam === 'endp') && p.z + p.h > 66))) return;
+        const zz = tall ? 66 : p.z + 1;
+        [true, false].forEach(toR => {
+          const side = span(p)[toR ? 1 : 0], a = toR ? side : side - 4, b = toR ? side + 4 : side;
+          if (toR ? info.sideR && b > st.length : info.sideL && a < 0) return;
+          if (toR ? joint(info, 'R') && b > st.length : joint(info, 'L') && a < 0) return;
+          if (lay.places.some(q => q !== p && q.fam !== 'counter' && span(q)[0] < b - 0.05 && span(q)[1] > a + 0.05 && q.z < zz + 3 && q.z + q.h > zz)) return;
+          if (best && (right ? side <= at + 0.01 : side >= at - 0.01)) return;
+          best = place('valet', side, p.d - 12, zz, 1, 12, 3, null, { 'Kitchen Depth': 12, 'Extended': st.showOpen ? 1 : 0 }, { mirror: !toR, upper: true });
+          at = side;
+        });
+      });
+      if (best) lay.places.push(best); else lay.warnings.push('No open side of a tall unit or wall cabinet for the valet rod.');
+    }
+
+    /** A wall-hung vanity: everything on the floor lifts, with no toe kick. */
+    function floatPlaces(st, P) {
+      if (!type(st).vanity || st.float < 0.01) return;
+      const lift = Math.min(st.float, st.baseHeight - 12);
+      P.forEach(p => {
+        if (p.upper || p.z >= 0.01 || !['base', 'cbase', 'filler', 'endp', 'hamper'].includes(p.fam)) return;
+        p.z = lift;
+        p.h -= lift;
+        p.p['Kitchen Height'] = p.h;
+        ['Toe Kick', 'Toe Notch'].forEach(k => { if (k in p.p) p.p[k] = 0; });
+      });
+    }
+
+    // ---------------------------------------------------------------- uppers laid out on their own
+    function upperRow(st, info, lay, sl, sr, runFiller, upperAt) {
+      const P = lay.places, slots = lay.slots, ub = st.upperBottom, uh = st.upperHeight, ud = st.upperDepth, items = st.uppers;
+      const isCorner = s => !!s && (s.what === 'Corner' || s.what === 'Blind'), endOf = runFiller || sr;
+      let a0 = sl ? sl.u1 : slots.length ? slots[0].u0 : lay.xL, a1 = endOf ? endOf.u0 : slots.length ? last(slots).u1 : lay.xR;
+      if (isCorner(sl)) a0 = sl.u0 + (st.cornerL.upper ? cornerUpperW(st, st.cornerL) : 0);
+      if (!runFiller && isCorner(sr)) a1 = sr.u1 - (st.cornerR.upper ? cornerUpperW(st, st.cornerR) : 0);
+      const jl = joint(info, 'L'), jr = joint(info, 'R');
+      if (far(jl) && jl.cornerUpper) {
+        a0 = jl.upperAt + jl.upperFiller;
+        if (jl.upperFiller > 0) P.push(upperFiller(st, jl.upperAt, jl.upperFiller));
+      }
+      if (far(jr) && jr.cornerUpper) {
+        a1 = st.length - jr.upperAt - jr.upperFiller;
+        if (jr.upperFiller > 0) P.push(upperFiller(st, a1, jr.upperFiller));
+      }
+      // stretches between tall units
+      const segs = [];
+      let at = a0;
+      slots.filter(q => q.what === 'Unit' && isTall(st.units[q.unit].kind)).sort((a, b) => a.u0 - b.u0).forEach(t => {
+        if (t.u0 > at + 0.01) segs.push([at, Math.min(t.u0, a1)]);
+        at = Math.max(at, t.u1);
+      });
+      if (a1 > at + 0.01) segs.push([at, a1]);
+      if (!items.length) return;
+      if (!segs.length) { lay.errors.push('There is no wall for uppers: tall units fill the run. Delete the uppers or a tall unit.'); return; }
+      // which stretch each goes in: in order, moving on when the next would not fit
+      const autos = items.filter(u => u.width == null).length, widths = list => sum(list.filter(i => items[i].width != null).map(i => items[i].width)), all = items.map((u, i) => i);
+      const wa0 = autos ? Math.max((sum(segs.map(g => g[1] - g[0])) - widths(all)) / autos, 0) : 0;
+      const seg = [];
+      let k = 0, pos = segs[0][0];
+      items.forEach((it, i) => {
+        const w = it.width == null ? wa0 : it.width;
+        while (k < segs.length - 1 && pos > segs[k][0] + 0.01 && pos + w > segs[k][1] + Math.min(1, w / 2)) pos = segs[++k][0];
+        seg[i] = k;
+        pos += w;
+      });
+      segs.forEach(([s0, s1], g) => {
+        const idx = all.filter(i => seg[i] === g);
+        if (!idx.length) return;
+        const len = s1 - s0, fx = widths(idx), auto = idx.filter(i => items[i].width == null), wa = auto.length ? Math.floor((len - fx) / auto.length * 16) / 16 : 0;
+        const left = len - fx - wa * auto.length;
+        if (left < -1 / 32) lay.errors.push('The uppers from ' + fmt(s0) + ' to ' + fmt(s1) + ' along the wall are ' + fmt(-left) + ' too long. Make one narrower or leave one blank (auto).');
+        let x = s0;
+        idx.forEach(i => {
+          const it = items[i], w = it.width == null ? wa + (i === last(auto) && left > 0 ? left : 0) : it.width, name = 'Upper ' + (i + 1) + ' (' + UPPERS[it.kind].toLowerCase() + ')';
+          if (w < 0.5 && it.kind !== UP.cabinet && it.kind !== UP.open) lay.errors.push(name + ' has no room. Make another upper narrower or take one out.');
+          if (it.kind === UP.cabinet) {
+            if (w < 9 - 0.01) lay.errors.push(name + ' is ' + fmt(w) + ' wide; 9" is the narrowest cabinet.');
+            else if (w > 48.01) lay.warnings.push(name + ' is ' + fmt(w) + ' wide; cabinets stop at 48". Split it.');
+            const d = it.depth == null ? ud : it.depth;
+            P.push(place('wall', x, 0, ub, w, d, uh, null, wallP(st, w, clamp(it.layout, 1, WALL_LAYOUTS), d, uh), { styled: true, upper: true, upperItem: i }));
+            upperAt.push([x, x + w]);
+          } else if (it.kind === UP.filler) {
+            if (w > 6.01) lay.warnings.push(name + ' is ' + fmt(w) + ' wide; a filler is usually 6" or less.');
+            P.push(place('filler', x, 0, ub, w, ud, uh, null, fillerP(w, uh, ud, 0), { upper: true, upperItem: i }));
+            upperAt.push([x, x + w]);
+          } else if (it.kind === UP.hood) {
+            P.push(hood(st, x, w, null, { upperItem: i }));
+            if (!cooks(st, slots).some(q => q.u0 < x + w - 1 && q.u1 > x + 1)) lay.warnings.push(name + ' has no range or cooktop under it.');
+          } else if (it.kind === UP.shelves) P.push(shelves(st, x, w, ub, it.layout, false, null, i));
+          lay.upperSlots.push([i, x, x + w]);
+          x += w;
+        });
+      });
+      cooks(st, slots).forEach(q => {
+        const c = (q.u0 + q.u1) / 2;
+        if (P.some(p => p.upperItem != null && (p.fam === 'wall' || p.fam === 'shelf') && p.u < c && p.u + p.w > c))
+          lay.warnings.push('An upper cabinet is over unit ' + (q.unit + 1) + ' (' + kindName(st.units[q.unit].kind) + '). Make that upper a hood or open.');
+      });
+    }
+    const cooks = (st, slots) => slots.filter(q => q.what === 'Unit' && (st.units[q.unit].kind === K.range || st.units[q.unit].kind === K.cooktop));
+
+    /** A list of uppers that matches what is over the base units now. */
+    function uppersFromBases(st, info) {
+      const was = st.separateUppers;
+      st.separateUppers = false;
+      const lay = compute(st, info);
+      st.separateUppers = was;
+      const res = [];
+      lay.slots.filter(s => s.what === 'Unit').forEach(s => {
+        const u = st.units[s.unit], up = (kind, layout) => res.push({ kind: kind, width: r16(s.width), layout: layout || 2, depth: null });
+        if (isTall(u.kind)) return;
+        if (u.kind === K.filler) up(UP.filler);
+        else if (u.above === A.cabinet) up(UP.cabinet, u.upperLayout);
+        else if (u.above === A.hood) up(UP.hood);
+        else if (u.above === A.shelves) up(UP.shelves, u.upperLayout);
+        else up(UP.open);
+      });
+      for (let i = res.length - 1; i > 0; i--)
+        if (res[i].kind === UP.open && res[i - 1].kind === UP.open) { res[i - 1].width += res[i].width; res.splice(i, 1); }
+      return res;
+    }
+
+    /** Uppers that follow the bases, on the far side of a shared corner: they start where the corner's upper ends. */
+    function jointUppers(st, info, lay, side, slotUpper) {
+      const j = joint(info, side), P = lay.places, ub = st.upperBottom, ud = st.upperDepth, uh = st.upperHeight, left = side === 'L';
+      if (!far(j) || !j.cornerUpper) return;
+      const row = lay.slots.filter(q => q.what === 'Unit'), first = left ? row[0] : last(row);
+      if (!first || !slotUpper(first)) return;
+      const i = P.findIndex(q => q.upper && (q.fam === 'wall' || q.fam === 'filler') && !turned(q) && near(q.z, ub, 0.1) && q.slot === first &&
+        (left ? near(q.u, first.u0, 0.05) : near(q.u + q.w, first.u1, 0.05)));
+      if (i < 0) return;
+      const q0 = P[i], at = left ? j.upperAt : st.length - j.upperAt, f = j.upperFiller;
+      if (f > 0) P.push(upperFiller(st, left ? at : at - f, f));
+      const s0 = left ? at + f : at - f, gap = left ? q0.u - s0 : s0 - (q0.u + q0.w);
+      if (gap < -0.05) { lay.warnings.push('The ' + (left ? 'left' : 'right') + ' corner\'s upper reaches past the first base unit\'s upper. Shorten its leg along this wall.'); return; }
+      if (gap < 0.05) return;
+      const g0 = left ? s0 : q0.u + q0.w;
+      if (q0.fam === 'wall' && q0.w + gap <= 48.01) P[i] = Object.assign(widen(q0, gap, g0, st.units[first.unit], first), { z: ub });
+      else if (gap >= 9 - 0.01) P.push(place('wall', g0, 0, ub, gap, ud, uh, null, wallP(st, gap, 1, ud, uh), { styled: true, upper: true }));
+      else P.push(upperFiller(st, g0, gap));
+    }
+
+    // ---------------------------------------------------------------- crown (1) and light rail (2): paths along the fronts, for the drawings
+    function trims(st, info, lay, kind) {
+      const utop = upperTop(st), ub = st.upperBottom, z = kind === 1 ? utop : ub, HOSTS = ['wall', 'cwall', 'filler', 'endp'];
+      const pieces = lay.places.filter(p => !turned(p) && (kind === 1 ? (HOSTS.includes(p.fam) || p.fam === 'tall') && near(p.z + p.h, utop, 0.1) : p.upper && HOSTS.includes(p.fam) && near(p.z, ub, 0.1)));
+      if (!pieces.length) return;
+      const blockers = lay.places.filter(p => !pieces.includes(p) && ['tall', 'fridge', 'wall', 'filler', 'endp'].includes(p.fam) && p.z < z - 0.1 && p.z + p.h > z - 0.1).map(span);
+      const depth = p => (p.fam === 'endp' ? p.d - PANEL : p.d);
+      const cuts = Array.from(new Set([].concat(...pieces.map(span)))).sort((a, b) => a - b), bands = [];
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2, prev = last(bands);
+        if (b - a < 0.01) continue;
+        const d = Math.max(0, ...pieces.filter(p => span(p)[0] < m && span(p)[1] > m).map(depth));
+        if (prev && near(prev.b, a, 0.01) && near(prev.d, d, 0.01)) prev.b = b; else bands.push({ a: a, b: b, d: d });
+      }
+      const blocked = (u, side) => (side === 'L' ? u <= lay.xL + 0.05 && ((info.sideL && st.gapL < 0.05) || info.touchL) : u >= lay.xR - 0.05 && ((info.sideR && st.gapR < 0.05) || info.touchR)) ||
+        blockers.some(b => near(side === 'L' ? b[1] : b[0], u, 0.05));
+      for (let i0 = 0; i0 < bands.length; i0++) {
+        if (bands[i0].d <= 0) continue;
+        let i1 = i0;
+        while (i1 + 1 < bands.length && bands[i1 + 1].d > 0 && near(bands[i1 + 1].a, bands[i1].b, 0.01)) i1++;
+        const a = bands[i0].a, b = bands[i1].b, pts = [], leg = st.endPanels ? PANEL : 0;
+        const cl = pieces.find(p => p.fam === 'cwall' && !p.mirror && near(p.u, a, 0.05)), cr = pieces.find(p => p.fam === 'cwall' && p.mirror && near(p.u, b, 0.05));
+        if (cl) {
+          if (st.endPanels) pts.push([a, cl.legB + leg]);
+          pts.push([a + cl.d, cl.legB + leg], [a + cl.d, bands[i0].d]);
+        } else {
+          if (!blocked(a, 'L')) pts.push([a, 0]);
+          pts.push([a, bands[i0].d]);
+        }
+        for (let i = i0; i < i1; i++) if (!near(bands[i].d, bands[i + 1].d, 0.01 + 1e-12)) pts.push([bands[i].b, bands[i].d], [bands[i].b, bands[i + 1].d]);
+        if (cr) {
+          pts.push([b - cr.d, bands[i1].d], [b - cr.d, cr.legB + leg]);
+          if (st.endPanels) pts.push([b, cr.legB + leg]);
+        } else {
+          pts.push([b, bands[i1].d]);
+          if (!blocked(b, 'R')) pts.push([b, 0]);
+        }
+        for (let i = pts.length - 1; i > 0; i--) if (near(pts[i][0], pts[i - 1][0], 0.01) && near(pts[i][1], pts[i - 1][1], 0.01)) pts.splice(i, 1);
+        for (let i = pts.length - 2; i > 0; i--) {
+          const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+          if (Math.abs((p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0])) < 1e-6) pts.splice(i, 1);
+        }
+        lay.trimPaths.push({ type: kind, z: z, pts: pts });
+        i0 = i1;
+      }
+    }
+
+    // ---------------------------------------------------------------- doors and windows behind something
+    const PIECES = { hood: 'the hood', mirror: 'a mirror', light: 'a light', towel: 'the towel holder', valet: 'the valet rod' };
+    const ACCESSORIES = { shelf: 'open shelves', rack: 'drying rack', rod: 'drip-dry rod', cubbies: 'cubbies', hooks: 'hooks' };
+    function openings(info, lay) {
+      const say = w => { if (!lay.warnings.includes(w)) lay.warnings.push(w); };
+      info.openings.forEach(o => lay.places.forEach(p => {
+        if (['sink', 'vsink', 'cooktop'].includes(p.fam) || turned(p)) return;
+        const [u0, u1] = span(p), top = p.z + p.h + (p.fam === 'counter' ? p.splash : 0), at = p.slot && p.slot.what === 'Unit' ? p.slot.unit + 1 : 0, up = p.upperItem == null ? 0 : p.upperItem + 1;
+        if (u0 >= o.u1 - 0.25 || u1 <= o.u0 + 0.25 || p.z >= o.z1 - 0.25 || top <= o.z0 + 0.25) return;
+        const what = p.fam === 'wall' || p.fam === 'cwall' ? (up ? 'upper ' + up : at ? 'the upper over unit ' + at : 'an upper cabinet')
+          : p.fam === 'counter' ? (p.splash > 0 && p.z + p.h < o.z0 ? 'the backsplash' : 'the countertop')
+            : PIECES[p.fam] || (ACCESSORIES[p.fam] ? 'the ' + ACCESSORIES[p.fam] + (up ? ' (upper ' + up + ')' : at ? ' over unit ' + at : '')
+              : at ? 'unit ' + at : 'the ' + (p.fam === 'endp' ? 'end panel' : p.fam));
+        const who = (o.door ? 'The door ' : 'The window ') + (o.name ? o.name + ' ' : '');
+        say(who + '(' + fmt(o.u0) + ' to ' + fmt(o.u1) + (o.door ? ' along the wall' : ', sill ' + fmt(o.z0)) + ') is behind ' + what + '.');
+      }));
+    }
+
+    // ---------------------------------------------------------------- the checks
+    /** Counter beside a unit, to its left and right. */
+    function landing(lay, s) {
+      let l = 0, r = 0;
+      lay.counters.forEach(([a, b]) => {
+        if (a < s.u0 - 0.01 && b > s.u0 - 0.01) l = Math.max(l, Math.min(s.u0, b) - a);
+        if (b > s.u1 + 0.01 && a < s.u1 + 0.01) r = Math.max(r, b - Math.max(s.u1, a));
+      });
+      return [l, r];
+    }
+
+    function check(st, info, lay) {
+      const err = m => lay.errors.push(m), warn = m => lay.warnings.push(m), units = st.units, n = units.length, cl = st.cornerL, cr = st.cornerR, ud = st.upperDepth, vanity = type(st).vanity;
+      if (st.length <= 0) err('Enter the wall length.');
+      if (!n && cl.type === 0 && cr.type === 0) err('Add at least one unit or corner.');
+      if (lay.leftover < -1 / 32) err('The units are ' + fmt(-lay.leftover) + ' too long for the wall. Make one narrower or leave one blank (auto).');
+      else if (lay.leftover > 1 / 32) warn(fmt(lay.leftover) + ' is left open at the right end. Leave a width blank (auto), add a filler, or turn on a filler at the walls.');
+      if (cl.type > 0 && cr.type > 0 && !n && cl.width + cr.width > lay.xR - lay.xL + 0.01) err('The two corners overlap.');
+      [[cl, 'Left', info.sideL, 'L'], [cr, 'Right', info.sideR, 'R']].forEach(([c, name, wall, side]) => {
+        if (c.type === 0) return;
+        if (!wall && !joint(info, side)) warn(name + ' corner: no side wall found at that end.');
+        if (c.type === 1 && (c.width < 30 || c.legB < 30)) warn(name + ' corner: the legs should be at least 30" (36" is usual).');
+        if (c.type === 2 && c.width - c.blind < 12) err(name + ' blind corner: the door opening is under 12". Make it wider or the blind part narrower.');
+        if (!c.upper) return;
+        if (!st.separateUppers && c.upperWidth > c.width + 0.01) warn(name + ' upper corner: wider than the base corner, so it is cut to ' + fmt(c.width) + '. Lay out the uppers on their own to make it wider.');
+        if (c.type === 1 && (c.upperWidth < ud + 9 || c.upperLegB < ud + 9)) warn(name + ' upper corner: the legs should be at least ' + fmt(ud + 9) + ' (24" is usual).');
+        if (c.type === 2 && cornerUpperW(st, c) - blindUpper(st, c) < 9) err(name + ' blind upper: the door opening is under 9". Make the upper corner wider (30" is usual).');
+      });
+      if (isFree(st) && (st.back === 2 || st.back === 3)) {
+        if (st.overhang < 10 - 0.01) warn('Guideline: a ' + fmt(st.overhang) + ' overhang leaves little knee room; 12" is usual (15" at a 36" counter is the guideline).');
+        if (st.overhang > 12.01) warn('A ' + fmt(st.overhang) + ' overhang needs brackets, corbels or legs under it.');
+      }
+      lay.slots.filter(s => s.what === 'WallFiller' && s.width > 6.01).forEach(s => warn('The ' + (s.side === 'L' ? 'left' : 'right') + ' filler is ' + fmt(s.width) + ' wide. Widen a unit or add one.'));
+
+      const row = lay.slots.filter(s => s.what === 'Unit'), sinks = row.filter(s => units[s.unit].kind === K.sink);
+      row.forEach(s => {
+        const u = units[s.unit], w = s.width, k = u.kind, name = 'Unit ' + (s.unit + 1) + ' (' + kindName(k) + ')', is = name + ' is ' + fmt(w) + ' wide; ';
+        if ([K.base, K.sink, K.cooktop, K.tall].includes(k)) {
+          if (w < 9 - 0.01) err(is + '9" is the narrowest cabinet.');
+          else if (w > 48.01) warn(is + 'cabinets stop at 48". Split it.');
+        }
+        if (k === K.filler && w > 6.01) warn(is + 'a filler is usually 6" or less.');
+        if (k === K.sink && vanity && w < 18) warn(is + 'a vanity sink base is usually 18" or wider.');
+        if ([K.bench, K.locker, K.hamper].includes(k) && w < 12 - 0.01) err(is + '12" is the narrowest.');
+        if (k === K.bench && w > 96.01) warn(is + 'split a bench over 96".');
+        if ((k === K.locker || k === K.hamper) && w > 36.01) warn(is + '36" or less is usual.');
+        if (k === K.ironing && w < 15 - 0.01) err(is + 'the cabinet is 15".');
+        if (k === K.washer) {
+          const [mw, mh] = washerSize(u.style);
+          if (w < mw - 0.01) err(is + 'the machines need ' + fmt(mw) + '.');
+          if (hasCabinet(u.above) && u.style !== 4 && mh > st.upperBottom - 0.01) err(name + ': the machines are ' + fmt(mh) + ' tall and run into the upper.');
+        }
+        if (k === K.sink && !vanity && w < 24) warn(is + 'a sink base is usually 30" to 36".');
+        if (k === K.cooktop && w < 30) warn(is + 'a cooktop needs a 30" or wider base.');
+        if (k === K.dishwasher && !near(w, 24, 0.01 + 1e-12) && !near(w, 18, 0.01 + 1e-12)) warn(is + 'dishwashers are 18" or 24".');
+        if (k === K.range && ![24, 30, 36, 48, 60].some(v => near(w, v, 0.01))) warn(is + 'ranges are 24", 30", 36", 48" or 60".');
+        if (k === K.fridge && (w < 24 - 0.01 || w > 48.01)) warn(is + 'refrigerators are 24" to 48".');
+        const [l, r] = landing(lay, s), hi = Math.max(l, r), lo = Math.min(l, r), has = ' (has ' + fmt(l) + ' and ' + fmt(r) + ').';
+        if (k === K.sink && !wallsOnly(st) && (hi < 24 - 0.01 || lo < 18 - 0.01)) warn('Guideline: ' + name + ' wants 24" of counter on one side and 18" on the other' + has);
+        if ((k === K.cooktop || k === K.range) && (hi < 15 - 0.01 || lo < 12 - 0.01)) warn('Guideline: ' + name + ' wants 12" of counter on one side and 15" on the other' + has);
+        if (k === K.fridge && hi < 15 - 0.01) warn('Guideline: ' + name + ' wants 15" of counter beside its handle side (has ' + fmt(hi) + ').');
+      });
+      if (sinks.length) row.filter(s => units[s.unit].kind === K.dishwasher).forEach(s => {
+        const d = Math.min(...sinks.map(k => Math.max(0, k.u0 - s.u1, s.u0 - k.u1)));
+        if (d > 36.01) warn('Suggestion: the dishwasher (unit ' + (s.unit + 1) + ') is ' + fmt(d) + ' from the sink; keep it within 36".');
+      });
+    }
+
+    // ---------------------------------------------------------------- the whole room
+    /** The corner at joint i (between run i and run i + 1), on the run it stands on. */
+    const jointCorner = (set, i) => (set.joints[i] === 0 ? set.walls[i].cornerR : set.walls[i + 1].cornerL);
+
+    /** Stands the corner at joint i on the other wall; its sizes along the two walls swap. */
+    function setJointOwner(set, i, owner) {
+      if (set.joints[i] === owner) return;
+      const f = jointCorner(set, i), L = f.type === 1;
+      const to = newCorner({ type: f.type, width: L ? f.legB : f.width, legB: L ? f.width : f.legB, blind: f.blind, upper: f.upper, upperWidth: L ? f.upperLegB : f.upperWidth, upperLegB: L ? f.upperWidth : f.upperLegB });
+      set.joints[i] = owner;
+      set.walls[i].cornerR = owner === 0 ? to : newCorner();
+      set.walls[i + 1].cornerL = owner === 0 ? newCorner() : to;
+      set.walls[i].gapR = set.walls[i + 1].gapL = 0;
+      set.infos[i].touchR = set.infos[i + 1].touchL = false;
+    }
+
+    /** Where a peninsula stands in plan, from the wall run it joins: [origin x, y, along x, y, out x, y]. */
+    function peninsulaFrame(f, wall, pen, atEnd) {
+      const [ox, oy, dx, dy, nx, ny] = f;
+      if (atEnd) { const u = wall.length - pen.offset; return [ox + dx * u, oy + dy * u, nx, ny, -dx, -dy]; }
+      return [ox + dx * pen.offset + nx * pen.length, oy + dy * pen.offset + ny * pen.length, -nx, -ny, dx, dy];
+    }
+
+    /** What a run is called: Wall 2, Peninsula, Island 1 ... */
+    function runName(set, w) {
+      const run = set.walls[w].run, same = set.walls.map((x, i) => i).filter(i => set.walls[i].run === run), word = ['Wall', 'Peninsula', 'Island'][run];
+      return run === 0 || same.length > 1 ? word + ' ' + (same.indexOf(w) + 1) : word;
+    }
+
+    /** Every run. The far wall at each corner starts at the corner's leg, and its uppers where the corner's upper ends. */
+    function computeSet(set) {
+      const W = set.walls, I = set.infos, st0 = W[0], D = st0.baseDepth, cF = st0.construction === 1 ? 0 : PANEL;
+      W.forEach((st, w) => {
+        const inf = I[w];
+        copyWhole(st0, st);
+        inf.jointL = inf.jointR = null;
+        if (!isFree(st)) return;
+        inf.sideL = inf.sideR = inf.touchL = inf.touchR = false;
+        if (st.run === 2 && st.spot) inf.frame = st.spot.slice();
+      });
+      set.joints.forEach((own, i) => {
+        if (W[i + 1].run === 1 && !isFree(W[i])) I[i + 1].frame = peninsulaFrame(I[i].frame, W[i], W[i + 1], true);
+        else if (W[i].run === 1 && !isFree(W[i + 1])) I[i].frame = peninsulaFrame(I[i + 1].frame, W[i + 1], W[i], false);
+      });
+      const pass = before => {
+        set.joints.forEach((own, i) => {
+          const ow = own === 0 ? i : i + 1, ot = own === 0 ? i + 1 : i, os = own === 0 ? 'R' : 'L', ts = own === 0 ? 'L' : 'R';
+          const c = jointCorner(set, i), stO = W[ow], stT = W[ot], fj = isFree(stO) || isFree(stT), pen = isFree(stO) ? stO : stT;
+          if (fj) {   // no wall to hang an upper on, and the wall's run stops at the peninsula
+            c.upper = false;
+            if (!isFree(stO)) stO['gap' + os] = r16(pen.offset);
+          }
+          stT['corner' + ts].type = 0;
+          const L = c.type === 1;
+          let gap = c.legB, up = c.upper, upAt = c.upper ? c.upperLegB : gap, upF = 0;
+          if (!L) {   // the owner's run goes into the corner; the other starts at its face, after a 3" filler
+            gap = D + cF;
+            up = c.type === 2 ? c.upper : !!before && before[ow].places.some(p => p.upper && (p.fam === 'wall' || p.fam === 'filler') && near(p.z, st0.upperBottom, 0.1) &&
+              (os === 'R' ? p.u + p.w >= before[ow].xR - 0.05 : p.u <= before[ow].xL + 0.05));
+            upAt = up ? st0.upperDepth + cF : gap;
+            upF = up ? 3 : 0;
+          }
+          const add = fj && !isFree(stT) ? pen.offset : 0;
+          stT['gap' + ts] = r16(gap + add);
+          I[ot]['touch' + ts] = true;
+          I[ot]['touchFiller' + ts] = !L;
+          I[ow]['joint' + os] = { owner: true, free: fj };
+          I[ot]['joint' + ts] = { owner: false, free: fj, upperAt: upAt + add, upperFiller: upF, cornerUpper: up };
+        });
+        return W.map((st, w) => compute(st, I[w]));
+      };
+      const lays = pass(pass(null));   // the second time knowing what stands at each corner
+      clearances(set, lays);
+      set.joints.forEach((own, i) => {
+        const p = W[i].run === 1 ? i : W[i + 1].run === 1 ? i + 1 : -1, k = p === i ? i + 1 : i;
+        if (p < 0 || isFree(W[k])) return;
+        if ((p > k ? I[k].sideR : I[k].sideL) && W[p].offset < D)
+          lays[p].warnings.push(runName(set, k) + ' ends at a side wall here, so this peninsula would stand against it. Click that wall as part of the kitchen ' +
+            'instead (an L), or set how far in from the end of the wall the peninsula sits.');
+      });
+      return lays;
+    }
+
+    // ---- room around peninsulas and islands
+    /** The pieces on the floor as shapes in plan. */
+    function footprint(lay, f) {
+      const res = [], pt = (u, v) => [f[0] + f[2] * u + f[4] * v, f[1] + f[3] * u + f[5] * v];
+      const rect = (u0, u1, v0, v1) => { if (u1 - u0 >= 0.01 && v1 - v0 >= 0.01) res.push([pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)]); };
+      lay.places.forEach(p => {
+        if (p.upper || p.z > BAR_TOP || ['sink', 'vsink', 'cooktop', 'hood'].includes(p.fam)) return;
+        const [u0, u1] = span(p);
+        if (turned(p)) rect(u0, u1, p.xdir[1] < 0 ? p.v - p.d : p.v, p.xdir[1] < 0 ? p.v : p.v + p.d);
+        else if (p.fam === 'counter') rect(u0, u1, -(p.p['Back Overhang'] || 0), p.v + p.d);
+        else {
+          rect(u0, u1, p.v, p.v + p.d);
+          if (p.fam === 'cbase' && p.legB > 0) rect(p.mirror ? p.u - p.d : p.u, p.mirror ? p.u : p.u + p.d, 0, p.legB);
+        }
+      });
+      return res;
+    }
+    function overlap(a, b) {
+      return [a, b].every(poly => poly.every((p0, i) => {
+        const p1 = poly[(i + 1) % poly.length], len = Math.sqrt((p0[1] - p1[1]) * (p0[1] - p1[1]) + (p1[0] - p0[0]) * (p1[0] - p0[0]));
+        if (len < 1e-9) return true;
+        const nx = (p0[1] - p1[1]) / len, ny = (p1[0] - p0[0]) / len, A1 = a.map(p => p[0] * nx + p[1] * ny), B1 = b.map(p => p[0] * nx + p[1] * ny);
+        return !(Math.max(...A1) < Math.min(...B1) + 0.25 || Math.max(...B1) < Math.min(...A1) + 0.25);
+      }));
+    }
+    const toLine = (p, a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 < 1e-12 ? 0 : clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
+      const ex = a[0] + t * dx - p[0], ey = a[1] + t * dy - p[1];
+      return Math.sqrt(ex * ex + ey * ey);
+    };
+    /** Between two shapes in plan; 0 when they overlap. */
+    function distance(a, b) {
+      if (overlap(a, b)) return 0;
+      let d = Infinity;
+      a.forEach((p0, i) => b.forEach((q0, j) => {
+        const p1 = a[(i + 1) % a.length], q1 = b[(j + 1) % b.length];
+        d = Math.min(d, toLine(p0, q0, q1), toLine(p1, q0, q1), toLine(q0, p0, p1), toLine(q1, p0, p1));
+      }));
+      return d;
+    }
+    function clearances(set, lays) {
+      const feet = lays.map((l, i) => footprint(l, set.infos[i].frame)), gap = (xs, ys) => Math.min(...xs.map(a => Math.min(...ys.map(b => distance(a, b)))));
+      lays.forEach((lay, w) => {
+        const st = set.walls[w], me = runName(set, w).toLowerCase(), close = [];
+        if (!isFree(st) || !feet[w].length) return;
+        lays.forEach((l, o) => {
+          if (o === w || !feet[o].length) return;
+          if (o <= set.joints.length && w <= set.joints.length && Math.abs(o - w) === 1) return;   // joined at their corner
+          const name = runName(set, o).toLowerCase();
+          close.push([gap(feet[w], feet[o]), isFree(set.walls[o]) ? 'the ' + name : name + '\'s cabinets']);
+        });
+        const wall = st.run === 2 && set.obstacles.length ? gap(feet[w], set.obstacles) : Infinity;
+        close.sort((a, b) => a[0] - b[0]).forEach(([d, what]) => {
+          if (d < 0.25) lay.errors.push('The ' + me + ' overlaps ' + what + '. Move it or make it shorter.');
+          else if (d < 42 - 0.01) lay.warnings.push('Guideline: the ' + me + ' is ' + fmt(d) + ' from ' + what + '; 42" is the usual work aisle (48" for two cooks).');
+        });
+        if (wall < 0.25) lay.errors.push('The ' + me + ' runs into a wall. Move it or make it shorter.');
+        else if (wall < 36 - 0.01) lay.warnings.push('Guideline: the ' + me + ' is ' + fmt(wall) + ' from a wall; 36" is the usual walkway.');
+      });
+    }
+
+    // ---- adding and taking out peninsulas and islands
+    const chain = set => set.walls.filter(w => w.run !== 2).length;
+    const newInfo = o => Object.assign({ sideL: false, sideR: false, touchL: false, touchR: false, touchFillerL: false, touchFillerR: false, openings: [], frame: [0, 0, 1, 0, 0, 1], jointL: null, jointR: null }, o);
+    const twoBases = () => [newUnit(K.base), newUnit(K.base)];
+    /** Which ends of the walls a peninsula can join: [left, right]. */
+    function peninsulaEnds(set) {
+      const n = chain(set);
+      if (!n || wallsOnly(set.walls[0]) || set.walls.slice(0, n).every(isFree)) return [false, false];
+      return [set.walls[0].run === 0, set.walls[n - 1].run === 0];
+    }
+    function freeRun(set, run, more) {
+      const st = Object.assign(newRun(set.walls[0].room), { run: run, units: twoBases() });
+      copyWhole(set.walls[0], st);
+      return Object.assign(st, more);
+    }
+    /** Adds a peninsula 84" long at the left or right end of the walls; returns its index. */
+    function addPeninsula(set, atLeft) {
+      const st = freeRun(set, 1, { length: 84 }), at = atLeft ? 0 : chain(set), wall = set.walls[atLeft ? 0 : at - 1], side = atLeft ? 'L' : 'R';
+      set.walls.splice(at, 0, st);
+      set.infos.splice(at, 0, newInfo());
+      set.joints.splice(atLeft ? 0 : at - 1, 0, atLeft ? 1 : 0);
+      wall['corner' + side] = newCorner({ type: 1, upper: false });
+      wall['gap' + side] = 0;
+      return at;
+    }
+    /** Adds an island whose cabinet backs start at spot; returns its index. */
+    function addIsland(set, spot, length) {
+      set.walls.push(freeRun(set, 2, { spot: spot.slice(), length: r16(length) }));
+      set.infos.push(newInfo());
+      return set.walls.length - 1;
+    }
+    /** Swaps an island's work side and back. */
+    function flipIsland(st) {
+      const f = st.spot, L = st.length, d = st.baseDepth;
+      if (f) st.spot = [f[0] + f[2] * L + f[4] * d, f[1] + f[3] * L + f[5] * d, -f[2], -f[3], -f[4], -f[5]];
+    }
+    function removeRun(set, w) {
+      const st = set.walls[w];
+      if (!isFree(st)) return;
+      if (st.run === 1) {
+        const n = chain(set), next = w === 0 && set.joints.length ? set.walls[1] : null, prev = !next && w === n - 1 && w > 0 ? set.walls[w - 1] : null;
+        if (next) { set.joints.splice(0, 1); next.cornerL = newCorner(); next.gapL = 0; }
+        if (prev) { set.joints.splice(w - 1, 1); prev.cornerR = newCorner(); prev.gapR = 0; }
+      }
+      set.walls.splice(w, 1);
+      set.infos.splice(w, 1);
+    }
+
+    // ---------------------------------------------------------------- reading and saving
+    const given = v => v !== undefined && v !== null;
+    const names = v => list(v).map(x => (isObject(x) ? text(x.name) : text(x)));
+    const offered = (value, on) => names(on).find(n => n.toLowerCase() === text(value).toLowerCase()) || null;
+    const NUMBERS = {   // the least and most each setting can be
+      upperDepth: [9, 30], upperBottom: [40, 84], baseHeight: [24, 42], baseDepth: [9, 36], seatHeight: [12, 24], float: [0, 24], wallFiller: [0, 6]
+    };
+    const WHOLES = { construction: [1, 3], doorPull: [1, PULLS], drawerPull: [1, PULLS], splash: [0, 2], mirrorStyle: [1, 3], lightStyle: [0, 3], towel: [0, 3], valet: [0, 2], upperHeight: [12, 60] };
+    const SWITCHES = ['toeKick', 'endPanels', 'round3', 'crown', 'lightRail', 'showOpen', 'towelRight'];
+    const square = s => near(s[2] * s[2] + s[3] * s[3], 1, 0.01) && near(s[4] * s[4] + s[5] * s[5], 1, 0.01) && Math.abs(s[2] * s[4] + s[3] * s[5]) < 0.01;
+    const isSpot = s => Array.isArray(s) && s.length === 6 && s.every(v => typeof v === 'number' && Math.abs(v) <= 1e6) && square(s);
+    const styles = (k, vanity) => ({ [K.sink]: 3, [K.cooktop]: 3, [K.range]: 3, [K.fridge]: 4, [K.bench]: 4, [K.locker]: 3, [K.washer]: 4, [K.hamper]: 2 })[k] || 1;
+
+    /** One run of a design over what the model has (cur). choices null: the model's own, whose names are taken as they are. */
+    function readRun(o, cur, choices) {
+      // what the model has is taken as it is; a design's numbers must be in range
+      const inRange = choices ? num : (v, d) => num(v, d, -1e6, 1e6), whole = choices ? int : (v, d) => int(v, d, -1e6, 1e6);
+      const st = copyRun(cur), free = isFree(cur), T = type(cur), ok = (value, on) => (!choices ? text(value) !== '' : names(on).includes(text(value)));
+      Object.keys(NUMBERS).forEach(k => { st[k] = inRange(o[k], cur[k], NUMBERS[k][0], NUMBERS[k][1]); });
+      Object.keys(WHOLES).forEach(k => { st[k] = whole(o[k], cur[k], WHOLES[k][0], WHOLES[k][1]); });
+      SWITCHES.forEach(k => { st[k] = bool(o[k], cur[k]); });
+      const C = choices || {};
+      if (ok(o.doorStyle, C.doorStyles)) st.doorStyle = o.doorStyle;
+      if (ok(o.frontMaterial, C.finishes)) st.frontMaterial = o.frontMaterial;
+      if (ok(o.counterMaterial, C.counters)) st.counterMaterial = o.counterMaterial;
+      if (ok(o.crownProfile, C.profiles)) st.crownProfile = o.crownProfile;
+      if (ok(o.lightRailProfile, C.profiles)) st.lightRailProfile = o.lightRailProfile;
+      if (given(o.fixture)) st.fixture = (choices ? offered(o.fixture, C.fixtures) : text(o.fixture)) || '';
+      const most = free ? 0 : cur.length;
+      st.gapL = inRange(o.gapL, cur.gapL, 0, most);
+      st.gapR = inRange(o.gapR, cur.gapR, 0, most);
+      if (free) st.length = inRange(o.length, cur.length, 12, 400);
+      st.back = int(o.back, 2, 1, 3);
+      st.overhang = inRange(o.overhang, 12, 0, 30);
+      st.offset = inRange(o.offset, 0, 0, 400);
+      st.waterfall = bool(o.waterfall, false);
+      st.separateUppers = bool(o.separateUppers, false);
+      st.spot = isSpot(o.spot) ? o.spot.slice() : given(o.spot) && !Array.isArray(o.spot) ? null : cur.spot;
+      st.units = list(o.units).filter(isObject).slice(0, 40).filter(u => T.kinds.includes(int(u.kind, -1, 0, KINDS.length - 1))).map(u => {
+        const kind = Math.round(u.kind), m = newUnit(kind), of = list(C.kinds).find(x => isObject(x) && x.id === kind);
+        return {
+          kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
+          bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: int(u.above, m.above, 0, 10), upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
+          product: choices ? offered(u.product, of && of.products) : text(u.product) || null
+        };
+      });
+      st.uppers = list(o.uppers).filter(isObject).slice(0, 40).map(u => ({
+        kind: int(u.kind, 0, 0, UPPERS.length - 1), width: width(u.width), layout: int(u.layout, 1, 1, WALL_LAYOUTS), depth: num(u.depth, null, 9, 30)
+      }));
+      ['cornerL', 'cornerR'].forEach(key => {
+        const q = isObject(o[key]) ? o[key] : {}, c = cur[key], wide = (k, lo, hi) => inRange(q[k], c[k], lo, hi);
+        st[key] = {
+          type: int(q.type, c.type, 0, 2), width: wide('width', 24, 60), legB: wide('legB', 24, 60), blind: wide('blind', 12, 48), upper: bool(q.upper, c.upper),
+          upperWidth: wide('upperWidth', 12, 48), upperLegB: wide('upperLegB', 12, 48)
+        };
+      });
+      return st;
+    }
+
+    const orderOf = p => list(p && p.order).map(text), runsOf = p => list(p && p.runs).filter(isObject);
+    const RUN = { W: 0, P: 1, I: 2 };
+
+    /**
+     * A design from designs.json as something to work on: { walls, infos, joints, obstacles }. choices: the room's own, from the same file.
+     * plan: a design to lay over it instead of its own. Throws if it doesn't fit the room.
+     */
+    function open(design, choices, plan) {
+      const own = design.plan, room = text(design.room || (own && own.room)), walls = list(design.walls);
+      if (!Object.prototype.hasOwnProperty.call(ROOMS, room)) throw new Error('This kind of room can\'t be shown here.');
+      const infos = walls.map(w => newInfo({
+        sideL: !!w.sideLeft, sideR: !!w.sideRight, touchL: !!w.touchLeft, touchFillerL: w.touchLeft === 2, touchR: !!w.touchRight, touchFillerR: w.touchRight === 2,
+        frame: list(w.frame).length === 6 ? w.frame.slice() : [0, 0, 1, 0, 0, 1],
+        openings: list(w.openings).map(o => ({ name: text(o.name), door: !!o.door, u0: o.from, u1: o.to, z0: o.bottom, z1: o.top }))
+      }));
+      // the room as it is in the model
+      const model = { W: [], P: [], I: [] }, ownRuns = runsOf(own);
+      orderOf(own).forEach((k, i) => {
+        const o = ownRuns[i];
+        if (!o || !model[k] || (k === 'W' && model.W.length >= walls.length)) return;
+        const base = newRun(room);
+        base.run = RUN[k];
+        base.length = k === 'W' ? walls[model.W.length].length : 84;
+        model[k].push(readRun(o, base, null));
+      });
+      while (model.W.length < walls.length) model.W.push(Object.assign(newRun(room), { length: walls[model.W.length].length }));
+      const first = [].concat(orderOf(own)[0] === 'P' ? model.P.slice(0, 1) : [], model.W, model.P, model.I)[0];
+
+      const p = plan || own, order = orderOf(p), runs = runsOf(p), f = int(p && p.format, 0, 0, 1000), all = order.join('');
+      if (f !== FORMAT) throw new Error(f > FORMAT ? 'This design was made by a newer version. Refresh the page.' : 'This design can\'t be read.');
+      if (text(p.room) !== room) throw new Error('This design is for another kind of room.');
+      if (!order.length || order.length !== runs.length) throw new Error('The design is incomplete.');
+      if (order.filter(o => o === 'W').length !== walls.length) throw new Error('The walls of this room have changed since this was designed.');
+      if (ROOMS[room].vanity || ROOMS[room].builtin ? order.some(o => o !== 'W') : false) throw new Error('This kind of room has no peninsulas or islands.');
+      if (order.length > 10 || !/^P?W*P?I*$/.test(all) || (all.includes('P') && !all.includes('W'))) throw new Error('This design\'s walls, peninsulas and islands can\'t be built in this order.');
+      const pens = order.filter(o => o === 'P').length, res = { walls: [], infos: [], joints: [], obstacles: list(design.obstacles) };
+      order.forEach((k, i) => {
+        const pool = model[k];
+        let cur;
+        if (pool.length) cur = pool.splice(k === 'P' && pool.length === 2 && i > 0 && pens === 1 ? 1 : 0, 1)[0];
+        else {   // one the model doesn't have yet
+          cur = Object.assign(newRun(room), { run: RUN[k], length: 84 });
+          copyWhole(first, cur);
+        }
+        const st = readRun(runs[i], cur, choices || {});
+        if (st.run === 2 && !st.spot) throw new Error('This design has an island with no place in the plan.');
+        res.walls.push(st);
+        res.infos.push(k === 'W' ? infos.shift() : newInfo());
+      });
+      const owners = list(p.joints).map(j => int(j, 0, 0, 1));
+      for (let i = 0; i + 1 < chain(res); i++) {
+        res.joints.push(i < owners.length ? owners[i] : 0);
+        res.infos[i].touchR = res.infos[i + 1].touchL = false;
+      }
+      return res;
+    }
+
+    /** The design to save or send. */
+    function save(set) {
+      const pick = (o, keys) => keys.reduce((r, k) => { r[k] = o[k]; return r; }, {});
+      return {
+        format: FORMAT, room: set.walls[0].room, order: set.walls.map(w => 'WPI'[w.run]), joints: set.joints.slice(),
+        runs: set.walls.map(st => {
+          const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin)).concat('length', 'gapL', 'gapR', 'separateUppers'));
+          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product']));
+          o.uppers = st.uppers.map(u => pick(u, ['kind', 'width', 'layout', 'depth']));
+          if (isFree(st)) Object.assign(o, pick(st, ['run', 'back', 'overhang', 'waterfall', 'offset']), st.spot ? { spot: st.spot.slice() } : {});
+          ['cornerL', 'cornerR'].forEach(k => { o[k] = pick(st[k], ['type', 'width', 'legB', 'blind', 'upper', 'upperWidth', 'upperLegB']); });
+          return o;
+        })
+      };
+    }
+
+    return {
+      K: K, A: A, UP: UP, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
+      addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
+    };
+  })();
+
+  return { FORMAT: FORMAT, r16: r16, fmt: fmt, parseLen: parseLen, closet: closet, kitchen: kitchen };
 })();
 if (typeof module !== 'undefined') module.exports = BDRules;
 </script>
 <script>
 /**
  * Draws a room's design as SVG: a wall from the front, and the whole room from above. The closet drawings follow the Revit planner's
- * (ClosetPlannerForm.cs, Render), so both show the same picture. Measurements come from DesignRules.html; nothing here changes a design.
+ * (ClosetPlannerForm.cs, Render) and the other rooms' KitchenPlannerForm.cs, so both show the same picture. Measurements come from DesignRules.html; nothing here changes a design.
  */
 const BDDraw = (() => {
   'use strict';
@@ -1373,7 +2462,316 @@ const BDDraw = (() => {
     return s.svg;
   }
 
-  return { closetFront: closetFront, closetPlan: closetPlan, hexOf: hexOf };
+  // ---------------------------------------------------------------- kitchens, baths, powder, mud and laundry rooms (KitchenPlannerForm.cs, Render)
+  const STEEL = '#c8cacd', DARK = '#464648', KICKS = '#2d2d2d', WOOD = '#cdaa7d', GLASS = '#bed2d6', LAMP = '#f0dc96', SKY = '#d6e8f6', DOOR = '#ece4d6', FRAME = '#4678aa', TRIM = '#965f28';
+  const counterHex = (choices, name) => ((((choices && choices.counters) || []).find(f => f.name === name)) || {}).color || '#eceae5';
+  const shade = (hex, by) => '#' + [1, 3, 5].map(i => Math.max(parseInt(hex.slice(i, i + 2), 16) - by, 0).toString(16).padStart(2, '0')).join('');
+
+  /** Fronts of a cabinet from the top down: [1 door 2 drawer 3 false front 4 opening 5 glass 6 lift, how many side by side, height or 0 for a share of the rest]. */
+  const BANDS = {
+    base: [null, [[1, 1, 0]], [[1, 2, 0]], [[2, 1, 6], [1, 1, 0]], [[2, 1, 6], [1, 2, 0]], [[2, 2, 6], [1, 2, 0]], [[2, 1, 0], [2, 1, 0]], [[2, 1, 6], [2, 1, 0], [2, 1, 0]],
+      [[2, 1, 6], [2, 1, 0], [2, 1, 0], [2, 1, 0]], [[4, 1, 0]], [[3, 1, 6], [1, 1, 0]], [[3, 1, 6], [1, 2, 0]], [[4, 1, 0]], [[3, 1, 6], [2, 1, 0], [2, 1, 0]], [[4, 1, 15], [2, 1, 0]]],
+    wall: [null, [[1, 1, 0]], [[1, 2, 0]], [[5, 1, 0]], [[5, 2, 0]], [[4, 1, 0]], [[6, 1, 0]], [[5, 2, 12], [1, 2, 0]], [[1, 2, 0], [4, 1, 18]], [[4, 1, 0]]],
+    tall: [null, [[1, 2, 30], [1, 2, 0]], [[1, 1, 30], [1, 1, 0]], [[1, 1, 0]], [[1, 2, 0]], [[1, 2, 30], [1, 2, 0], [2, 1, 10], [2, 1, 10]], [[1, 2, 0], [4, 1, 30], [2, 1, 10]],
+      [[1, 2, 0], [4, 1, 18], [4, 1, 30], [2, 1, 10]]]
+  };
+
+  /** How tall a crown or light rail is, from its name ("Crown 3 1/4\""). */
+  function profileHigh(name) {
+    const m = /(\d+(?:\.\d+)?)?\s*(?:(\d+)\/(\d+))?"\s*$/.exec(String(name || '')), x = m ? Number(m[1] || 0) + (Number(m[3]) ? m[2] / m[3] : 0) : 0;
+    return x > 0 && x < 12 ? x : 3;
+  }
+
+  /**
+   * One run of a kitchen (or bath, mud room ...) from the front. o: { choices, px (how wide it will be shown), small (a thumbnail: no words),
+   * pick (unit number), onPick(index), pickUpper and onPickUpper for uppers laid out on their own, bare (a choice's picture: no side walls),
+   * low (the height the picture starts at) }.
+   */
+  function kitchenFront(set, lays, w, o) {
+    const R = BDRules.kitchen, st = set.walls[w], lay = lays[w], info = set.infos[w], L = st.length, fmt = BDRules.fmt, free = R.isFree(st), name = R.runName(set, w);
+    const utop = st.upperBottom + st.upperHeight, rows = lay.places.map(p => p.z + p.h), H = free ? Math.max(48, ...rows) : Math.max(utop, ...rows, ...info.openings.map(q => q.z1));
+    const rail = st.crown ? profileHigh(st.crownProfile) : 0, probe = 12 * (L + 24) / Math.max(o.px || 600, 120);
+    const up = (o.small ? 4 : 6) + rail + (o.small || !st.separateUppers ? 0 : probe * 1.6), down = o.small ? 4 : probe * 5.6;
+    const side = o.bare ? 2 : 9, s = sheet(-side, -H - up, L + (o.small ? side * 2 : 18 + probe * 2.6), H + up + (o.low ? -o.low : down), o.px, name + ' from the front');
+    const fin = hexOf(o.choices, st.frontMaterial), ink = inkOn(fin), top = shade(counterHex(o.choices, st.counterMaterial), 25), toe = st.toeKick ? 4 : 0;
+    // a box between two points along the wall and two heights
+    const box = (a, z0, b, z1, fill, stroke, more) => s.rect(a, -z1, b - a, z1 - z0, fill, stroke === undefined ? INK : stroke, more);
+    const line = (a, z0, b, z1, c, wide, dash) => s.line(a, -z0, b, -z1, c || INK, wide, dash);
+    const word = (t, a, b, z, c) => { if (!o.small && b - a > s.fs * t.length * 0.62) s.text(t, (a + b) / 2, -z + s.fs * 0.35, { fill: c }); };
+
+    if (info.sideL && !free && !o.bare) box(-6, 0, 0, H + 4, s.wall, null);
+    if (info.sideR && !free && !o.bare) box(L, 0, L + 6, H + 4, s.wall, null);
+    [[0, st.gapL, info.jointL, w - 1], [L - st.gapR, L, info.jointR, w + 1]].forEach(([a, b, j, other]) => {
+      if (b - a <= 0.05 || free) return;
+      box(a, 0, b, H, '#f1f0f4', null);
+      if (!o.small) s.text(j && set.walls[other] ? R.runName(set, other).toLowerCase() : 'existing', (a + b) / 2, -(st.baseHeight + 1.5 + st.upperBottom) / 2 + s.fs * 0.35, { fill: GRAY, turn: b - a < s.fs * 5 });
+    });
+    info.openings.forEach(q => {   // behind the cabinets, so one over a window shows
+      const a = Math.max(q.u0, -6), b = Math.min(q.u1, L + 6);
+      if (b - a < 1) return;
+      box(a, q.z0, b, q.z1, q.door ? DOOR : SKY, FRAME);
+      if (!q.door) { line((a + b) / 2, q.z0, (a + b) / 2, q.z1, FRAME); line(a, (q.z0 + q.z1) / 2, b, (q.z0 + q.z1) / 2, FRAME); }
+      word(q.door ? 'door' : 'window', a, b, q.z1 - s.fs, FRAME);
+    });
+
+    const hook = (u, z) => { line(u, z + 2, u, z - 2, ink); line(u, z - 2, u + 1.5, z - 1, ink); };
+    const pull = (u, z, c) => line(u - 3, z, u + 3, z, c || ink);
+
+    function cabinet(p, a, b) {
+      const z0 = p.z + (p.fam !== 'wall' && p.fam !== 'cwall' && p.z < 0.01 ? toe : 0), z1 = p.z + p.h - (p.fam === 'base' || p.fam === 'cbase' ? 0.75 : 0);
+      box(a, p.z, b, p.z + p.h, fin, null);
+      if (z0 > p.z) box(a, p.z, b, z0, KICKS, null);
+      let x0 = a, x1 = b;
+      const blind = p.p['Blind Width'] || 0;
+      if (blind > 0) {
+        if (p.p['Blind Left'] === 1) x0 = a + blind; else x1 = b - blind;
+        const e = p.p['Blind Left'] === 1 ? x0 : x1;
+        line(e, z0, e, p.z + p.h, GRAY);
+      }
+      if (p.fam === 'cbase' || p.fam === 'cwall') word('corner', a, b, (z0 + z1) / 2, ink);
+      else {
+        const bands = BANDS[p.fam][p.p['Front Layout']] || BANDS[p.fam][1], loose = bands.filter(q => !q[2]).length;
+        const share = loose ? (z1 - z0 - bands.reduce((t, q) => t + q[2], 0)) / loose : 0;
+        let z = z1;
+        bands.forEach(([kind, n, high]) => {
+          const hh = high || share, zl = z - hh, each = (x1 - x0) / n;
+          for (let i = 0; i < n; i++) {
+            const f0 = x0 + i * each + 0.25, f1 = x0 + (i + 1) * each - 0.25;
+            if (kind === 4) { box(f0, zl + 0.25, f1, z - 0.25, DARK, null, { 'fill-opacity': 0.8 }); continue; }
+            if (kind === 5) box(f0 + 2.5, zl + 2.75, f1 - 2.5, z - 2.75, GLASS, null);
+            box(f0, zl + 0.25, f1, z - 0.25, 'none', ink);
+            if (kind === 2) pull((f0 + f1) / 2, z - Math.min(hh / 2, 2.5));
+            else if (kind === 1 || kind === 5) {
+              const u = n === 2 && i === 1 ? f0 + 1.5 : f1 - 1.5, at = p.fam === 'wall' ? zl + 3 : z - 3;
+              line(u, at, u, at + (p.fam === 'wall' ? 4 : -4), ink);
+            }
+          }
+          z = zl;
+        });
+      }
+      box(a, p.z, b, p.z + p.h, 'none', INK);
+    }
+
+    function builtIn(p, a, b) {
+      const N = k => Number(p.p[k]) || 0, z0 = p.z, z1 = p.z + p.h, kick = N('Toe Kick') === 1 ? toe : 0, m = (a + b) / 2;
+      const fr = (fill, u0, q0, u1, q1) => box(u0, q0, u1, q1, fill, fill === fin ? ink : INK);
+      if (p.fam === 'shelf') {
+        for (let i = 0; i < N('Shelf Count'); i++) box(a, z0 + i * N('Shelf Spacing'), b, z0 + i * N('Shelf Spacing') + 1.5, fin);
+        if (N('Hanging Rod') === 1) line(a + 1, z0 - 3.5, b - 1, z0 - 3.5, INK, 2);
+      } else if (p.fam === 'cubbies') {
+        box(a, z0, b, z1, fin);
+        const r = N('Rows'), c = N('Columns'), cw = (b - a) / c, ch = (z1 - z0) / r;
+        for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
+          box(a + j * cw + 0.75, z0 + i * ch + 0.75, a + (j + 1) * cw - 0.75, z0 + (i + 1) * ch - 0.75, 'none', ink);
+          if (N('Baskets') === 1) fr(WOOD, a + j * cw + 1.5, z0 + i * ch + 0.75, a + (j + 1) * cw - 1.5, z0 + (i + 0.75) * ch);
+        }
+      } else if (p.fam === 'hooks') {
+        box(a, z0, b, z1, fin);
+        const c = Math.max(1, Math.min(12, Math.floor((p.w - 6) / 8) + 1));
+        for (let i = 0; i < c; i++) hook(m + (i - (c - 1) / 2) * 8, (z0 + z1) / 2);
+      } else if (p.fam === 'bench') {
+        box(a, 0, b, z1, fin);
+        if (kick) box(a, 0, b, kick, KICKS, null);
+        fr(WOOD, a, z1 - 1.5, b, z1);
+        if (N('Cushion') === 1) box(a + 0.5, z1, b - 0.5, z1 + 2, STEEL);
+        const sty = N('Below Style'), c = sty === 1 ? 1 : Math.max(N('Below Columns'), 1), cw = (b - a) / c;
+        for (let i = 0; i < c; i++) {
+          box(a + i * cw + 0.5, kick + 0.5, a + (i + 1) * cw - 0.5, z1 - 2, 'none', ink);
+          if (sty === 3) pull(a + (i + 0.5) * cw, (z1 + kick) / 2);
+          if (sty === 4) fr(WOOD, a + i * cw + 1.5, kick + 1, a + (i + 1) * cw - 1.5, kick + (z1 - kick) * 0.7);
+        }
+      } else if (p.fam === 'locker') {
+        const seat = N('Seat Height'), cub = N('Cubby Height'), c = N('Locker Hooks');
+        box(a, 0, b, z1, fin);
+        if (kick) box(a, 0, b, kick, KICKS, null);
+        box(a + 0.75, seat, b - 0.75, cub, 'none', ink);
+        fr(WOOD, a + 0.75, seat - 1.5, b - 0.75, seat);
+        box(a + 0.75, cub + 0.75, b - 0.75, z1 - 0.75, 'none', ink);
+        if (N('Upper Style') === 2) line(b - 2.5, cub + 3, b - 2.5, cub + 7, ink);
+        for (let i = 0; i < c; i++) hook(a + (i + 1) * (b - a) / (c + 1), N('Hook Height'));
+        if (N('Below Style') === 2) fr(WOOD, a + 1.5, kick + 1, b - 1.5, kick + (seat - kick) * 0.7);
+        if (N('Below Style') === 3) pull(m, (seat + kick) / 2);
+      } else if (p.fam === 'hamper') {
+        if (kick) box(a, z0, b, z0 + kick, KICKS, null);
+        box(a, z0 + kick, b, z1, fin);
+        pull(m, z1 - 3);
+        word('hamper', a, b, (z0 + z1) / 2, ink);
+      } else if (p.fam === 'washer') {
+        const zp = N('Pedestals') === 1 ? 14 : 0;
+        const machine = (u, z) => {
+          box(u, z, u + 27, z + 39, STEEL);
+          if (N('Front Load') === 1) s.add('circle', { cx: u + 13.5, cy: -(z + 16.5), r: 8.5, fill: 'none', stroke: INK, 'vector-effect': 'non-scaling-stroke' });
+          else box(u, z + 39, u + 27, z + 43, STEEL);
+        };
+        if (zp) [a, a + 28].forEach(u => box(u, 0, u + 27, zp, STEEL));
+        machine(a, zp);
+        if (N('Stacked') === 1) machine(a, 39); else machine(a + 28, zp);
+      } else if (p.fam === 'ironing') { box(a, z0, b, z1, fin); word('iron', a, b, (z0 + z1) / 2, ink); }
+      else if (p.fam === 'rack') { box(a, z0, b, z1, fin); for (let z = z0 + 3; z < z1 - 2; z += 3) line(a + 0.75, z, b - 0.75, z, ink); }
+      else if (p.fam === 'rod') line(a + 1, z0 - 3.5, b - 1, z0 - 3.5, INK, 2);
+      else box(a, z0, b, z1, STEEL);   // a valet rod
+    }
+
+    function piece(p) {
+      const [a, b] = R.span(p), z0 = p.z, z1 = p.z + p.h, m = (a + b) / 2;
+      if (BANDS[p.fam] || p.fam === 'cbase' || p.fam === 'cwall') return cabinet(p, a, b);
+      if (p.fam === 'filler' || p.fam === 'endp') return box(a, z0, b, z1, R.turned(p) && b - a > 3 ? shade(fin, 35) : fin);   // the back of an island, seen through a knee space
+      if (p.fam === 'counter') {
+        if (p.splash > 0) box(p.u, z1, p.u + p.w, z1 + p.splash, top, GRAY, { 'fill-opacity': 0.4 });
+        return box(a, z0, b, z1, top);
+      }
+      if (['dw', 'fridge', 'range', 'oven', 'mw'].includes(p.fam)) {
+        const c = p.styled ? ink : INK;
+        box(a, z0, b, z1, p.styled ? fin : STEEL);
+        if (p.fam === 'range') { box(a + 3, z1 - 20, b - 3, z1 - 6, DARK, null); box(a + 2, 8, b - 2, z1 - 5, 'none'); }
+        if (p.fam === 'fridge') {
+          const sty = p.p['Refrigerator Style'] || 1;
+          if (sty < 3) line(m, z1, m, sty === 1 ? 32 : z0, c);
+          if (sty === 1 || sty === 3) line(a, sty === 1 ? 32 : 58, b, sty === 1 ? 32 : 58, c);
+        }
+        if (p.fam === 'oven' || p.fam === 'mw') box(a + 2, z0 + 3, b - 2, z1 - 4, DARK, null);
+        return word({ dw: 'dishwasher', fridge: 'fridge', range: 'range', oven: 'oven', mw: 'microwave' }[p.fam], a, b, p.fam === 'range' ? z1 - 13 : p.fam === 'fridge' ? 18 : (z0 + z1) / 2, p.fam === 'range' || p.fam === 'oven' || p.fam === 'mw' ? '#fff' : c);
+      }
+      if (p.fam === 'hood') {
+        const half = Math.min(12, p.w / 3) / 2, z = z0 + 10;
+        s.add('polygon', { points: [[a, -z0], [b, -z0], [b - 6, -z], [a + 6, -z]].map(q => q.join(',')).join(' '), fill: STEEL, stroke: INK, 'vector-effect': 'non-scaling-stroke' });
+        if (p.h > 10.5) box(m - half, z, m + half, z1, STEEL);
+        return;
+      }
+      if (p.fam === 'vsink' && p.p['Sink Style'] > 1) return box(a, z0, b, z0 + 5, STEEL);   // a vessel sits on the counter
+      if (p.fam === 'sink' || p.fam === 'cooktop' || p.fam === 'vsink') return line(a, z0 + 0.3, b, z0 + 0.3, INK, 2.5);
+      if (p.fam === 'mirror') {
+        box(a, z0, b, z1, '#cdd7de');
+        const lamp = (u, z, wide, high) => box(u, z, u + wide, z + high, LAMP), kind = p.p['Light Style'] || 1;
+        if (kind === 2) lamp(m - 12, z1 + 3, 24, 5);
+        if (kind === 3) lamp(m - 2.5, z1 + 3, 5, 7);
+        if (kind === 4) { lamp(a - 8, (z0 + z1) / 2 - 3.5, 5, 7); lamp(b + 3, (z0 + z1) / 2 - 3.5, 5, 7); }
+        return;
+      }
+      if (p.fam === 'light') return box(a, z0, b, z1, LAMP);
+      if (p.fam === 'towel') return box(a, z0, b, Math.max(z1, z0 + 1), 'none');
+      return builtIn(p, a, b);
+    }
+
+    // an island's back and raised bar stand behind its fronts
+    const order = p => (p.fam === 'counter' || p.fam === 'valet' ? 2 : R.turned(p) || p.v < -0.01 ? 0 : 1);
+    lay.places.map((p, i) => [order(p), i, p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach(x => piece(x[2]));
+    lay.trimPaths.forEach(t => {
+      const high = profileHigh(t.type === 1 ? st.crownProfile : st.lightRailProfile);
+      for (let i = 1; i < t.pts.length; i++) {
+        const [a, b] = [t.pts[i - 1], t.pts[i]].map(q => q[0]).sort((x, y) => x - y);
+        if (b - a > 0.05) box(a, t.type === 1 ? t.z : t.z - high, b, t.type === 1 ? t.z + high : t.z, fin);
+      }
+    });
+
+    const units = lay.slots.filter(q => q.what === 'Unit');
+    units.forEach(q => {
+      const wide = q.u1 - q.u0, m = (q.u0 + q.u1) / 2, high = free || (st.separateUppers && !R.isTall(st.units[q.unit].kind)) ? st.baseHeight + 1.5 : H;
+      if (!o.small) {
+        const wrong = wide < 0.5;
+        if (wide > s.fs * 0.9) s.text(String(q.unit + 1), m, s.fs * 1.4, { bold: true });
+        if (wide > s.fs * 0.55 * fmt(wide).length) s.text(fmt(wide), m, s.fs * 2.7, { fill: wrong ? '#9c2f16' : INK });
+        [q.u0, q.u1].forEach(u => s.line(u, s.fs * 0.3, u, s.fs * 0.9, GRAY));
+      }
+      if (o.pick === q.unit) box(q.u0, 0, q.u1, high, 'rgba(30,110,220,.16)', PICK, { 'stroke-width': 2.5 });
+      if (o.onPick) box(q.u0, 0, q.u1, high, 'transparent', null, { style: 'cursor:pointer' }).addEventListener('click', () => o.onPick(q.unit));
+    });
+    if (!o.small && st.separateUppers) lay.upperSlots.forEach(([i, a, b]) => { if (b - a > s.fs * 0.55 * fmt(b - a).length) s.text(fmt(b - a), (a + b) / 2, -(utop + rail) - s.fs * 0.5, { fill: GRAY }); });
+    if (st.separateUppers && !free) lay.upperSlots.forEach(([i, a, b]) => {
+      if (o.pickUpper === i) box(a, st.upperBottom, b, utop, 'rgba(30,110,220,.16)', PICK, { 'stroke-width': 2.5 });
+      if (o.onPickUpper) box(a, st.baseHeight + 8, b, utop, 'transparent', null, { style: 'cursor:pointer' }).addEventListener('click', () => o.onPickUpper(i));
+    });
+    s.line(o.bare ? 0 : -6, 0, o.bare ? L : L + 6, 0, INK, 2);
+    if (!o.small) {
+      const y = s.fs * 3.3;
+      s.line(0, y, L, y, GRAY);
+      [0, L].forEach(u => s.line(u, y - s.fs * 0.35, u, y + s.fs * 0.35, GRAY));
+      s.text(name + (/\d$/.test(name) ? ': ' : ' ') + fmt(L), L / 2, y + s.fs * 1.15);
+    }
+    return s.svg;
+  }
+
+  /** The whole room from above, turned so run w is at the top. o: { choices, px, pick, onWall(index) }. */
+  function kitchenPlan(set, lays, w, o) {
+    const R = BDRules.kitchen, base = set.infos[w].frame, many = set.walls.length > 1;
+    const place = i => {
+      const f = set.infos[i].frame;
+      return (u, v) => {
+        const x = f[0] + f[2] * u + f[4] * v - base[0], y = f[1] + f[3] * u + f[5] * v - base[1];
+        return [x * base[2] + y * base[3], x * base[4] + y * base[5]];
+      };
+    };
+    const depth = i => Math.max(set.walls[i].baseDepth + 2, ...lays[i].places.filter(p => !p.upper).map(p => Math.max(p.legB, p.legL, p.legR, R.turned(p) ? 0 : p.v + p.d)));
+    const behind = i => (R.isFree(set.walls[i]) ? Math.max(2, ...lays[i].places.map(p => Math.max(p.p['Back Overhang'] || 0, -p.v))) : 6);
+    const swing = i => Math.max(0, ...set.infos[i].openings.filter(q => q.door).map(q => q.u1 - q.u0));
+    const pts = [];
+    set.walls.forEach((st, i) => { const P = place(i), e = R.isFree(st) ? 1 : 6, v = Math.max(depth(i), swing(i)) + 4; pts.push(P(-e, -behind(i)), P(st.length + e, -behind(i)), P(-e, v), P(st.length + e, v)); });
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4;
+    const s = sheet(x0, y0, Math.max(...xs) + 4 - x0, Math.max(...ys) + 4 - y0, o.px, 'The room from above');
+    const poly = (P, list, fill, stroke, more) => s.add('polygon', Object.assign({ points: list.map(([u, v]) => P(u, v).map(n => n.toFixed(3)).join(',')).join(' '), fill: fill, stroke: stroke, 'stroke-width': stroke ? 1 : null, 'vector-effect': 'non-scaling-stroke' }, more));
+    const box = (a, b, v0, v1) => [[a, v0], [b, v0], [b, v1], [a, v1]];
+    const seg = (P, u0, v0, u1, v1, c, wide) => { const a = P(u0, v0), b = P(u1, v1); s.line(a[0], a[1], b[0], b[1], c, wide); };
+    const ell = p => { const k = p.mirror ? -1 : 1; return [[0, 0], [p.w, 0], [p.w, p.d], [p.d, p.d], [p.d, p.legB], [0, p.legB]].map(([u, v]) => [p.u + k * u, v]); };
+
+    set.walls.forEach((st, i) => {   // the walls of the whole room first, then what stands against them
+      if (R.isFree(st)) return;
+      const P = place(i), L = st.length, info = set.infos[i], v = depth(i) + 4;
+      poly(P, box(-6, L + 6, -6, 0), s.wall);
+      const wallAt = (j, k) => !!j && !!set.walls[k] && !R.isFree(set.walls[k]);
+      if (info.sideL && !wallAt(info.jointL, i - 1)) poly(P, box(-6, 0, 0, v), s.wall);
+      if (info.sideR && !wallAt(info.jointR, i + 1)) poly(P, box(L, L + 6, 0, v), s.wall);
+    });
+    set.walls.forEach((st, i) => {
+      const P = place(i), L = st.length;
+      set.infos[i].openings.forEach(q => {
+        const a = Math.max(q.u0, -6), b = Math.min(q.u1, L + 6);
+        if (b - a < 1) return;
+        poly(P, box(a, b, -6, 0), '#fff');
+        [a, b].forEach(u => seg(P, u, -6, u, 0, FRAME));
+        seg(P, a, -3, b, -3, FRAME);
+        if (q.door && !o.small) s.add('polyline', { points: Array.from({ length: 13 }, (_, k) => P(b - (b - a) * Math.cos(k * Math.PI / 24), (b - a) * Math.sin(k * Math.PI / 24)).map(n => n.toFixed(2)).join(',')).join(' '), fill: 'none', stroke: FRAME, 'vector-effect': 'non-scaling-stroke' });
+      });
+    });
+    set.walls.forEach((st, i) => {
+      const P = place(i), lay = lays[i], D = st.baseDepth, fin = hexOf(o.choices, st.frontMaterial), ctr = counterHex(o.choices, st.counterMaterial);
+      const rank = p => (p.fam === 'counter' ? 1 : ['sink', 'vsink', 'cooktop'].includes(p.fam) ? 2 : 0);
+      lay.places.filter(p => !p.upper && !['hood', 'oven', 'mw'].includes(p.fam)).map((p, k) => [rank(p), k, p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach(([, , p]) => {
+        const [a, b] = R.span(p);
+        if (p.fam === 'counter') {
+          const d = p.v + p.d, list = [[a, -(p.p['Back Overhang'] || 0)], [b, -(p.p['Back Overhang'] || 0)]];
+          if (p.legR > 0) list.push([b, p.legR], [b - d, p.legR], [b - d, d]); else list.push([b, d]);
+          if (p.legL > 0) list.push([a + d, d], [a + d, p.legL], [a, p.legL]); else list.push([a, d]);
+          poly(P, list, ctr, INK);
+        } else if (p.fam === 'cbase') poly(P, ell(p), fin, INK);
+        else if (rank(p) === 2) poly(P, box(a, b, p.v - p.d / 2 + 1, p.v + p.d / 2 - 1), p.fam === 'cooktop' ? DARK : STEEL, INK);
+        else {
+          const v0 = R.turned(p) ? (p.xdir[1] < 0 ? p.v - p.d : p.v) : p.v;
+          poly(P, box(a, b, v0, v0 + p.d), ['base', 'tall', 'filler', 'endp', 'bench', 'locker', 'hamper', 'ironing'].includes(p.fam) || p.styled ? fin : STEEL, INK);
+        }
+      });
+      if (!o.small) lay.slots.filter(q => q.what === 'Unit').forEach(q => [q.u0, q.u1].forEach(u => seg(P, u, 0, u, D, GRAY)));   // where one ends and the next starts, under the counter
+      if (!o.small) lay.places.filter(p => (p.upper || p.fam === 'hood') && !['light', 'towel', 'valet', 'mirror'].includes(p.fam)).forEach(p => {
+        const [a, b] = R.span(p);
+        poly(P, p.fam === 'cwall' ? ell(p) : box(a, b, 0, p.d), 'none', '#77726a', { 'stroke-dasharray': '4 3' });
+      });
+      lay.trimPaths.forEach(t => { for (let k = 1; k < t.pts.length; k++) seg(P, t.pts[k - 1][0], t.pts[k - 1][1], t.pts[k][0], t.pts[k][1], TRIM, 1.5); });
+      if (i === w) lay.slots.filter(q => q.what === 'Unit').forEach(q => {
+        const c = P((q.u0 + q.u1) / 2, D * 0.72), tall = R.isTall(st.units[q.unit].kind), kind = st.units[q.unit].kind;
+        if (!o.small && q.u1 - q.u0 > s.fs * 1.1) s.text(String(q.unit + 1), c[0], c[1] + s.fs * 0.35, { bold: true, fill: kind === R.K.cooktop ? '#fff' : tall && kind !== R.K.fridge ? inkOn(fin) : inkOn(ctr) });
+        if (o.pick === q.unit) poly(P, box(q.u0, q.u1, 0, D), 'rgba(30,110,220,.16)', PICK, { 'stroke-width': 2.5 });
+      });
+      if (!o.small && many) {   // the name out in the room, clear of the cabinets
+        const o0 = P(0, 0), o1 = P(0, 1), side = Math.abs(o1[0] - o0[0]) > 0.5;
+        const c = P(st.length / 2, D + s.fs * 1.2);
+        if (side) s.text(R.runName(set, i), c[0] + s.fs * 0.35, c[1], { bold: i === w, fill: i === w ? PICK : GRAY, turn: true });
+        else s.text(R.runName(set, i), c[0], c[1] + s.fs * 0.35, { bold: i === w, fill: i === w ? PICK : GRAY });
+      }
+      if (o.onWall && many) poly(P, box(0, st.length, -behind(i), D), 'transparent', null, { style: 'cursor:pointer' }).addEventListener('click', () => o.onWall(i));
+    });
+    return s.svg;
+  }
+
+  return { closetFront: closetFront, closetPlan: closetPlan, kitchenFront: kitchenFront, kitchenPlan: kitchenPlan, hexOf: hexOf };
 })();
 </script>
 
@@ -4713,7 +6111,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function roomDesigns() {
     const d = state.project && state.project.designs;
-    return ((d && d.designs) || []).filter(x => x && x.room === 'closet' && x.plan && (x.walls || []).length);
+    return ((d && d.designs) || []).filter(x => x && x.plan && (x.room === 'closet' || (Object.prototype.hasOwnProperty.call(BDRules.kitchen.ROOMS, x.room) && ((x.walls || []).length || (x.plan.runs || []).length))) && (x.room !== 'closet' || (x.walls || []).length));
   }
 
   /** The designs of one room on the page: the same name on the same floor. */
@@ -4726,8 +6124,9 @@ function bdSendToSelections(base, token, toApp) {
   function layOut(design, plan) {
     try {
       const choices = (state.project.designs.choices || {})[design.room] || {};
-      const set = BDRules.closet.open(design, (choices.finishes || []).map(f => f.name), plan);
-      return { set: set, lays: BDRules.closet.computeSet(set), choices: choices };
+      const closet = design.room === 'closet', R = closet ? BDRules.closet : BDRules.kitchen;
+      const set = R.open(design, closet ? (choices.finishes || []).map(f => f.name) : choices, plan);
+      return { set: set, lays: R.computeSet(set), choices: choices };
     } catch (err) {
       return { problem: errorText(err) };
     }
@@ -4751,9 +6150,25 @@ function bdSendToSelections(base, token, toApp) {
 
   function mayDesign() { return !!state.project.canDesign && !looking(); }
 
+  /** The drawings of a design's room: a wall from the front, and the room from above. */
+  function drawFront(design, x, w, o) {
+    return design.room === 'closet' ? BDDraw.closetFront(x.set, x.lays, w, Object.assign({ choices: x.choices, openings: (design.walls[w] || {}).openings }, o))
+      : BDDraw.kitchenFront(x.set, x.lays, w, Object.assign({ choices: x.choices }, o));
+  }
+  function drawPlan(design, x, w, o) {
+    return design.room === 'closet' ? BDDraw.closetPlan(x.set, x.lays, w, Object.assign({ choices: x.choices, walls: design.walls }, o))
+      : BDDraw.kitchenPlan(x.set, x.lays, w, Object.assign({ choices: x.choices }, o));
+  }
+
+  /** The wall for a design's small picture: the longest one with something on it. */
+  function bestWall(x) {
+    const full = x.lays.map((l, i) => ((l.items || l.places).length && !x.set.walls[i].run ? x.set.walls[i].length : 0));
+    return Math.max(full.indexOf(Math.max(...full)), 0);
+  }
+
   function designPicture(design) {
     const sent = waitingDesign(design), x = layOut(design, sent && sent.plan), pic = el('div', { class: 'elevpic' });
-    pic.appendChild(x.problem ? el('span', { class: 'meta' }, 'No picture') : BDDraw.closetFront(x.set, x.lays, 0, { choices: x.choices, px: 150, small: true }));
+    pic.appendChild(x.problem ? el('span', { class: 'meta' }, 'No picture') : drawFront(design, x, bestWall(x), { px: 150, small: true }));
     return el('button', { class: 'elevcard', onclick: () => go({ view: 'design', id: design.id }) }, pic, el('div', { class: 'elevname' }, (design.title || design.type) + (sent ? ' (sent)' : '')));
   }
 
@@ -4793,12 +6208,13 @@ function bdSendToSelections(base, token, toApp) {
     const show = i => { v.wall = i; render(); };
     if (x.set.walls.length > 1) {
       main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, x.set.walls.map((_, i) => el('button', {
-        class: i === w ? 'on' : '', role: 'tab', 'aria-selected': String(i === w), onclick: () => show(i) }, 'Wall ' + (i + 1)))));
+        class: i === w ? 'on' : '', role: 'tab', 'aria-selected': String(i === w), onclick: () => show(i) }, runTitle(x.set, i)))));
     }
     const px = Math.min(window.innerWidth - 60, 640);
     main.appendChild(el('div', { class: 'designsheet' },
-      el('div', { class: 'designfront' }, BDDraw.closetFront(x.set, x.lays, w, { choices: x.choices, px: px, openings: design.walls[w].openings })),
-      el('div', { class: 'designplan' }, BDDraw.closetPlan(x.set, x.lays, w, { choices: x.choices, px: Math.min(px, 320), walls: design.walls, onWall: show }))));
+      el('div', { class: 'designfront' }, drawFront(design, x, w, { px: px })),
+      el('div', { class: 'designplan' }, drawPlan(design, x, w, { px: Math.min(px, 320), onWall: show }))));
+    if (design.room !== 'closet') { kitchenWords(main, x, w); designFoot(main, design, x); return; }
     const corners = x.choices.corners || [], finish = String(st.material).replace(/^Closet - /, '');
     main.appendChild(el('div', { class: 'list cols' }, lay.items.map(it => el('div', { class: 'card' }, el('div', { class: 'grow' },
       el('div', { class: 'title' }, it.kind === 'tower' ? (it.index + 1) + '. ' + (names[it.design - 1] || 'Section') : 'Corner: ' + (corners[it.design - 1] || '')),
@@ -4807,37 +6223,290 @@ function bdSendToSelections(base, token, toApp) {
         : fmt(it.width) + ' along this wall, ' + fmt(it.legB) + ' along the other'))))));
     main.appendChild(el('p', { class: 'hint', style: 'margin-top:14px' }, [finish, fmt(st.height) + ' high', fmt(st.depth) + ' deep', st.floor ? 'on the floor' : 'hung on the wall',
       st.backing ? 'with a back' : '', st.lights ? 'with lights' : ''].filter(Boolean).join(' · ')));
-    if (state.role === 'team') x.lays.forEach((l, i) => l.errors.concat(l.warnings).forEach(t => main.appendChild(el('p', { class: 'hint' }, 'Wall ' + (i + 1) + ': ' + t))));
+    designFoot(main, design, x);
+  }
+
+  function runTitle(set, i) { return set.walls[i].units ? BDRules.kitchen.runName(set, i) : 'Wall ' + (i + 1); }
+
+  /** The checks (for the team) and which version this is, under a design. */
+  function designFoot(main, design, x) {
+    if (state.role === 'team') x.lays.forEach((l, i) => l.errors.concat(l.warnings).forEach(t => main.appendChild(el('p', { class: 'hint' }, runTitle(x.set, i) + ': ' + t))));
     main.appendChild(el('p', { class: 'hint' }, 'Version ' + design.version + (design.changedAt ? ', changed ' + whenText(design.changedAt) : '') + (design.changedBy ? ' by ' + design.changedBy : '') + '.'));
   }
 
+  /** What each cabinet and appliance on a run is, and the room's finishes. */
+  function kitchenWords(main, x, w) {
+    const R = BDRules.kitchen, K = R.K, fmt = BDRules.fmt, st = x.set.walls[w], lay = x.lays[w], C = x.choices, at = (list, i) => (list || [])[i] || '';
+    const plain = t => String(t || '').replace(/^Kitchen(?: [\w ]+)? - /, ''), kinds = C.kinds || [];
+    const front = (u, i) => { const p = lay.places.find(q => q.slot && q.slot.unit === i && q.fam === (u.kind === K.tall ? 'tall' : 'base') && !q.upper); return p ? p.p['Front Layout'] : 0; };
+    const over = (kind, u, i) => {
+      if (st.separateUppers || !u.above) return '';
+      const a = ((kind && kind.above) || []).find(q => q.id === u.above), wall = lay.places.find(q => q.slot && q.slot.unit === i && q.fam === 'wall');
+      if (!a || (u.above === R.A.cabinet && !wall)) return '';
+      const how = u.above === R.A.cabinet || u.above === R.A.cabinetRod ? (u.kind === K.fridge ? '' : at(C.wallLayouts, wall.p['Front Layout'] - 1)) : at(a.layouts, u.upperLayout - 1);
+      return a.name.toLowerCase() + ' above' + (how ? ' (' + how.toLowerCase() + ')' : '');
+    };
+    const card = (title, meta) => el('div', { class: 'card' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, title), el('div', { class: 'meta' }, meta.filter(Boolean).join(' · '))));
+    const cards = lay.slots.filter(q => q.what === 'Unit').map(q => {
+      const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = kind ? kind.name : (kinds.length ? '' : 'Unit');
+      const how = u.kind === K.base ? at(C.baseLayouts, front(u, q.unit) - 1) : u.kind === K.tall ? at(C.tallLayouts, front(u, q.unit) - 1) : u.product ? plain(u.product) : at((C.styles || {})[u.kind], u.style - 1);
+      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', how, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
+    });
+    ['L', 'R'].forEach(side => {
+      const c = st['corner' + side];
+      if (c.type) cards.push(card(c.type === 1 ? 'Corner cabinet' : 'Blind corner cabinet', [fmt(c.width) + ' along this wall' + (c.type === 1 ? ', ' + fmt(c.legB) + ' along the other' : ''),
+        c.upper && !R.isFree(st) ? 'with an upper' : 'no upper']));
+    });
+    if (st.separateUppers && !R.isFree(st)) lay.upperSlots.forEach(([i, a, b]) => {
+      const it = st.uppers[i], how = it.kind === R.UP.cabinet ? at(C.wallLayouts, it.layout - 1) : '';
+      cards.push(card('Upper ' + (i + 1) + ': ' + (at(C.upperKinds, it.kind) || 'cabinet').toLowerCase(), [fmt(b - a) + ' wide', how, it.depth ? fmt(it.depth) + ' deep' : '']));
+    });
+    main.appendChild(el('p', { class: 'hint' }, 'From above, dashed lines are what hangs over the counters.' + (st.crown || st.lightRail ? ' Brown lines are the trim.' : '')));
+    main.appendChild(el('div', { class: 'list cols' }, cards));
+    const tops = x.lays.some(l => l.places.some(p => p.fam === 'counter')), splash = at(C.splashes, st.splash);
+    main.appendChild(el('p', { class: 'hint', style: 'margin-top:14px' }, [plain(st.frontMaterial), plain(st.doorStyle).toLowerCase() + ' doors', at(C.constructions, st.construction - 1).toLowerCase(),
+      tops ? plain(st.counterMaterial) + ' counters ' + fmt(st.baseHeight + 1.5) + ' high' : '', tops && splash && st.splash ? 'backsplash: ' + splash.toLowerCase() : '',
+      st.crown ? 'crown' : '', st.lightRail ? 'light rail' : ''].filter(Boolean).join(' · ')));
+  }
+
   /**
-   * Changing a room's design: tap a section, pick what goes in it, set widths, corners and the finish, and send it. The same checks as
+   * The designer's panels for kitchens, baths, powder, mud and laundry rooms, with the same choices as the Revit planner. b is what renderDesignEdit
+   * shares: k (the work), choices, w(), lays(), change, draw, toWall, and its boxes (label, check, choose, length, tool).
+   */
+  function kitchenPanels(b) {
+    const R = BDRules.kitchen, K = R.K, A = R.A, UP = R.UP, fmt = BDRules.fmt, k = b.k, C = b.choices, change = b.change, set = () => k.set, run = () => k.set.walls[b.w()], lay = () => b.lays()[b.w()];
+    const room = R.ROOMS[k.set.walls[0].room], names = list => (list || []).map(x => (typeof x === 'string' ? x : x.name)), nameOf = i => R.runName(set(), i), lower = t => t.charAt(0).toLowerCase() + t.slice(1);
+    const plain = t => String(t || '').replace(/^Kitchen(?: [\w ]+)? - /, ''), all = (key, value) => set().walls.forEach(q => { q[key] = value; });
+    const upperRow = () => run().separateUppers && !R.isFree(run()) && k.row === 'upper', row = () => (upperRow() ? run().uppers : run().units);
+    const title = t => el('div', { class: 'title' }, t), grid = (...x) => el('div', { class: 'dgrid' }, x.filter(Boolean)), hint = t => el('p', { class: 'hint', style: 'margin:8px 0 0' }, t);
+    /** A list of values to choose from. One the design has that isn't in the list is added, so it's never changed by looking. */
+    const valued = (values, now, say, to) => { const at = values.findIndex(v => Math.abs(v - now) < 0.01), list = at < 0 ? [now].concat(values) : values; return b.choose(list.map(say), Math.max(at, 0), i => to(list[i])); };
+    const named = (list, now, say, to) => { const full = list.includes(now) || !now ? list : [now].concat(list); return b.choose(full.map(say), Math.max(full.indexOf(now), 0), i => to(full[i])); };
+
+    // ---- small pictures of the choices
+    function picture(units, more, o) {
+      const one = Object.assign({}, run(), { run: 0, length: 30, gapL: 0, gapR: 0, wallFiller: 0, endPanels: false, separateUppers: false, uppers: [], crown: false, lightRail: false, splash: 0, towel: 0, valet: 0, float: 0, round3: false,
+        cornerL: Object.assign({}, run().cornerL, { type: 0 }), cornerR: Object.assign({}, run().cornerR, { type: 0 }) }, more, { units: units });
+      const s = { walls: [one], infos: [{ sideL: true, sideR: true, touchL: false, touchR: false, openings: [], frame: [0, 0, 1, 0, 0, -1] }], joints: [], obstacles: [] };
+      return BDDraw.kitchenFront(s, R.computeSet(s), 0, Object.assign({ choices: C, px: 80, small: true, bare: true }, o));
+    }
+    const pictures = (list, now, draw, to) => el('div', { class: 'dkinds' }, list.map((n, i) => el('button', { type: 'button', class: now === i + 1 ? 'on' : '', 'aria-pressed': String(now === i + 1), onclick: () => change(() => to(i + 1)) }, draw(i + 1), el('span', null, n))));
+    const uppersPictured = (now, to) => pictures(C.wallLayouts || [], now, i => picture([Object.assign(R.newUnit(K.open), { above: A.cabinet, upperLayout: i })], {}, { low: run().upperBottom - 2 }), to);
+
+    /** Uppers like the units below. One over a unit with no room left has no width to copy, so it's left to fill. */
+    const matched = i => R.uppersFromBases(set().walls[i], set().infos[i]).map(u => Object.assign(u, { width: u.width >= 0.5 ? u.width : null }));
+
+    // ---- the row of buttons
+    function tools() {
+      const s = row(), up = upperRow(), i = Math.max(0, Math.min(k.sel, s.length - 1)), T = b.tool;
+      const add = () => (up ? { kind: UP.cabinet, width: null, layout: 2, depth: null } : R.newUnit(K.base));
+      return [
+        T(up ? 'Add an upper' : 'Add a unit', () => change(() => { s.splice(s.length ? i + 1 : 0, 0, add()); k.sel = s.length > 1 ? i + 1 : 0; }), s.length >= 40),
+        T('Copy', () => change(() => { s.splice(i + 1, 0, Object.assign({}, s[i])); k.sel = i + 1; }), !s.length || s.length >= 40),
+        T('Remove', () => change(() => { s.splice(i, 1); }), !s.length),
+        T('‹ Move', () => change(() => { s.splice(i - 1, 0, s.splice(i, 1)[0]); k.sel = i - 1; }), i < 1),
+        T('Move ›', () => change(() => { s.splice(i + 1, 0, s.splice(i, 1)[0]); k.sel = i + 1; }), i >= s.length - 1),
+        T('Equal widths', () => change(() => s.forEach(q => { if (q.kind === 0) q.width = null; })), !s.some(q => q.kind === 0 && q.width != null))   // 0: a base cabinet, or a wall cabinet
+      ];
+    }
+
+    // ---- the unit or upper that's picked
+    const OPTION = { [K.sink]: room.vanity ? 'Widespread faucet' : 'Double bowl', [K.dishwasher]: 'Cabinet front on it (panel ready)', [K.fridge]: 'Cabinet front on it (panel ready)', [K.bench]: 'Cushion', [K.locker]: 'Door on the top cubby',
+      [K.hamper]: 'Two bins', [K.washer]: 'Folding counter over the machines' };
+    const STYLE = { [K.sink]: 'Sink', [K.cooktop]: 'Cooktop', [K.range]: 'Range', [K.fridge]: 'Style', [K.bench]: 'Below the seat', [K.locker]: 'Below the seat', [K.washer]: 'Machines', [K.hamper]: 'Hamper' };
+
+    function section() {
+      const st = run(), rows = R.isFree(st) || !st.separateUppers ? null : el('div', { class: 'seg', role: 'tablist' }, [['base', 'Base units'], ['upper', 'Uppers']].map(([id, t]) => el('button', { type: 'button', role: 'tab', class: (k.row === 'upper') === (id === 'upper') ? 'on' : '',
+        'aria-selected': String((k.row === 'upper') === (id === 'upper')), onclick: () => { k.row = id; k.sel = 0; k.last = ''; b.draw(); } }, t)));
+      return [rows].concat(upperRow() ? upper(st) : unit(st)).filter(Boolean);
+    }
+
+    function unit(st) {
+      const at = k.sel, u = st.units[at], free = R.isFree(st);
+      if (!u) return [el('div', { class: 'meta' }, 'Nothing here yet. Tap “Add a unit”.')];
+      const slot = lay().slots.find(q => q.what === 'Unit' && q.unit === at), wide = slot ? slot.u1 - slot.u0 : 30, kinds = (C.kinds || []).filter(x => room.kinds.includes(x.id)), kind = kinds.find(x => x.id === u.kind) || {};
+      const layouts = u.kind === K.base ? C.baseLayouts : u.kind === K.tall ? C.tallLayouts : null, styles = (C.styles || {})[u.kind] || [];
+      const over = R.aboveChoices(st, u), overOn = over.length > 1 && (!st.separateUppers || free || u.kind === K.fridge) && !(free && u.kind === K.fridge);
+      const above = overOn ? (kind.above || []).filter(x => over.includes(x.id)) : [], now = above.find(x => x.id === u.above) || above[0], cabinet = !!now && (now.id === A.cabinet || now.id === A.cabinetRod) && u.kind !== K.fridge;
+      const option = OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper;
+      const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [];
+      return [title('Unit ' + (at + 1) + (kind.name ? ': ' + lower(kind.name) : '')),
+        grid(
+          b.label('What it is', b.choose(kinds.map(x => x.name), kinds.indexOf(kind), i => { const keep = u.width, n = R.newUnit(kinds[i].id); if (n.kind === K.base && keep != null) n.width = keep; st.units[at] = n; })),
+          b.label('Width (blank fills what\'s left)', b.length('u' + b.w() + '.' + at, u.width, 0.5, 240, x => { u.width = x; }, slot ? 'auto, ' + fmt(wide) : 'auto')),
+          styles.length && STYLE[u.kind] ? b.label(STYLE[u.kind], b.choose(styles, u.style - 1, i => { u.style = i + 1; })) : null,
+          products.length ? b.label('Model', b.choose(['Not chosen yet'].concat(products.map(plain)), u.product ? products.indexOf(u.product) + 1 : 0, i => { u.product = i ? products[i - 1] : null; })) : null),
+        option ? b.check(option, bowls ? u.bowls === 2 : u.panel, on => { if (bowls) u.bowls = on ? 2 : 1; else u.panel = on; }) : null,
+        layouts ? el('div', { class: 'mlabel' }, 'Doors and drawers') : null,
+        layouts ? pictures(layouts, u.layout, i => picture([Object.assign(R.newUnit(u.kind), { layout: i, above: A.none })], u.kind === K.base ? { run: 2, back: 1, spot: [0, 0, 1, 0, 0, -1] } : {}), i => { u.layout = i; }) : null,
+        layouts && wide < 23.99 && wide > 0 ? hint('Under 24" wide, double doors are built as one door.') : null,
+        above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = 2; u.above = above[i].id; })),
+          now && !cabinet && u.kind !== K.fridge && !free && (now.layouts || []).length ? b.label(now.name, b.choose(now.layouts, Math.min(u.upperLayout, now.layouts.length) - 1, i => { u.upperLayout = i + 1; })) : null) : null,
+        cabinet && !free ? uppersPictured(u.upperLayout, i => { u.upperLayout = i; }) : null,
+        st.separateUppers && !free && over.length > 1 && u.kind !== K.fridge ? hint('What hangs above is set under Uppers.') : null];
+    }
+
+    function upper(st) {
+      const at = k.sel, u = st.uppers[at], slot = lay().upperSlots.find(q => q[0] === at);
+      const again = b.tool('Match the units below', () => change(() => { st.uppers = matched(b.w()); k.sel = 0; }));
+      if (!u) return [el('div', { class: 'meta' }, 'No uppers yet. Tap “Add an upper”.'), again];
+      return [title('Upper ' + (at + 1)),
+        grid(b.label('What it is', b.choose(C.upperKinds || [], u.kind, i => { u.kind = i; if (i === UP.shelves) u.layout = Math.min(u.layout, 4); })),
+          b.label('Width (blank fills what\'s left)', b.length('p' + b.w() + '.' + at, u.width, 0.5, 240, x => { u.width = x; }, slot ? 'auto, ' + fmt(slot[2] - slot[1]) : 'auto')),
+          u.kind === UP.cabinet ? b.label('Depth', valued([0, 12, 15, 24], u.depth || 0, v => (v ? fmt(v) : 'Same as the rest'), v => { u.depth = v || null; })) : null,
+          u.kind === UP.shelves ? b.label('Shelves', b.choose(['1 shelf', '2 shelves', '3 shelves', '4 shelves'], Math.min(u.layout, 4) - 1, i => { u.layout = i + 1; })) : null),
+        u.kind === UP.cabinet ? uppersPictured(u.layout, i => { u.layout = i; }) : null,
+        hint('Uppers go left to right and skip past tall units.'), el('div', { class: 'dtools', style: 'margin:10px 0 0' }, again)];
+    }
+
+    // ---- the ends of a wall, or the back and ends of a peninsula or island
+    function ends() {
+      const st = run(), w = b.w(), S = set(), free = R.isFree(st), parts = [title(free ? nameOf(w) : S.walls.length > 1 ? 'Ends of ' + lower(nameOf(w)) : 'Ends of the wall')];
+      if (free) parts.push(...freeBox(st, w));
+      if (st.run !== 2) ['L', 'R'].forEach(side => {
+        const ji = side === 'R' ? (w < S.joints.length ? w : -1) : w - 1 < S.joints.length ? w - 1 : -1;
+        if (ji >= 0 || !free) parts.push(corner(st, w, side, ji));
+      });
+      if (!free && !room.vanity && !room.builtin) parts.push(el('div', { class: 'dend' }, b.check('Lay out the uppers on their own', st.separateUppers, on => {
+        st.separateUppers = on;
+        if (on && !st.uppers.length) st.uppers = matched(w);
+        k.row = on ? 'upper' : 'base';
+        k.sel = 0;
+      })));
+      return parts;
+    }
+
+    function corner(st, w, side, ji) {
+      const S = set(), shared = ji >= 0, other = side === 'R' ? w + 1 : w - 1, mine = side === 'R' ? 0 : 1, own = !shared || S.joints[ji] === mine, c = shared ? R.jointCorner(S, ji) : st['corner' + side];
+      const id = 'k' + w + side, far = shared && c.type === 1 && !own, noUpper = shared && (R.isFree(S.walls[ji]) || R.isFree(S.walls[ji + 1])), info = S.infos[w], gap = 'gap' + side, me = nameOf(w), them = shared ? nameOf(other) : 'the side wall';
+      const kinds = shared ? [me + ' runs into the corner', them + ' runs into the corner', 'L corner cabinet', 'Blind corner on ' + lower(me), 'Blind corner on ' + lower(them)] : ['No corner cabinet', 'L corner cabinet', 'Blind corner cabinet'];
+      const at = !shared ? c.type : c.type === 1 ? 2 : (c.type === 2 ? 3 : 0) + (own ? 0 : 1);
+      const pick = i => {
+        const type = !shared ? i : i === 2 ? 1 : i > 2 ? 2 : 0, was = c.type;
+        if (shared && i !== 2) R.setJointOwner(S, ji, i % 2 === (i > 2 ? 1 : 0) ? mine : 1 - mine);
+        const n = shared ? R.jointCorner(S, ji) : c;
+        n.type = type;
+        if (type !== was && type) {   // an L and a blind corner start from different sizes
+          if (type === 2 && n.width < 39) n.width = 42;
+          if (type === 1 && n.width > 39) n.width = 36;
+          n.upperWidth = type === 2 ? 30 : 24;
+        }
+      };
+      const size = (text, tag, key, lo, hi) => b.label(text, b.length(id + tag, c[key], lo, hi, x => { c[key] = x; }));
+      const touch = info['touch' + side] && !shared;
+      return el('div', { class: 'dend' }, el('strong', null, (side === 'L' ? 'Left end' : 'Right end') + (shared ? ', the corner with ' + lower(them) : '')),
+        grid(b.label('Corner', b.choose(kinds, at, pick)),
+          c.type === 1 ? size('Along ' + lower(me), 'a', far ? 'legB' : 'width', 24, 60) : null, c.type === 1 ? size('Along ' + lower(them), 'b', far ? 'width' : 'legB', 24, 60) : null,
+          c.type === 2 ? size('Cabinet width', 'a', 'width', 24, 60) : null, c.type === 2 ? size('Blind part of it', 'b', 'blind', 12, 48) : null,
+          shared || touch ? null : b.label('Leave open at the ' + (side === 'L' ? 'left' : 'right'), b.length(id + 'g', st[gap], 0, Math.max(st.length - 12, 0), x => { st[gap] = x; }))),
+        c.type && !noUpper ? b.check('Upper cabinet in the corner', c.upper, on => { c.upper = on; }) : null,
+        c.type && c.upper && !noUpper ? grid(c.type === 1 ? size('Upper along ' + lower(me), 'c', far ? 'upperLegB' : 'upperWidth', 12, 48) : size('Upper width', 'c', 'upperWidth', 12, 48),
+          c.type === 1 ? size('Upper along ' + lower(them), 'd', far ? 'upperWidth' : 'upperLegB', 12, 48) : null) : null);
+    }
+
+    // ---- peninsulas and islands
+    const BACKS = ['Finished panel', 'Seating overhang (36" counter)', 'Raised bar (42")'];
+    function freeBox(st, w) {
+      const S = set(), wall = w === 0 ? 1 : w - 1, seats = lay().places.filter(p => p.fam === 'counter' && !p.upper).map(R.span), long = seats.length ? Math.max(...seats.map(q => q[1])) - Math.min(...seats.map(q => q[0])) - (st.run === 1 ? Math.max(st.gapL, 0) : 0) : 0;
+      const move = (du, dv) => change(() => { const f = st.spot; st.spot = [f[0] + f[2] * du + f[4] * dv, f[1] + f[3] * du + f[5] * dv].concat(f.slice(2)); }, 'move' + w);
+      return [grid(b.label('Length', b.length('l' + w, st.length, 24, 240, x => { st.length = x; })),
+        b.label('Back', b.choose(BACKS, st.back - 1, i => { st.back = i + 1; })),
+        st.back > 1 ? b.label('Overhang for seats', b.length('o' + w, st.overhang, 0, 30, x => { st.overhang = x; })) : null,
+        st.run === 1 && S.walls[wall] ? b.label('In from the end of ' + lower(nameOf(wall)), b.length('f' + w, st.offset, 0, Math.max(S.walls[wall].length - 24, 0), x => { st.offset = x; })) : null),
+      st.back > 1 ? hint('Seats about ' + Math.max(0, Math.floor(long / 24 + 1e-6)) + ' along the back, 24" each.') : null,
+      b.check('Waterfall ends (the counter turns down to the floor)', st.waterfall, on => { st.waterfall = on; }),
+      st.run === 2 ? el('div', { class: 'mlabel', style: 'margin-top:10px' }, 'Move it 3" as you see it from above') : null,
+      el('div', { class: 'dtools', style: 'margin:8px 0 0' }, st.run === 2 ? [b.tool('← Left', () => move(-3, 0)), b.tool('Right →', () => move(3, 0)), b.tool('↑ Up', () => move(0, -3)), b.tool('↓ Down', () => move(0, 3)),
+        b.tool('Turn it', () => change(() => turn(st))), b.tool('Swap front and back', () => change(() => R.flipIsland(st)))] : null,
+      b.tool('Remove the ' + lower(nameOf(w)), () => change(() => { R.removeRun(S, w); b.toRun(Math.min(w, S.walls.length - 1)); })))].filter(Boolean);
+    }
+    /** A quarter turn about its middle. */
+    function turn(st) {
+      const f = st.spot, L = st.length / 2, D = st.baseDepth / 2, a = [f[3], -f[2]], n = [f[5], -f[4]], c = [f[0] + f[2] * L + f[4] * D, f[1] + f[3] * L + f[5] * D];
+      st.spot = [c[0] - a[0] * L - n[0] * D, c[1] - a[1] * L - n[1] * D, a[0], a[1], n[0], n[1]];
+    }
+    /** Where a new island fits, [spot, length]: in front of the longest wall it can, working side to the wall, with a 42" aisle. Null if there's no room. */
+    function islandSpot() {
+      const S = set(), D = S.walls[0].baseDepth + 1, walls = S.walls.map((x, i) => i).filter(i => !R.isFree(S.walls[i])).sort((x, y) => S.walls[y].length - S.walls[x].length);
+      for (const long of [84, 72, 60, 48]) for (const i of walls) for (const along of [0, -24, 24, -48, 48]) {
+        const f = S.infos[i].frame, u = (S.walls[i].length + long) / 2 + along, v = 2 * D + 42, spot = [f[0] + f[2] * u + f[4] * v, f[1] + f[3] * u + f[5] * v, -f[2], -f[3], -f[4], -f[5]];
+        const at = R.addIsland(S, spot, long), fits = !R.computeSet(S)[at].errors.length;
+        R.removeRun(S, at);
+        if (fits) return [spot, long];
+      }
+      return null;
+    }
+    function more() {
+      const S = set(), at = R.peninsulaEnds(S), n = S.joints.length, walls = S.walls.some(x => !R.isFree(x));
+      if (room.vanity || room.builtin || C.islands === false || !walls) return null;
+      const pen = left => change(() => b.toRun(R.addPeninsula(S, left)));
+      return [title('Peninsulas and islands'), el('div', { class: 'dtools', style: 'margin:10px 0 0' },
+        at[0] ? b.tool('Add a peninsula at the left end of ' + lower(nameOf(0)), () => pen(true)) : null, at[1] ? b.tool('Add a peninsula at the right end of ' + lower(nameOf(n)), () => pen(false)) : null,
+        b.tool('Add an island', () => {
+          const at = islandSpot();
+          if (at) change(() => b.toRun(R.addIsland(S, at[0], at[1]))); else toast('There isn\'t room for another island.');
+        }, S.walls.length >= 10))];
+    }
+
+    // ---- the whole room
+    function swatches(text, list, now, hex, to) {
+      return [el('div', { class: 'mlabel' }, text + ': ' + plain(now)), el('div', { class: 'dfin' }, (list || []).map(f => el('button', { type: 'button', class: f.name === now ? 'on' : '', style: 'background:' + (f.color || hex), title: plain(f.name), 'aria-label': plain(f.name),
+        'aria-pressed': String(f.name === now), onclick: () => change(() => to(f.name)) })))];
+    }
+    const profiles = (group, now) => { const list = (C.profiles || []).filter(p => p.group === group).map(p => p.name); return list.length ? list : names(C.profiles).length ? names(C.profiles) : [now]; };
+    function whole() {
+      const st = set().walls[0], pick = (text, list, at, to) => ((list || []).length ? b.label(text, b.choose(list, at, to)) : null), counters = set().walls.length && !(room.builtin && set().walls[0].room === 'mudroom' && !b.lays().some(l => l.counters.length));
+      const inches = v => fmt(v), details = el('details', { class: 'ddetails', open: k.details, ontoggle: e => { k.details = e.target.open; } }, el('summary', null, 'How it\'s built'),
+        grid(pick('Doors sit', C.constructions, st.construction - 1, i => all('construction', i + 1)), b.label('Filler at side walls', valued([0, 1.5, 3], st.wallFiller, v => (v ? inches(v) : 'None'), v => all('wallFiller', v)))),
+        b.check('Toe kick', st.toeKick, on => all('toeKick', on)), b.check('End panels', st.endPanels, on => all('endPanels', on)), b.check('Round automatic widths to 3"', st.round3, on => all('round3', on)));
+      return [title('The whole room')].concat(swatches('Finish', C.finishes, st.frontMaterial, '#f2f0ea', v => all('frontMaterial', v)), counters ? swatches('Countertop', C.counters, st.counterMaterial, '#eceae5', v => all('counterMaterial', v)) : [], [
+        grid(b.label('Door style', named(names(C.doorStyles), st.doorStyle, plain, v => all('doorStyle', v))), pick('Door pulls', C.pulls, st.doorPull - 1, i => all('doorPull', i + 1)), pick('Drawer pulls', C.pulls, st.drawerPull - 1, i => all('drawerPull', i + 1)),
+          b.label('Upper cabinets', valued([30, 36, 42], st.upperHeight, v => inches(v) + ' tall', v => all('upperHeight', v))), b.label('Upper depth', valued([12, 15, 24], st.upperDepth, inches, v => all('upperDepth', v))),
+          counters ? pick('Backsplash', C.splashes, st.splash, i => all('splash', i)) : null,
+          room.builtin ? b.label('Cabinet depth', valued([12, 15, 18, 21, 24], st.baseDepth, inches, v => all('baseDepth', v))) : null,
+          room.builtin ? b.label('Seat height', b.length('seat', st.seatHeight, 12, 24, x => all('seatHeight', x))) : null,
+          room.builtin ? pick('Valet rod', C.valets, st.valet, i => all('valet', i)) : null,
+          room.vanity ? b.label('Counter height', valued([28.5, 30.5, 31.5, 32.5, 34.5], st.baseHeight, v => inches(v + 1.5), v => all('baseHeight', v))) : null,
+          room.vanity ? b.label('It stands', b.choose(['On the floor', 'Hung on the wall'], st.float > 0.01 ? 1 : 0, i => all('float', i ? 12 : 0))) : null,
+          room.vanity && st.float > 0.01 ? b.label('Up from the floor', b.length('float', st.float, 1, Math.min(24, st.baseHeight - 12), x => all('float', x))) : null,
+          room.vanity ? pick('Mirrors', C.mirrors, st.mirrorStyle - 1, i => all('mirrorStyle', i + 1)) : null, room.vanity ? pick('Lights', C.lights, st.lightStyle, i => all('lightStyle', i)) : null,
+          room.vanity && st.lightStyle && (C.fixtures || []).length ? b.label('Light fixture', b.choose(['Not chosen yet'].concat(C.fixtures), st.fixture ? C.fixtures.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? C.fixtures[i - 1] : ''))) : null,
+          room.vanity ? pick('Towels', C.towels, st.towel, i => all('towel', i)) : null, room.vanity && st.towel ? b.label('Towels go', b.choose(['At the left end', 'At the right end'], st.towelRight ? 1 : 0, i => all('towelRight', i === 1))) : null),
+        room.builtin ? b.check('Show boards, racks and rods pulled out', st.showOpen, on => all('showOpen', on)) : null,
+        b.check('Crown moulding', st.crown, on => all('crown', on)), st.crown ? grid(b.label('Crown', named(profiles('Cove & Crown', st.crownProfile), st.crownProfile, t => t, v => all('crownProfile', v)))) : null,
+        b.check('Light rail under the uppers', st.lightRail, on => all('lightRail', on)), st.lightRail ? grid(b.label('Light rail', named(profiles('Panel & Chair Rail', st.lightRailProfile), st.lightRailProfile, t => t, v => all('lightRailProfile', v)))) : null, details]).filter(Boolean);
+    }
+    return { tools: tools, section: section, ends: ends, more: more, whole: whole, row: row, upperRow: upperRow };
+  }
+
+  /**
+   * Changing a room's design: tap a section or unit, pick what goes in it, set widths, corners and the finish, and send it. The same checks as
    * the Revit tool's planner. Everything's kept on this device until it's sent, and nothing is built until it's accepted in Revit.
    */
   function renderDesignEdit(main, v) {
     const design = roomDesigns().find(d => d.id === v.id);
     if (!design || !mayDesign()) { back(); return; }
     setHeader('Design ' + (design.title || design.type), [design.level, projectTitle()].filter(Boolean).join(' · '));
-    const C = BDRules.closet, fmt = BDRules.fmt, choices = (state.project.designs.choices || {})[design.room] || {}, finishes = (choices.finishes || []).map(f => f.name);
+    const closet = design.room === 'closet', C = closet ? BDRules.closet : BDRules.kitchen, fmt = BDRules.fmt, choices = (state.project.designs.choices || {})[design.room] || {};
+    const open = plan => C.open(design, closet ? (choices.finishes || []).map(f => f.name) : choices, plan);
     const sent = waitingDesign(design);
     const fresh = () => {
       let set = null;
-      try { if (sent) set = C.open(design, finishes, sent.plan); } catch (e) { /* no longer fits: start from the plans */ }
-      return { set: set || C.open(design, finishes), from: set ? sent.from : design.version, seen: sent ? sent.at : '', undo: [], last: '', sel: 0 };
+      try { if (sent) set = open(sent.plan); } catch (e) { /* no longer fits: start from the plans */ }
+      return { set: set || open(), from: set ? sent.from : design.version, seen: sent ? sent.at : '', undo: [], last: '', sel: 0 };
     };
     if (!v.work) {
       try {
         const kept = designDraft(design);
-        try { if (kept) v.work = { set: C.open(design, finishes, kept.plan), from: kept.from, seen: kept.seen, undo: [], last: '', sel: 0, note: kept.note, resumed: true }; } catch (e) { designDraft(design, null); }
+        try { if (kept) v.work = { set: open(kept.plan), from: kept.from, seen: kept.seen, undo: [], last: '', sel: 0, note: kept.note, resumed: true }; } catch (e) { designDraft(design, null); }
         if (!v.work) v.work = fresh();
       } catch (err) { main.appendChild(el('div', { class: 'error' }, errorText(err))); return; }
     }
     const k = v.work;
     let lays = C.computeSet(k.set), w = Math.min(v.wall || 0, k.set.walls.length - 1);
-    const many = k.set.walls.length > 1, wall = () => k.set.walls[w], px = Math.min(window.innerWidth - 60, 640);
+    const many = () => k.set.walls.length > 1, wall = () => k.set.walls[w], list = () => (closet ? wall().sections : room.row()), px = Math.min(window.innerWidth - 60, 640);
     const tabs = el('div'), front = el('div', { class: 'designfront' }), plan = el('div', { class: 'designplan' }), notes = el('div', { role: 'status' }), tools = el('div', { class: 'dtools' }),
-      section = el('div', { class: 'card dbox' }), ends = el('div', { class: 'card dbox' }), whole = el('div', { class: 'card dbox' });
+      section = el('div', { class: 'card dbox' }), ends = el('div', { class: 'card dbox' }), whole = el('div', { class: 'card dbox' }), extra = el('div', { class: 'card dbox' });
     const sendButton = el('button', { class: 'btn primary', type: 'button', onclick: send }, state.role === 'team' ? 'Send to Revit for review' : 'Send to Ballew Designs');
 
     /** Makes a change that can be undone. key: typing in one box counts as one change. quiet: leaves the boxes alone while someone types. */
@@ -4849,20 +6518,23 @@ function bdSendToSelections(base, token, toApp) {
       draw(quiet);
     }
     function keep() { k.changed = true; designDraft(design, { from: k.from, seen: k.seen, plan: C.save(k.set), note: k.note || '' }); }
-    function pick(i) { k.sel = i; k.last = ''; draw(); }
+    function pick(i, row) { k.sel = i; k.row = row || 'base'; k.last = ''; draw(); }
 
     function draw(quiet) {
       // the same box keeps the keyboard when its panel is drawn again
-      const boxes = p => [...p.querySelectorAll('button, input, select')], held = quiet ? null : [tools, section, ends, whole].find(p => p.contains(document.activeElement)), at = held ? boxes(held).indexOf(document.activeElement) : -1;
+      const boxes = p => [...p.querySelectorAll('button, input, select')], held = quiet ? null : [tools, section, ends, extra, whole].find(p => p.contains(document.activeElement)), at = held ? boxes(held).indexOf(document.activeElement) : -1;
       lays = C.computeSet(k.set);
-      k.sel = Math.max(0, Math.min(k.sel, wall().sections.length - 1));
-      if (many) tabs.replaceChildren(el('div', { class: 'seg floors', role: 'tablist' }, k.set.walls.map((_, i) => el('button', { class: i === w ? 'on' : '', role: 'tab', type: 'button', 'aria-selected': String(i === w),
-        onclick: () => toWall(i) }, 'Wall ' + (i + 1) + (lays[i].errors.length ? ' !' : '')))));
-      front.replaceChildren(BDDraw.closetFront(k.set, lays, w, { choices: choices, px: px, openings: design.walls[w].openings, pick: k.sel, onPick: pick }));
-      plan.replaceChildren(BDDraw.closetPlan(k.set, lays, w, { choices: choices, px: Math.min(px, 320), walls: design.walls, pick: k.sel, onWall: toWall }));
-      const say = (t, i) => (many ? 'Wall ' + (i + 1) + ': ' : '') + t;
-      const wrong = [].concat(...lays.map((l, i) => l.errors.map(t => say(t, i)))), tips = lays[w].warnings.map(t => say(t, w));
-      const covers = (design.walls[w].openings || []).filter(q => lays[w].items.some(it => Math.min(it.u1, q.to) - Math.max(it.u0, q.from) > 1));
+      k.sel = Math.max(0, Math.min(k.sel, list().length - 1));
+      if (!many()) tabs.replaceChildren(); else tabs.replaceChildren(el('div', { class: 'seg floors', role: 'tablist' }, k.set.walls.map((_, i) => el('button', { class: i === w ? 'on' : '', role: 'tab', type: 'button', 'aria-selected': String(i === w),
+        onclick: () => toWall(i) }, runTitle(k.set, i) + (lays[i].errors.length ? ' !' : '')))));
+      const x = { set: k.set, lays: lays, choices: choices }, up = !closet && room.upperRow();
+      front.replaceChildren(drawFront(design, x, w, { px: px, pick: up ? null : k.sel, onPick: i => pick(i), pickUpper: up ? k.sel : null, onPickUpper: i => pick(i, 'upper') }));
+      plan.replaceChildren(drawPlan(design, x, w, { px: Math.min(px, 320), pick: up ? null : k.sel, onWall: toWall }));
+      const say = (t, i) => (many() ? runTitle(k.set, i) + ': ' : '') + t;
+      // several units "-4 1/2" wide" is the rules' way of saying there's no room left
+      const plainly = list => { const full = list.some(t => / is -\d/.test(t)); return (full ? ['There isn\'t room for everything here. Make something narrower or take something out.'] : []).concat(list.filter(t => !/ is -\d/.test(t))); };
+      const wrong = [].concat(...lays.map((l, i) => plainly(l.errors).map(t => say(t, i)))), tips = lays[w].warnings.map(t => say(t, w));
+      const covers = !closet ? [] : (design.walls[w].openings || []).filter(q => lays[w].items.some(it => Math.min(it.u1, q.to) - Math.max(it.u0, q.from) > 1));
       if (covers.some(q => q.door)) tips.unshift(say('Something stands in front of a door.', w));
       if (covers.some(q => !q.door && q.bottom < wall().height)) tips.push(say('Something covers a window.', w));
       notes.replaceChildren(
@@ -4870,14 +6542,26 @@ function bdSendToSelections(base, token, toApp) {
         tips.length ? el('div', { class: 'dtips' }, el('strong', null, 'Good to know'), tips.map(t => el('div', null, t))) : '');
       sendButton.disabled = !!wrong.length || !k.changed && !k.resumed;
       drawTools();
-      if (!quiet) { drawSection(); drawEnds(); drawWhole(); }
+      if (!quiet && closet) { drawSection(); drawEnds(); drawWhole(); }
+      if (!quiet && !closet) {
+        section.replaceChildren(...room.section());
+        ends.replaceChildren(...room.ends());
+        whole.replaceChildren(...room.whole());
+        const more = room.more();
+        extra.hidden = !more;
+        extra.replaceChildren(...(more || []));
+      }
       const again = held && boxes(held)[at];
       if (again) again.focus({ preventScroll: true });
     }
-    function toWall(i) { w = v.wall = i; k.sel = 0; k.last = ''; draw(); }
+    /** Turns to another run without drawing yet: for a change that adds or removes one. */
+    function toRun(i) { w = v.wall = i; k.sel = 0; k.row = 'base'; }
+    function toWall(i) { toRun(i); k.last = ''; draw(); }
 
     const tool = (text, fn, off) => el('button', { class: 'btn ghost', type: 'button', disabled: !!off, onclick: fn }, text);
+    const undo = () => tool('Undo', () => { k.set = open(JSON.parse(k.undo.pop())); w = v.wall = Math.min(w, k.set.walls.length - 1); k.last = ''; keep(); draw(); }, !k.undo.length);
     function drawTools() {
+      if (!closet) { tools.replaceChildren(...room.tools(), undo()); return; }
       const s = wall().sections, i = k.sel;
       tools.replaceChildren(
         tool('Add a section', () => change(() => { s.splice(s.length ? i + 1 : 0, 0, C.newSection(5)); k.sel = s.length > 1 ? i + 1 : 0; }), s.length >= 30),
@@ -4886,7 +6570,7 @@ function bdSendToSelections(base, token, toApp) {
         tool('‹ Move', () => change(() => { s.splice(i - 1, 0, s.splice(i, 1)[0]); k.sel = i - 1; }), i < 1),
         tool('Move ›', () => change(() => { s.splice(i + 1, 0, s.splice(i, 1)[0]); k.sel = i + 1; }), i >= s.length - 1),
         tool('Equal widths', () => change(() => s.forEach(q => { q.width = null; })), s.every(q => q.width == null)),
-        tool('Undo', () => { k.set = C.open(design, finishes, JSON.parse(k.undo.pop())); k.last = ''; keep(); draw(); }, !k.undo.length));
+        undo());
     }
 
     // Boxes. A length out of range or that can't be read is marked and the last good one stays.
@@ -4927,7 +6611,7 @@ function bdSendToSelections(base, token, toApp) {
 
     function drawEnds() {
       const st = wall();
-      ends.replaceChildren(el('div', { class: 'title' }, many ? 'Ends of wall ' + (w + 1) : 'Ends of the wall'), ...['L', 'R'].map(side => {
+      ends.replaceChildren(el('div', { class: 'title' }, many() ? 'Ends of wall ' + (w + 1) : 'Ends of the wall'), ...['L', 'R'].map(side => {
         const ji = side === 'R' ? (w < k.set.joints.length ? w : -1) : w - 1, shared = ji >= 0, mine = side === 'R' ? 0 : 1, other = side === 'R' ? w + 2 : w;
         const own = !shared || k.set.joints[ji] === mine, c = shared ? C.jointCorner(k.set, ji) : st['corner' + side], id = 'c' + w + side;
         const along = own ? 'width' : 'legB', across = own ? 'legB' : 'width', gap = 'gap' + side;
@@ -4956,6 +6640,8 @@ function bdSendToSelections(base, token, toApp) {
         check('Stands on the floor', st.floor, on => all('floor', on)), check('Back panels', st.backing, on => all('backing', on)), check('Lights', st.lights, on => all('lights', on)));
     }
 
+    const room = closet ? null : kitchenPanels({ k: k, choices: choices, w: () => w, lays: () => lays, change: change, draw: draw, toRun: toRun, label: label, check: check, choose: choose, length: length, tool: tool });
+    extra.hidden = true;
     const name = myName() ? null : el('input', { maxlength: 60, autocomplete: 'name', placeholder: 'Your name' });
     const note = el('textarea', { rows: 2, maxlength: 600, placeholder: 'Anything to know about it (optional)', oninput: () => { k.note = note.value; keep(); sendButton.disabled = lays.some(l => l.errors.length); } });
     note.value = k.note || '';
@@ -4982,7 +6668,7 @@ function bdSendToSelections(base, token, toApp) {
           : newer ? (sent ? sent.by + ' sent a design for this room after you started yours. Sending yours replaces it.' : 'The design you started from has been reviewed since.')
             : k.resumed ? 'These are your changes from before. They haven\'t been sent.' : 'You\'re starting from the design ' + sent.by + ' sent. Sending yours replaces it.',
         k.resumed ? el('div', null, el('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', onclick: () => { if (confirm('Start over? Your changes will be lost.')) { designDraft(design, null); v.work = fresh(); render(); } } }, 'Start over')) : null) : null,
-      tabs, el('div', { class: 'designsheet' }, front, plan), tools, notes, section, ends, whole,
+      tabs, el('div', { class: 'designsheet' }, front, plan), tools, notes, section, ends, extra, whole,
       el('div', { class: 'card dbox' }, el('div', { class: 'title' }, 'Send it'), el('div', { class: 'meta' }, state.role === 'team' ? 'It waits for you in Selections Sync. Nothing is built until you accept it there.' : 'Ballew Designs looks at it before anything changes in the plans.'),
         name ? label('Your name', name) : null, label('Note', note), sendButton)
     ].filter(Boolean));
