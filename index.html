@@ -413,8 +413,10 @@
   .planwrap { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; max-height: calc(100vh - 150px);
     -webkit-overflow-scrolling: touch; }
   .planstage { position: relative; width: 100%; }
-  .planstage img.plan { display: block; width: 100%; height: auto; cursor: zoom-in; }
-  .planwrap.zoomed .planstage img.plan { cursor: zoom-out; }
+  .planstage img.plan, .planstage canvas.plan { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .sheetlist .card { margin-top: 8px; }
+  .sheetno { min-width: 4.5em; }
+  .planwrap.zoomed .planstage .plan { cursor: zoom-out; }
   svg.planrooms { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   svg.planrooms .room { pointer-events: visiblePainted; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; fill-opacity: .18; stroke-opacity: .7; }
   svg.planrooms .room.done { fill: #2e8b57; stroke: #2e8b57; }
@@ -807,7 +809,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-901d4d3823.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-0f893ca9b0.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3014,7 +3016,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -3531,7 +3533,7 @@ function bdSendToSelections(base, token, toApp) {
     const view = v ? v.view : '';
     const inProject = !!state.project && state.stack.some(x => x.view === 'rooms');
     // Pictures, the walk-through and the browser button's small window need the height: their name goes in the bar.
-    const compact = !!state.capture || /^(plan|elev|walk)$/.test(view);
+    const compact = !!state.capture || /^(plan|elev|walk|sheet)$/.test(view);
     const deep = state.stack.length > 1;
     const word = el(compact ? 'h1' : 'div', { class: 'brand' },
       compact ? title : inProject && view !== 'rooms' ? projectTitle() : 'Ballew Designs',
@@ -3576,9 +3578,10 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // The project's main screens, always one tap apart.
-  const NAV_VIEWS = /^(rooms|moods|packages|schedule|vendors|specs|lumber)$/;
+  const NAV_VIEWS = /^(rooms|planset|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
+    if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
     if (moodRooms().length) items.push(['moods', 'Mood boards']);
     if (!looking()) items.push(['schedule', 'Schedule']);
     if (specs().length) items.push(['specs', 'Exterior & construction']);
@@ -3637,6 +3640,8 @@ function bdSendToSelections(base, token, toApp) {
       case 'usage': return renderUsage(main, v);
       case 'install': return renderInstall(main);
       case 'plan': return renderPlan(main, v);
+      case 'planset': return renderPlanSet(main);
+      case 'sheet': return renderSheet(main, v);
       case 'elev': return renderElevation(main, v);
       case 'designs': return renderDesigns(main);
       case 'design': return renderDesign(main, v);
@@ -3908,6 +3913,149 @@ function bdSendToSelections(base, token, toApp) {
 
   /** A small screen: pictures open closer in. */
   function isNarrow() { return window.innerWidth < 700; }
+
+  // ───────────── the plan set (the builder's and the team's links) ─────────────
+  // Selections Sync saves the drawings as one PDF, in parts. They're fetched once, joined, and kept on the device until a
+  // newer set is sent, so the sheets open on a job site without waiting (or without a signal).
+
+  function planSet() { return (state.role === 'team' || looking()) && state.project && state.project.planSet || null; }
+  function megabytes(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }
+
+  function planSetCard() {
+    const s = planSet();
+    return s && el('button', { class: 'card sched', onclick: () => go({ view: 'planset' }) },
+      cardIcon('file'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Plan set: ' + s.issue),
+        el('div', { class: 'meta' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets') + ', sent ' + friendlyDate(s.sentAt)),
+        state.role === 'team' ? el('div', { class: 'meta' }, 'On the builder\'s link. The owners don\'t see it.') : null),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  let planFile = null;   // { key, bytes: Promise<Uint8Array>, doc: Promise }: the set that's open
+  let planTold = null;   // shows how much has arrived, on the screen that's waiting
+
+  function planBytes() {
+    const s = planSet(), project = state.project, key = 'planset:' + project.folderId + ':' + s.stamp, last = 'bd-planset:' + project.folderId;
+    if (planFile && planFile.key === key) return planFile.bytes;
+    if (planFile && planFile.doc) planFile.doc.then(d => d.destroy()).catch(() => {});
+    const mine = planFile = { key: key, bytes: null, doc: null };
+    let got = 0;
+    const part = n => picCall('apiPlanSet', BOOT.token, project.folderId, s.stamp, n).then(text => {
+      if (!text) throw new Error('This set is still being uploaded. Try again in a few minutes.');
+      const raw = atob(text), out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      got += out.length;
+      if (planTold) planTold(Math.min(99, Math.round(got / s.bytes * 100)));
+      return out;
+    });
+    mine.bytes = picStore.get(key).then(kept => kept || Promise.all(Array.from({ length: s.parts }, (x, n) => part(n))).then(parts => {
+      const all = new Uint8Array(parts.reduce((t, p) => t + p.length, 0));
+      let at = 0;
+      parts.forEach(p => { all.set(p, at); at += p.length; });
+      if (all.length !== s.bytes) throw new Error('Part of the set is missing. Try again in a few minutes.');
+      picStore.put(key, all);
+      try {   // the set before this one goes
+        const old = localStorage.getItem(last);
+        if (old && old !== key) picStore.remove(old);
+        localStorage.setItem(last, key);
+      } catch (e) { /* private mode */ }
+      return all;
+    }));
+    mine.bytes.catch(() => { if (planFile === mine) planFile = null; });
+    return mine.bytes;
+  }
+
+  function planDoc() {
+    return planBytes().then(bytes => {
+      const mine = planFile;
+      if (!mine.doc) {
+        mine.doc = loadPdfReader().then(lib => lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise);
+        mine.doc.catch(() => { mine.doc = null; });
+      }
+      return mine.doc;
+    });
+  }
+
+  /** Saves the PDF: a phone's own Share sheet (Files, Mail, Print), else a download. */
+  function savePlanSet(button) {
+    const s = planSet(), text = button.textContent;
+    button.disabled = true;
+    planTold = n => { button.textContent = 'Getting it… ' + n + '%'; };
+    planBytes().then(bytes => {
+      const file = new File([bytes], s.file, { type: 'application/pdf' });
+      if (isPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
+        return navigator.share({ files: [file] }).catch(err => {
+          if (err.name === 'NotAllowedError') toast('It\'s ready. Tap the button once more to save it.');   // the tap was too long ago
+          else if (err.name !== 'AbortError') throw err;
+        });
+      }
+      const url = URL.createObjectURL(file), a = el('a', { href: url, download: s.file });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }).catch(err => toast('The plan set didn\'t download. ' + errorText(err)))
+      .then(() => { planTold = null; button.disabled = false; button.textContent = text; });
+  }
+
+  function renderPlanSet(main) {
+    const s = planSet();
+    if (!s) { back(); return; }
+    setHeader('Plan set: ' + s.issue, 'Sent ' + friendlyDate(s.sentAt));
+    if (s.note) main.appendChild(el('div', { class: 'banner' }, s.note));
+    main.appendChild(el('p', { class: 'hint' }, state.role === 'team'
+      ? 'This is what the builder\'s link shows. To replace it, tick “Send plan set to the builder” in Selections Sync. The owners don\'t see it.'
+      : 'This is the current set from Ballew Designs. Tap a sheet to look at it.'));
+    main.appendChild(el('button', { class: 'btn primary', onclick: e => savePlanSet(e.currentTarget) }, 'Download the PDF (' + megabytes(s.bytes) + ')'));
+    main.appendChild(el('h2', { class: 'section' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets')));
+    main.appendChild(el('div', { class: 'sheetlist' }, s.sheets.map((x, i) => el('button', { class: 'card', onclick: () => go({ view: 'sheet', index: i }) },
+      el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), el('span', { class: 'chev' }, '›')))));
+  }
+
+  /** One sheet, full width: − / + to zoom, ‹ › to step through the set. */
+  function renderSheet(main, v) {
+    const s = planSet(), sheet = s && s.sheets[v.index];
+    if (!sheet) { back(); return; }
+    setHeader(sheet.number + ' ' + sheet.name, s.issue + ' · ' + (v.index + 1) + ' of ' + s.sheets.length);
+    const wait = el('div', null, 'Opening the plan set…');
+    const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, loadingLogo(), wait)), stage = el('div', { class: 'planstage' });
+    let zoom = 1;
+    const setZoom = (z, at) => {
+      const box = holder.getBoundingClientRect(), px = at ? at.clientX - box.left : holder.clientWidth / 2, py = at ? at.clientY - box.top : holder.clientHeight / 2;
+      const fx = (holder.scrollLeft + px) / (stage.offsetWidth || 1), fy = (holder.scrollTop + py) / (stage.offsetHeight || 1);
+      zoom = Math.max(1, Math.min(10, z));
+      stage.style.width = (zoom * 100) + '%';
+      holder.classList.toggle('zoomed', zoom > 1);
+      requestAnimationFrame(() => {
+        holder.scrollLeft = fx * stage.offsetWidth - holder.clientWidth / 2;
+        holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2;
+      });
+    };
+    const step = d => { state.stack[state.stack.length - 1] = { view: 'sheet', index: (v.index + d + s.sheets.length) % s.sheets.length }; render(); };
+    main.appendChild(el('div', { class: 'planctl' },
+      s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(-1) }, '‹ Prev') : null,
+      s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(1) }, 'Next ›') : null,
+      el('button', { class: 'btn ghost', 'aria-label': 'Smaller', onclick: () => setZoom(zoom / 1.6) }, '−'),
+      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+')));
+    main.appendChild(holder);
+    planTold = n => { wait.textContent = 'Opening the plan set… ' + n + '%'; };
+    planDoc().then(async doc => {
+      if (current() !== v) return;
+      if (doc.numPages !== s.sheets.length) throw new Error('Its pages don\'t match the sheet list. Download the PDF instead.');
+      const page = await doc.getPage(v.index + 1), one = page.getViewport({ scale: 1 });
+      // As sharp as phones allow: they refuse a picture of more than about 16 million dots.
+      const view = page.getViewport({ scale: Math.min(4800 / one.width, Math.sqrt(16e6 / (one.width * one.height))) });
+      const canvas = el('canvas', { class: 'plan', role: 'img', 'aria-label': sheet.number + ' ' + sheet.name });
+      canvas.width = Math.floor(view.width);
+      canvas.height = Math.floor(view.height);
+      await page.render({ canvas: canvas, canvasContext: canvas.getContext('2d'), viewport: view }).promise;
+      page.cleanup();
+      if (current() !== v) { canvas.width = canvas.height = 0; return; }
+      canvas.addEventListener('click', e => setZoom(zoom > 1 ? 1 : 3, e));
+      stage.replaceChildren(canvas);
+      holder.replaceChildren(stage);
+    }).catch(err => { if (current() === v) holder.replaceChildren(retryBox('The sheet didn\'t open. ' + errorText(err))); });
+  }
 
   // ───────────── 3D walk-through (Enscape) ─────────────
 
@@ -4234,7 +4382,7 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [designsCard(), estimateCard(), budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [planSetCard(), designsCard(), estimateCard(), budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (!looking()) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
@@ -11079,6 +11227,7 @@ function bdSendToSelections(base, token, toApp) {
     spec: ['exterior line changed', 'exterior lines changed', 'Changed the line'], board: ['mood board', 'mood boards', 'Arranged the mood board'],
     schedule: ['schedule change', 'schedule changes', 'Changed the schedule'], estimate: ['estimate change', 'estimate changes', 'Changed the builder\'s estimate'],
     vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
+    plans: ['look at the plan set', 'looks at the plan set', 'Opened the plan set'],
     walk: ['walk-through change', 'walk-through changes', 'Changed the 3D walk-through'], people: ['link change', 'link changes', 'Changed a person\'s link'], designed: ['room design', 'room designs', 'Sent a room design'], design: ['designing turned on or off', 'designing turned on or off', 'Changed who can design']
   };
   const ROLE_NAME = { team: 'Team', owner: 'Owner', builder: 'Builder' };
