@@ -420,7 +420,7 @@
   .measbar strong { font-size: 22px; }
   .measbar form { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .measbar input { max-width: 11em; }
-  .planwrap.measuring .planstage .plan { cursor: crosshair; }
+  .planwrap.measuring .planstage .plan, .planwrap.measuring.zoomed .planstage .plan { cursor: crosshair; }
   svg.measline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   svg.measline line { stroke: #d6336c; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
   .measdot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; cursor: grab; touch-action: none; }
@@ -428,6 +428,28 @@
   .measdot::before { left: 21px; top: 8px; width: 2px; height: 28px; }
   .measdot::after { top: 21px; left: 8px; height: 2px; width: 28px; }
   .sheetlist .card { margin-top: 8px; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pinno { flex: none; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: #e4572e; color: #fff; font: 700 13px/26px var(--sans); text-align: center; }
+  .pinno.done { background: #8a857c; }
+  .planstage .pin { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .planstage .pin span { min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; background: #e4572e; color: #fff; font: 700 13px/22px var(--sans); text-align: center; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
+  .planstage .pin.done span { background: #8a857c; opacity: .75; }
+  .planstage .pin.on span { box-shadow: 0 0 0 4px rgba(228,87,46,.4), 0 1px 5px rgba(0,0,0,.4); opacity: 1; }
+  .planstage .pin.new { pointer-events: none; } .planstage .pin.new span { background: var(--brand); }
+  .planwrap.measuring .pin { pointer-events: none; opacity: .5; }
+  .planwrap.asking .planstage .plan, .planwrap.asking.zoomed .planstage .plan { cursor: crosshair; }
+  .askbar { margin: 0 0 10px; max-height: 48vh; overflow: auto; } .askbar[hidden] { display: none; }
+  .askbar .comments { margin: 0; }
+  .threadhead { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 8px; } .threadhead .grow { flex: 1; min-width: 0; } .threadhead .btn { width: auto; margin: 0; padding: 4px 12px; }
+  .thread > .btn.secondary { width: auto; margin-top: 8px; }
+  .askform { display: flex; flex-direction: column; gap: 8px; }
+  .askbtns { display: flex; flex-wrap: wrap; gap: 8px; } .askbtns .btn { width: auto; margin: 0; }
+  .asklook img { max-height: 120px; border-radius: 8px; display: block; }
+  .saidpic { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .saidpic img { display: block; max-height: 140px; max-width: 100%; border-radius: 8px; } .saidpic.big img { max-height: none; }
+  .feature { cursor: pointer; } .feature input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--brand); } .feature select { width: auto; max-width: 46%; flex: none; }
+  #printsheet.helpprint { font-size: 12.5px; line-height: 1.45; } #printsheet.helpprint section { break-inside: avoid; margin-top: 12px; } #printsheet.helpprint ul { margin: 0; padding-left: 18px; }
+  .help h2 { margin: 22px 0 6px; } .help ul { margin: 0; padding-left: 20px; } .help li { margin: 5px 0; line-height: 1.45; }
   .sheetno { min-width: 4.5em; }
   .planwrap.zoomed .planstage .plan { cursor: zoom-out; }
   svg.planrooms { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -478,6 +500,7 @@
   .elevname { font-size: 13px; font-weight: 600; padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .planctl { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .planctl .btn.ghost { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; min-width: 40px; }
+  @media (max-width: 430px) { .planctl { gap: 4px; } .planctl .btn.ghost { padding: 6px 9px; min-width: 36px; font-size: 14px; } }
   .seg.where { margin-bottom: 8px; }
   .walkwrap { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .walkwrap iframe { display: block; width: 100%; height: calc(100vh - 170px); height: calc(100dvh - 170px); min-height: 320px; border: 0; background: #2b2b2b; }
@@ -822,7 +845,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-71924c1162.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8ed3bc3ff2.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3029,7 +3052,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History|Features)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -3039,7 +3062,7 @@ function bdSendToSelections(base, token, toApp) {
   function call(fn, ...args) {
     if (READ_ONLY.test(fn)) return ask(fn, ...args);
     // Something is being saved: the copy of the project kept on this device is out of date from now until it's read again.
-    if (/^api(SavePerson|PersonLink|PersonDesign|TeamLink|OwnerLink|BuilderLink)$/.test(fn)) return ask(fn, ...args);   // links aren't part of a project
+    if (/^api(SavePerson|PersonLink|PersonDesign|TeamLink|OwnerLink|BuilderLink|SetFeature)$/.test(fn)) return ask(fn, ...args);   // links aren't part of a project
     const changed = () => { kept.changed(args[1]); readAgainSoon(); };
     changed();
     return ask(fn, ...args).then(r => { changed(); return r; }, err => { changed(); throw err; });
@@ -3556,7 +3579,7 @@ function bdSendToSelections(base, token, toApp) {
     header.replaceChildren(...[
       el('img', { class: 'heron' + (deep ? ' deep' : ''), src: HERON, alt: '' }),
       deep ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
-      word, nav, ...(actions || []), inProject && !state.capture && !NO_REFRESH.test(view) ? refreshButton() : null
+      word, nav, ...(actions || []), compact || /^(help|loading|link)$/.test(view) ? null : el('button', { onclick: () => go({ view: 'help' }) }, 'Help'), inProject && !state.capture && !NO_REFRESH.test(view) ? refreshButton() : null
     ].filter(Boolean));
 
     main.querySelectorAll('.pagehead').forEach(x => x.remove());
@@ -3566,7 +3589,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
     return el('button', { class: 'refresh' + (checking && state.project && checking === state.project.folderId ? ' busy' : ''), type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
@@ -3596,7 +3619,7 @@ function bdSendToSelections(base, token, toApp) {
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
     if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
     if (moodRooms().length) items.push(['moods', 'Mood boards']);
-    if (!looking()) items.push(['schedule', 'Schedule']);
+    if (!looking() && may('schedule')) items.push(['schedule', 'Schedule']);
     if (specs().length) items.push(['specs', 'Exterior & construction']);
     if (vendorLines().length || state.role === 'team') items.push(['vendors', looking() ? 'Suppliers' : 'Where to shop']);
     if (lumber()) items.push(['lumber', 'Lumber']);
@@ -3613,11 +3636,11 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|handed|share|people|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
-  /** The builder's link: everything to look at, nothing to change. (The server refuses changes too.) */
+  /** The builder's link: everything to look at, nothing to change but questions on the plans. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -3651,6 +3674,9 @@ function bdSendToSelections(base, token, toApp) {
       case 'share': return renderShare(main);
       case 'people': return renderPeople(main);
       case 'usage': return renderUsage(main, v);
+      case 'features': return renderFeatures(main, v);
+      case 'help': return renderHelp(main);
+      case 'planpin': return renderPlanPin(main, v);
       case 'install': return renderInstall(main);
       case 'plan': return renderPlan(main, v);
       case 'planset': return renderPlanSet(main);
@@ -3940,7 +3966,8 @@ function bdSendToSelections(base, token, toApp) {
       cardIcon('file'),
       el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Plan set: ' + s.issue),
         el('div', { class: 'meta' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets') + ', sent ' + friendlyDate(s.sentAt)),
-        state.role === 'team' ? el('div', { class: 'meta' }, 'On the builder\'s link. The owners don\'t see it.') : null),
+        state.role === 'team' ? el('div', { class: 'meta' }, 'On the builder\'s link. The owners don\'t see it.') : null,
+        pinsForMe().length ? el('div', null, el('span', { class: 'chip sent' }, pinsForMe().length + (state.role === 'team' ? (pinsForMe().length === 1 ? ' question needs' : ' questions need') + ' a reply' : pinsForMe().length === 1 ? ' question answered' : ' questions answered'))) : null),
       el('span', { class: 'chev' }, '›'));
   }
 
@@ -4018,11 +4045,111 @@ function bdSendToSelections(base, token, toApp) {
     if (s.note) main.appendChild(el('div', { class: 'banner' }, s.note));
     main.appendChild(el('p', { class: 'hint' }, state.role === 'team'
       ? 'This is what the builder\'s link shows. To replace it, tick “Send plan set to the builder” in Selections Sync. The owners don\'t see it.'
-      : 'This is the current set from Ballew Designs. Tap a sheet to look at it.'));
+      : 'This is the current set from Ballew Designs. Tap a sheet to look at it.' + (state.project.planPins ? ' To ask about something, open its sheet, tap Ask, then tap the spot.' : '')));
     main.appendChild(el('button', { class: 'btn primary', onclick: e => savePlanSet(e.currentTarget) }, 'Download the PDF (' + megabytes(s.bytes) + ')'));
+    pinList(main);
     main.appendChild(el('h2', { class: 'section' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets')));
     main.appendChild(el('div', { class: 'sheetlist' }, s.sheets.map((x, i) => el('button', { class: 'card', onclick: () => go({ view: 'sheet', index: i }) },
-      el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), el('span', { class: 'chev' }, '›')))));
+      el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), openOn(i) ? el('span', { class: 'chip pending' }, openOn(i) + ' open') : null, el('span', { class: 'chev' }, '›')))));
+  }
+
+  // Questions on the plans: a numbered pin on a sheet and what's been said about it, between the builder and the team.
+
+  /** Whether a part of the page is on for this link (the team sets it under Links; the team itself sees everything). */
+  function may(key) { return !((state.project && state.project.off) || []).includes(key); }
+  function pins() { return (state.project && state.project.planPins) || []; }
+  function lastSaid(p) { return p.says[p.says.length - 1]; }
+  /** Open, and the other side spoke last. */
+  function pinsForMe() { return pins().filter(p => !p.done && lastSaid(p).role !== state.role); }
+  function openOn(index) { return pins().filter(p => p.at === index && !p.done).length; }
+  function pinPlace(p) { return [p.number, p.name].filter(Boolean).join(' ') + (p.at < 0 ? ' (' + p.issue + ', not in this set)' : ''); }
+  function pinChip(p) {
+    return p.done ? el('span', { class: 'chip done' }, 'Settled') : lastSaid(p).role === 'builder'
+      ? el('span', { class: 'chip pending' }, state.role === 'team' ? 'Needs a reply' : 'Waiting for a reply') : el('span', { class: 'chip needs' }, 'Answered');
+  }
+
+  function pinList(main) {
+    if (!state.project.planPins) return;
+    const card = p => el('button', { class: 'card', onclick: () => go(p.at < 0 ? { view: 'planpin', id: p.id } : { view: 'sheet', index: p.at, pin: p.id }) },
+      el('span', { class: 'pinno' + (p.done ? ' done' : '') }, p.n),
+      el('div', { class: 'grow' }, el('div', { class: 'title clamp' }, p.says[0].text), el('div', { class: 'meta' }, pinPlace(p) + ' · ' + p.says[0].by + ', ' + friendlyDate(p.says[0].at) + (p.says.length > 1 ? ' · ' + (p.says.length - 1) + (p.says.length === 2 ? ' reply' : ' replies') : ''))),
+      pinChip(p), el('span', { class: 'chev' }, '›'));
+    const mine = pinsForMe(), open = pins().filter(p => !p.done).sort((a, b) => mine.includes(b) - mine.includes(a) || b.n - a.n), settled = pins().filter(p => p.done).reverse();
+    if (!open.length && !settled.length) return;
+    main.appendChild(el('h2', { class: 'section' }, 'Questions'));
+    main.appendChild(open.length ? el('div', { class: 'sheetlist' }, open.map(card)) : el('p', { class: 'hint' }, 'Nothing open.'));
+    if (settled.length) main.appendChild(el('details', { class: 'decided' }, el('summary', null, 'Settled (' + settled.length + ')'), el('div', { class: 'sheetlist' }, settled.map(card))));
+  }
+
+  /** A box to write in, with a photo. where: { id } or { stamp, sheet, x, y }, read when it's sent. sent(all the questions). */
+  function askForm(where, hint, button, sent, cancel) {
+    const text = el('textarea', { rows: 2, maxlength: 2000, placeholder: hint, 'aria-label': hint }), known = myName();
+    const name = el('input', { type: 'text', value: known, maxlength: 60, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
+    const error = el('div'), look = el('div', { class: 'asklook' }), send = el('button', { class: 'btn primary', type: 'submit' }, button);
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    let photo = null;
+    const show = () => look.replaceChildren(...(photo ? [el('img', { src: photo.dataUrl, alt: 'Your photo' }), el('button', { class: 'btn ghost', type: 'button', onclick: () => { photo = null; show(); } }, 'Remove')] : []));
+    const failed = err => { error.replaceChildren(el('div', { class: 'error' }, errorText(err))); send.disabled = false; send.textContent = button; };
+    file.addEventListener('change', () => {
+      const chosen = file.files && file.files[0];
+      file.value = '';
+      if (chosen) pickPhoto(chosen).then(r => { if (r) { photo = r; state.typed = true; show(); } }).catch(() => failed('That photo couldn\'t be opened. Use a JPG or PNG.'));
+    });
+    return el('form', { class: 'askform', onsubmit: e => {
+      e.preventDefault();
+      if (!text.value.trim()) { text.focus(); return; }
+      if (!name.value.trim()) { failed('Please enter your name.'); name.focus(); return; }
+      keepName(name.value.trim());
+      send.disabled = true;
+      send.textContent = 'Sending…';
+      error.replaceChildren();
+      const project = state.project;
+      call('apiPlanAsk', BOOT.token, project.folderId, where, text.value, photo ? photo.dataUrl.split(',')[1] : '', name.value.trim()).then(all => {
+        project.planPins = all;
+        state.typed = false;
+        sent(all);
+      }).catch(failed);
+    } }, text, known ? null : name, look, error, el('div', { class: 'askbtns' }, send,
+      el('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, 'Add a photo'), cancel ? el('button', { class: 'btn ghost', type: 'button', onclick: cancel }, 'Cancel') : null), file);
+  }
+
+  /** One question with its replies. changed(): it was replied to, settled or deleted. */
+  function pinThread(p, changed, close) {
+    const error = el('div'), folderId = state.project.folderId;
+    const act = (button, promise) => {
+      button.disabled = true;
+      promise.then(all => { state.project.planPins = all; state.typed = false; changed(); }).catch(err => { button.disabled = false; error.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
+    };
+    const said = (m, i) => {
+      const mine = state.role === 'team' || (m.role === 'builder' && i === p.says.length - 1 && (!state.me || m.by === state.me.name));
+      const picture = m.photo ? el('button', { class: 'saidpic', type: 'button', 'aria-label': 'Open the photo' }, 'Loading the photo…') : null;
+      if (picture) picCall('apiPhoto', BOOT.token, folderId, m.photo).then(src => {
+        if (!src) { picture.textContent = 'The photo isn\'t here yet.'; return; }
+        const big = () => picture.classList.toggle('big');
+        picture.replaceChildren(el('img', { src: src, alt: 'Photo from ' + m.by }));
+        picture.onclick = big;
+      }).catch(() => { picture.textContent = 'The photo didn\'t load.'; });
+      return el('div', { class: 'comment' + (m.role === 'team' ? ' team' : '') },
+        el('div', { class: 'meta' }, el('strong', null, m.by), m.role === 'team' ? ' · Ballew Designs' : ' · Builder', ' · ' + friendlyDate(m.at),
+          mine ? el('button', { class: 'btn ghost linkbtn del', type: 'button', 'aria-label': 'Delete this message', onclick: e => {
+            if (confirm(p.says.length === 1 ? 'Delete this question?' : 'Delete this message?')) act(e.currentTarget, call('apiPlanDelete', BOOT.token, folderId, p.id, m.id));
+          } }, '×') : null),
+        el('div', { class: 'pre' }, m.text), picture);
+    };
+    return el('section', { class: 'comments thread' },
+      el('div', { class: 'threadhead' }, el('span', { class: 'pinno' + (p.done ? ' done' : '') }, p.n), el('div', { class: 'grow' }, pinPlace(p)), pinChip(p),
+        close ? el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Close', onclick: close }, '×') : null),
+      el('div', { class: 'list' }, p.says.map(said)), error,
+      askForm({ id: p.id }, p.done && looking() ? 'Not settled? Reply to open it again' : 'Reply', 'Send', changed),
+      state.role === 'team' ? el('button', { class: 'btn secondary', type: 'button', onclick: e => act(e.currentTarget, call('apiPlanDone', BOOT.token, folderId, p.id, !p.done)) }, p.done ? 'Open it again' : 'Mark as settled') : null);
+  }
+
+  /** A question whose sheet isn't in the current set. */
+  function renderPlanPin(main, v) {
+    const p = pins().find(x => x.id === v.id);
+    if (!p) { back(); return; }
+    setHeader('Question ' + p.n, 'Plan set');
+    main.appendChild(pinThread(p, () => render()));
   }
 
   // Measuring: two taps on a sheet give the distance between them. Revit says where each drawing sits on the sheet and its
@@ -4071,7 +4198,7 @@ function bdSendToSelections(base, token, toApp) {
     return (views || []).filter(v => v.scale > 0 && inside(v, a) && inside(v, b)).sort((m, n) => area(m) - area(n))[0];
   }
 
-  /** One sheet, full width: − / + to zoom, ‹ › to step through the set, Measure for a distance. */
+  /** One sheet, full width: − / + to zoom, ‹ › to step through the set, Measure for a distance, Ask to pin a question. */
   function renderSheet(main, v) {
     const s = planSet(), sheet = s && s.sheets[v.index];
     if (!sheet) { back(); return; }
@@ -4090,13 +4217,13 @@ function bdSendToSelections(base, token, toApp) {
         holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2;
       });
     };
-    const step = d => { state.stack[state.stack.length - 1] = { view: 'sheet', index: (v.index + d + s.sheets.length) % s.sheets.length }; render(); };
+    const step = d => { if (!stopAsking()) return; state.stack[state.stack.length - 1] = { view: 'sheet', index: (v.index + d + s.sheets.length) % s.sheets.length }; render(); };
     // ── measuring ──
     const known = 'bd-scale:' + state.project.folderId + ':' + s.stamp + ':' + v.index;
     const bar = el('div', { class: 'banner measbar', hidden: true, 'aria-live': 'polite' }), line = svgEl('svg', { class: 'measline', viewBox: '0 0 1 1', preserveAspectRatio: 'none' });
     let points = [], measuring = false, paper = null, setting = false;   // paper: the page in inches; setting: these two points set the scale
     const own = () => { try { return Number(localStorage.getItem(known)) || 0; } catch (e) { return v.scale || 0; } };
-    const toggle = el('button', { class: 'btn ghost', 'aria-pressed': 'false', onclick: () => { measuring = !measuring; points = []; setting = false; showMeasure(); } }, 'Measure');
+    const toggle = el('button', { class: 'btn ghost', 'aria-pressed': 'false', onclick: () => { if (!stopAsking()) return; measuring = !measuring; points = []; setting = false; showMeasure(); } }, 'Measure');
     const place = e => {
       const b = stage.getBoundingClientRect();
       return { x: Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)), dot: paper.w / b.width };
@@ -4165,7 +4292,63 @@ function bdSendToSelections(base, token, toApp) {
       drawPoints();
       say();
     }
+    // ── questions ──
+    const askbar = el('div', { class: 'banner askbar', hidden: true });
+    let asking = false, spot = null, open = v.pin || '';   // spot: where a new one goes; open: the one being read
+    const askButton = state.project.planPins ? el('button', { class: 'btn ghost', 'aria-pressed': 'false', onclick: () => {
+      if (asking) { stopAsking(); return; }
+      if (!stopAsking()) return;
+      if (measuring) { measuring = false; points = []; showMeasure(); }
+      asking = true;
+      showAsk();
+    } }, looking() ? 'Ask' : 'Comment') : null;
+    /** Puts away what's open; false when something typed is kept. */
+    function stopAsking() {
+      if (state.typed && !askbar.hidden && !confirm('Leave without sending what you typed?')) return false;
+      state.typed = false;
+      asking = false;
+      spot = null;
+      open = '';
+      showAsk();
+      return true;
+    }
+    function drawPins() {
+      stage.querySelectorAll('.pin').forEach(p => p.remove());
+      pins().filter(p => p.at === v.index).forEach(p => stage.appendChild(el('button', {
+        class: 'pin' + (p.done ? ' done' : '') + (p.id === open ? ' on' : ''), type: 'button', style: 'left:' + p.x * 100 + '%;top:' + p.y * 100 + '%', 'aria-label': 'Question ' + p.n + ': ' + p.says[0].text,
+        onclick: () => { if (p.id === open || !stopAsking()) return; if (measuring) { measuring = false; points = []; showMeasure(); } open = p.id; showAsk(); }
+      }, el('span', null, p.n))));
+      if (spot) stage.appendChild(el('div', { class: 'pin new', style: 'left:' + spot.x * 100 + '%;top:' + spot.y * 100 + '%' }, el('span', null, '?')));
+    }
+    function showAsk() {
+      const p = open && pins().find(x => x.id === open);
+      if (askButton) askButton.setAttribute('aria-pressed', String(asking));
+      holder.classList.toggle('asking', asking);
+      askbar.hidden = !p && !asking;
+      askbar.replaceChildren(...(p ? [pinThread(p, () => showAsk(), stopAsking)] : !asking ? [] : !spot ? ['Tap the spot on the sheet.'] : [
+        el('div', { class: 'hint' }, 'Tap somewhere else to move the pin.'),
+        askForm(spot, looking() ? 'What\'s your question?' : 'Your comment for the builder', looking() ? 'Send question' : 'Send comment', all => { asking = false; spot = null; open = all[all.length - 1].id; showAsk(); toast(looking() ? 'Sent to Ballew Designs.' : 'Sent. It\'s on the builder\'s link.'); }, stopAsking)]));
+      drawPins();
+      // The drawing takes the height that's left, so the pin and what's said about it are both in view.
+      requestAnimationFrame(() => {
+        holder.style.maxHeight = askbar.hidden ? '' : Math.max(260, window.innerHeight - (holder.getBoundingClientRect().top + window.scrollY) - 16) + 'px';
+        if (p && zoom > 1) centerPin(p);
+      });
+    }
+    const centerPin = p => { holder.scrollLeft = p.x * stage.offsetWidth - holder.clientWidth / 2; holder.scrollTop = p.y * stage.offsetHeight - holder.clientHeight / 2; };
+    /** Brings a question's pin to the middle. */
+    const showPin = p => {
+      zoom = 3;
+      stage.style.width = '300%';
+      holder.classList.add('zoomed');
+      requestAnimationFrame(() => centerPin(p));
+    };
     const tapped = e => {
+      if (asking) {
+        const at = place(e);
+        if (spot) { spot.x = at.x; spot.y = at.y; drawPins(); } else { spot = { stamp: s.stamp, sheet: v.index, x: at.x, y: at.y }; showAsk(); }
+        return;
+      }
       if (!measuring) { setZoom(zoom > 1 ? 1 : 3, e); return; }
       if (points.length === 2) points = [];
       points.push(place(e));
@@ -4177,8 +4360,9 @@ function bdSendToSelections(base, token, toApp) {
       s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(-1) }, '‹ Prev') : null,
       s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(1) }, 'Next ›') : null,
       el('button', { class: 'btn ghost', 'aria-label': 'Smaller', onclick: () => setZoom(zoom / 1.6) }, '−'),
-      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+'), toggle));
+      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+'), may('measure') ? toggle : null, askButton));
     main.appendChild(bar);
+    main.appendChild(askbar);
     main.appendChild(holder);
     planTold = n => { wait.textContent = 'Opening the plan set… ' + n + '%'; };
     planDoc().then(async doc => {
@@ -4197,6 +4381,9 @@ function bdSendToSelections(base, token, toApp) {
       paper = { w: one.width / 72, h: one.height / 72 };
       stage.replaceChildren(canvas, line);
       holder.replaceChildren(stage);
+      showAsk();
+      const from = v.pin && pins().find(p => p.id === v.pin && p.at === v.index);
+      if (from) showPin(from);
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox('The sheet didn\'t open. ' + errorText(err))); });
   }
 
@@ -4525,8 +4712,8 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [planSetCard(), designsCard(), estimateCard(), budgetCard(), looking() ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
-    if (!looking()) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
+    [planSetCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    if (!looking() && may('colors')) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
       side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
@@ -10359,7 +10546,7 @@ function bdSendToSelections(base, token, toApp) {
       if (looking()) main.appendChild(el('p', { class: 'hint' }, MEASURED));
       main.appendChild(el('div', { class: 'list cols' }, more.map(specCard)));
     }
-    if (!looking()) main.appendChild(commentBox('sys:' + s.name));
+    if (!looking() && may('comments')) main.appendChild(commentBox('sys:' + s.name));
   }
 
   function renderSpec(main, v) {
@@ -10415,7 +10602,7 @@ function bdSendToSelections(base, token, toApp) {
       return;
     }
     // A structure line is talked about with the rest of its part; a finish on its own.
-    main.appendChild(commentBox(l.section === 'Construction' ? 'sys:' + l.system : l.id));
+    if (may('comments')) main.appendChild(commentBox(l.section === 'Construction' ? 'sys:' + l.system : l.id));
   }
 
   function commentBox(on) {
@@ -11252,6 +11439,7 @@ function bdSendToSelections(base, token, toApp) {
     const folderId = state.project.folderId;
     main.appendChild(el('button', { class: 'card', onclick: () => go({ view: 'usage', project: folderId }) }, cardIcon('people'),
       el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Who\'s been using it'), el('div', { class: 'meta' }, 'Who opened ' + projectTitle() + ', when, and what they did.')), el('span', { class: 'chev' }, '›')));
+    main.appendChild(featuresCard(folderId));
     main.appendChild(el('h2', { style: 'margin-top:24px' }, 'Owners'));
     main.appendChild(el('p', { class: 'hint' }, 'Give each person their own link. Their name goes on what they send, and you can turn one off without touching the others. ' +
       'It shows only this project: rooms, what still needs picking, and the options sent in. No costs or allowances.'));
@@ -11259,10 +11447,96 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(sharedBox('apiOwnerLink', folderId, 'owners'));
     main.appendChild(el('h2', { style: 'margin-top:28px' }, 'Builder'));
     main.appendChild(el('p', { class: 'hint' },
-      'For looking only. It shows what\'s been decided in each room, exterior and construction with sizes and quantities, the lumber estimate, the plans and elevations, and the suppliers. ' +
+      'For looking, and for asking questions on the plan set. It shows what\'s been decided in each room, exterior and construction with sizes and quantities, the lumber estimate, the plans and elevations, and the suppliers. ' +
       'It leaves out options still being looked at, prices, allowances, deadlines, comments and your private notes.'));
     main.appendChild(peopleBox('builder', folderId, 'Add a builder', 'Their name'));
     main.appendChild(sharedBox('apiBuilderLink', folderId, 'builder'));
+  }
+
+  // ───────────── what each link shows (team) ─────────────
+
+  const FEATURES = {   // [key, name, what it is]; the keys are Code.gs's FEATURE_KEYS
+    owner: [['designs', 'Room designs', 'Closets, kitchens and baths you\'ve opened for design. “Can design” beside each owner still decides who can change them.'],
+      ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
+      ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
+      ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
+      ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
+    builder: [['plans', 'Plan set', 'The drawings you send from Selections Sync.'], ['measure', 'Measuring on the plans', 'Tap two points for a distance.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'],
+      ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
+      ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
+  };
+
+  function featuresCard(folderId) {
+    return el('button', { class: 'card', style: 'margin-top:10px', onclick: () => go({ view: 'features', project: folderId }) }, cardIcon('wall'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'What owners and builders see'), el('div', { class: 'meta' }, folderId ? 'Turn parts of the page on or off for this project.' : 'Turn parts of the page on or off for every project.')), el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderFeatures(main, v) {
+    const one = v.project || '';
+    setHeader('What owners and builders see', one ? 'This project' : 'Every project');
+    main.appendChild(el('p', { class: 'hint' }, one ? 'For ' + projectTitle() + ' only. “Same as every project” follows the settings under Your team.'
+      : 'For every project, now and later. To make one project different, open it and go to Links. Your team always sees everything.'));
+    const box = el('div', null, el('p', { class: 'hint' }, 'Getting the settings…'));
+    main.appendChild(box);
+    const draw = set => box.replaceChildren(...['owner', 'builder'].map(role => el('section', null, el('h2', { style: 'margin-top:20px' }, role === 'owner' ? 'Owners' : 'Builders'),
+      FEATURES[role].map(([key, name, about]) => {
+        const all = (set.all[role] || {})[key] !== false, own = one ? (set.project[role] || {})[key] : null;
+        const needs = role === 'builder' && /^(measure|questions)$/.test(key) ? 'Needs the plan set on.' : role === 'owner' && key === 'comments' ? 'Needs exterior and construction on.' : '';
+        const save = (control, on) => {
+          control.disabled = true;
+          call('apiSetFeature', BOOT.token, one, role, key, on).then(next => { draw(next); toast('Saved. It shows the next time they open or refresh the page.'); })
+            .catch(err => { draw(set); toast('That wasn\'t saved. ' + errorText(err)); });
+        };
+        return el('label', { class: 'card feature' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, name), el('div', { class: 'meta' }, about + (needs ? ' ' + needs : ''))),
+          one ? el('select', { 'aria-label': name, onchange: e => save(e.currentTarget, e.currentTarget.value === '' ? null : e.currentTarget.value === 'on') },
+            [['', 'Same as every project (' + (all ? 'on' : 'off') + ')'], ['on', 'On'], ['off', 'Off']].map(([value, text]) => el('option', { value: value, selected: value === (own === true ? 'on' : own === false ? 'off' : '') }, text)))
+            : el('input', { type: 'checkbox', checked: all, 'aria-label': name, onchange: e => save(e.currentTarget, e.currentTarget.checked) }));
+      }))));
+    call('apiFeatures', BOOT.token, one).then(draw).catch(err => box.replaceChildren(retryBox('The settings didn\'t load. ' + errorText(err))));
+  }
+
+  // ───────────── help ─────────────
+
+  /** The guide for this link: [heading, [steps]]. Only what's on for them. */
+  function helpText() {
+    const p = state.project || {}, team = state.role === 'team', owner = state.role === 'owner', has = (key, there) => team || (may(key) && there !== false);
+    return [
+      ['Getting started', [
+        'Your link is your way in. There\'s no password, so keep it private.',
+        'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.',
+        'Tap Refresh at the top to get the latest. If it says a new version is ready, tap Update.']],
+      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, plans and elevations.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
+        looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.']],
+      !looking() && ['Picking a product', ['Open the item, then add an option with a link, a photo or a description.', 'Ballew Designs reviews it. Nothing changes in the drawings until then.', 'Open an item with several options to compare them side by side.']],
+      has('plans', !!p.planSet) && !owner && ['The plan set', ['Open Plans and tap a sheet. Use + and − to zoom, or tap the drawing.', 'Download the PDF to print it or keep it on your device.', 'Only the current set is shown. The date it was sent is at the top.']],
+      has('plans', !!p.planSet) && has('measure') && !owner && ['Measuring on a sheet', ['Tap Measure, then tap two points. Zoom in first for a closer answer.', 'Drag either end to adjust it.',
+        'If a sheet has no scale, tap both ends of a written dimension and type its length.', 'Written dimensions always govern. Don\'t order or cut from a measurement on the screen.']],
+      has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
+        ? ['Open questions are listed under Plans, with the ones that need a reply first.', 'Tap one to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to pin a note of your own.', 'When you send a new set, open questions move to the same sheet in it.']
+        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'Type the question and add a photo from the site if it helps.', 'Replies show under Plans. If it isn\'t settled, reply again.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
+      has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.']],
+      has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
+      has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
+      has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
+      has('schedule') && !looking() && ['Schedule', ['Shows when each pick is due, so nothing holds up the builder.']],
+      team && ['Setting up a project', ['In Revit, run Selections Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
+        '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Selections Sync.']],
+      !team && ['Something wrong?', ['If the page won\'t load, check your signal and tap Refresh.', 'If your link stops working, ask Ballew Designs for a new one.']]
+    ].filter(Boolean);
+  }
+
+  function printHelp(parts) {
+    sendToPrinter(el('div', { id: 'printsheet', class: 'helpprint' }, el('div', { class: 'ps-head' },
+      el('div', null, el('div', { class: 'ps-title' }, 'How to use Selections'), el('div', null, state.project ? projectTitle() : 'For the team')), el('div', { class: 'ps-by' }, 'Ballew Designs')),
+      parts.map(([title, steps]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t)))))));
+  }
+
+  function renderHelp(main) {
+    setHeader('Help', state.role === 'team' ? 'For the team' : looking() ? 'For the builder' : 'For owners');
+    const parts = helpText();
+    main.appendChild(el('button', { class: 'btn secondary', onclick: () => printHelp(parts) }, 'Print or save as a PDF'));
+    main.appendChild(el('div', { class: 'help' }, parts.map(([title, steps]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t)))))));
+    if (state.role === 'team') main.appendChild(el('p', { class: 'hint' }, 'Owners and builders each get their own version, with only the parts that are on for them. To print theirs, tap “See what they see” under Links, then Help.'));
   }
 
   /** The team: a link each, the shared one, and the report. */
@@ -11270,6 +11544,7 @@ function bdSendToSelections(base, token, toApp) {
     setHeader('Your team', 'People and usage');
     main.appendChild(el('button', { class: 'card', onclick: () => go({ view: 'usage' }) }, cardIcon('people'),
       el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Usage report'), el('div', { class: 'meta' }, 'Who opened each project, when, and what they did.')), el('span', { class: 'chev' }, '›')));
+    main.appendChild(featuresCard(''));
     main.appendChild(el('h2', { style: 'margin-top:24px' }, 'Team links'));
     main.appendChild(el('p', { class: 'hint' }, 'Each opens every project, with prices, so keep them private. Owners and builders get theirs inside a project, under Links.'));
     const shared = el('div');
@@ -11370,12 +11645,14 @@ function bdSendToSelections(base, token, toApp) {
     spec: ['exterior line changed', 'exterior lines changed', 'Changed the line'], board: ['mood board', 'mood boards', 'Arranged the mood board'],
     schedule: ['schedule change', 'schedule changes', 'Changed the schedule'], estimate: ['estimate change', 'estimate changes', 'Changed the builder\'s estimate'],
     vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
+    asked: ['plan question or reply', 'plan questions and replies', 'Wrote on the plans'], settled: ['plan question settled', 'plan questions settled', 'Settled a plan question'],
+    features: ['change to what links show', 'changes to what links show', 'Changed what links show'],
     plans: ['look at the plan set', 'looks at the plan set', 'Opened the plan set'],
     walk: ['walk-through change', 'walk-through changes', 'Changed the 3D walk-through'], people: ['link change', 'link changes', 'Changed a person\'s link'], designed: ['room design', 'room designs', 'Sent a room design'], design: ['designing turned on or off', 'designing turned on or off', 'Changed who can design']
   };
   const ROLE_NAME = { team: 'Team', owner: 'Owner', builder: 'Builder' };
 
-  function doneText(e) { return (DONE[e.a] || [0, 0, e.a])[2] + (e.x ? (e.a === 'commented' ? ': “' + e.x + '”' : ' ' + e.x) : '') + (e.m ? ' · ' + e.m.replace(/^\d+[A-Z]?\s+/, '') : ''); }
+  function doneText(e) { return (DONE[e.a] || [0, 0, e.a])[2] + (e.x ? (e.a === 'commented' || e.a === 'asked' ? ': “' + e.x + '”' : ' ' + e.x) : '') + (e.m ? ' · ' + e.m.replace(/^\d+[A-Z]?\s+/, '') : ''); }
   function doneCounts(events) {
     const n = {};
     events.forEach(e => { if (e.a !== 'visit') n[e.a] = (n[e.a] || 0) + 1; });
