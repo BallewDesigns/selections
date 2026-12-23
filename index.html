@@ -807,7 +807,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8efd0f4892.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-52cf5ea074.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1199,9 +1199,12 @@ const BDRules = (() => {
     const UPPERS = ['Wall cabinet', 'Hood', 'Filler', 'Open', 'Open shelves'];
     const BASE_LAYOUTS = 14, WALL_LAYOUTS = 9, TALL_LAYOUTS = 7, PULLS = 5;
 
-    const unit = o => Object.assign({ kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null }, o);
+    const PLAIN_FAUCET = 'Generic', NO_FAUCET = 'None', FAUCET_BACK = 9.75, VANITY_FAUCET_BACK = 8.6, APRON_FRONT = 10;
+    /** A vanity sink that stands on the counter; products say so in their name. */
+    const isVessel = u => (u.product ? /Vessel/.test(u.product) : clamp(u.style, 1, 3) > 1);
+    const unit = o => Object.assign({ kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET }, o);
     const MADE = {
-      [K.sink]: { width: 36 }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
+      [K.sink]: { width: 36, faucet: PLAIN_FAUCET }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
       [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
       [K.bench]: { width: 48, style: 3, above: A.hooksCubbies }, [K.locker]: { width: 18, style: 2, panel: true, above: A.none },
       [K.washer]: { width: 56, panel: true, above: A.shelvesRod }, [K.hamper]: { width: 18, bowls: 2 }, [K.ironing]: { width: 18, above: A.none }
@@ -1222,7 +1225,7 @@ const BDRules = (() => {
 
     const newCorner = o => Object.assign({ type: 0, width: 36, legB: 36, blind: 27, upper: true, upperWidth: 24, upperLegB: 24 }, o);
     const newRun = room => ({
-      construction: 2, doorStyle: 'Kitchen Front - Shaker', frontMaterial: 'Kitchen - White Paint', counterMaterial: 'Kitchen - White Quartz', doorPull: 1, drawerPull: 1,
+      construction: 2, doorStyle: 'Kitchen Front - Shaker', frontMaterial: 'Kitchen - White Paint', counterMaterial: 'Kitchen - White Quartz', faucetMaterial: 'Kitchen - Brushed Nickel', doorPull: 1, drawerPull: 1,
       toeKick: true, upperHeight: 30, upperDepth: 12, upperBottom: 54, splash: 1, wallFiller: 1.5, endPanels: true, round3: ROOMS[room].round3, crown: false,
       crownProfile: 'Crown 3 1/4"', lightRail: false, lightRailProfile: 'Panel Moulding 1"', room: room, baseHeight: ROOMS[room].baseHeight, baseDepth: ROOMS[room].baseDepth,
       float: 0, mirrorStyle: 2, lightStyle: 1, fixture: '', towel: 0, towelRight: true, seatHeight: 18, valet: 0, showOpen: false,
@@ -1231,7 +1234,7 @@ const BDRules = (() => {
     });
     const VANITY = ['float', 'mirrorStyle', 'lightStyle', 'fixture', 'towel', 'towelRight'], BUILTIN = ['seatHeight', 'valet', 'showOpen'];
     /** Settings of the whole room, the same on every run. */
-    const WHOLE = ['construction', 'doorStyle', 'frontMaterial', 'counterMaterial', 'doorPull', 'drawerPull', 'toeKick', 'upperHeight', 'upperDepth', 'upperBottom', 'splash',
+    const WHOLE = ['construction', 'doorStyle', 'frontMaterial', 'counterMaterial', 'faucetMaterial', 'doorPull', 'drawerPull', 'toeKick', 'upperHeight', 'upperDepth', 'upperBottom', 'splash',
       'wallFiller', 'endPanels', 'round3', 'crown', 'crownProfile', 'lightRail', 'lightRailProfile', 'room', 'baseHeight', 'baseDepth'].concat(VANITY, BUILTIN);
     const copyWhole = (from, to) => { if (from !== to) WHOLE.forEach(k => { to[k] = from[k]; }); };
     const copyRun = st => Object.assign({}, st, {
@@ -1534,21 +1537,30 @@ const BDRules = (() => {
       return place('hood', x, 0, z, w, 22, Math.max(top - z, body), s, { 'Kitchen Width': w, 'Hood Type': 1, 'Chimney Height': Math.max(top - z - body, 0) }, more);
     };
 
+    /** Sinks with an apron front: the farmhouse ones, products by name. */
+    const isApron = u => (u.product ? /Farmhouse|K-3944/.test(u.product) : clamp(u.style, 1, 3) === 3);
+
     /** The cabinets, machines and fixtures of one unit, and what is over it. */
     function unitPlaces(st, u, s, P, toe, prev, next, slotUpper) {
       const H = st.baseHeight, D = st.baseDepth, cab = cabOf(st), w = s.width, x = s.u0, mid = x + w / 2, ub = st.upperBottom, uh = st.upperHeight, ud = st.upperDepth;
       const utop = upperTop(st), prod = u.product || null, out = (D + FRONT) / 2;
       const add = (fam, u0, v, z, pw, d, h, p, more) => P.push(place(fam, u0, v, z, pw, d, h, s, p, more));
-      const base = layout => add('base', x, 0, 0, w, D, H, cab({ 'Kitchen Width': w, 'Front Layout': layout, 'Toe Kick': toe }), { styled: true });
+      const base = (layout, more) => add('base', x, 0, 0, w, D, H, cab(Object.assign({ 'Kitchen Width': w, 'Front Layout': layout, 'Toe Kick': toe }, more)), { styled: true });
       switch (u.kind) {
         case K.base: base(baseLayout(clamp(u.layout, 1, BASE_LAYOUTS), w)); break;
         case K.sink:
-          base(w >= 27 ? 11 : 10);
+          base(w >= 27 ? 11 : 10, type(st).vanity ? {} : { 'Drawer Height': isApron(u) ? APRON_FRONT : 6 });
           if (type(st).vanity) {
             const round = clamp(u.style, 1, 3) === 3, sw = round ? 16 : Math.max(Math.min(w - 10, 22), 12), sd = round ? 16 : Math.min(15, D - 5);
-            add('vsink', mid, out, H + TOP, sw, sd, 6, { 'Kitchen Width': sw, 'Kitchen Depth': sd, 'Sink Style': clamp(u.style, 1, 3), 'Faucet Style': clamp(u.bowls, 1, 2) }, { product: prod, centered: true });
-          } else add('sink', mid, out, H + TOP, Math.min(w - 3, 33), 22, 9, { 'Kitchen Width': Math.max(Math.min(w - 3, 33), 12), 'Sink Style': clamp(u.style, 1, 3), 'Bowls': clamp(u.bowls, 1, 2) },
-            { product: prod, centered: true });
+            add('vsink', mid, out, H + TOP, sw, sd, 6, { 'Kitchen Width': sw, 'Kitchen Depth': sd, 'Sink Style': !prod ? clamp(u.style, 1, 3) : isVessel(u) ? 2 : 1, 'Faucet': 0 }, { product: prod, centered: true });
+            const wide = clamp(u.bowls, 1, 2) === 2, tall = isVessel(u);
+            if (u.faucet !== NO_FAUCET) add('faucet', mid, Math.max(out - VANITY_FAUCET_BACK, 2), H + TOP, wide ? 10 : 4, 2.5, tall ? 12.5 : 7.5, { 'Faucet Style': wide ? 2 : 1, 'Tall': tall ? 1 : 0 },
+              { product: u.faucet === PLAIN_FAUCET ? null : u.faucet, centered: true });
+          } else {
+            add('sink', mid, out, H + TOP, Math.min(w - 3, 33), 22, 9, { 'Kitchen Width': Math.max(Math.min(w - 3, 33), 12), 'Sink Style': clamp(u.style, 1, 3), 'Bowls': clamp(u.bowls, 1, 2) },
+              { product: prod, centered: true });
+            if (u.faucet !== NO_FAUCET) add('faucet', mid, Math.max(out - FAUCET_BACK, 2), H + TOP, 5, 2.5, 16, {}, { product: u.faucet === PLAIN_FAUCET ? null : u.faucet, centered: true });
+          }
           break;
         case K.cooktop:
           base(13);
@@ -1643,7 +1655,7 @@ const BDRules = (() => {
     function towelPlace(st, lay) {
       if (!type(st).vanity || st.towel === 0 || isFree(st)) return;
       const tw = st.towel === 1 ? 7 : st.towel === 2 ? 6 : 24, th = st.towel === 2 ? 8 : 3;
-      const low = lay.places.filter(p => !p.upper && p.fam !== 'vsink' && p.fam !== 'sink').map(span);
+      const low = lay.places.filter(p => !p.upper && p.fam !== 'vsink' && p.fam !== 'sink' && p.fam !== 'faucet').map(span);
       if (!low.length) return;
       const r0 = Math.min(...low.map(q => q[0])), r1 = Math.max(...low.map(q => q[1]));
       let z = st.towel === 1 ? 66 : st.baseHeight + TOP + 20, u;
@@ -1862,7 +1874,7 @@ const BDRules = (() => {
     function openings(info, lay) {
       const say = w => { if (!lay.warnings.includes(w)) lay.warnings.push(w); };
       info.openings.forEach(o => lay.places.forEach(p => {
-        if (['sink', 'vsink', 'cooktop'].includes(p.fam) || turned(p)) return;
+        if (['sink', 'vsink', 'cooktop', 'faucet'].includes(p.fam) || turned(p)) return;
         const [u0, u1] = span(p), top = p.z + p.h + (p.fam === 'counter' ? p.splash : 0), at = p.slot && p.slot.what === 'Unit' ? p.slot.unit + 1 : 0, up = p.upperItem == null ? 0 : p.upperItem + 1;
         if (u0 >= o.u1 - 0.25 || u1 <= o.u0 + 0.25 || p.z >= o.z1 - 0.25 || top <= o.z0 + 0.25) return;
         const what = p.fam === 'wall' || p.fam === 'cwall' ? (up ? 'upper ' + up : at ? 'the upper over unit ' + at : 'an upper cabinet')
@@ -1917,6 +1929,7 @@ const BDRules = (() => {
         }
         if (k === K.filler && w > 6.01) warn(is + 'a filler is usually 6" or less.');
         if (k === K.sink && vanity && w < 18) warn(is + 'a vanity sink base is usually 18" or wider.');
+        if (k === K.sink && vanity && isVessel(u) && u.faucet !== PLAIN_FAUCET && u.faucet !== NO_FAUCET && !/Tall/.test(u.faucet)) warn(name + ': that faucet is low for a vessel sink. Choose a tall one to clear the rim.');
         if ([K.bench, K.locker, K.hamper].includes(k) && w < 12 - 0.01) err(is + '12" is the narrowest.');
         if (k === K.bench && w > 96.01) warn(is + 'split a bench over 96".');
         if ((k === K.locker || k === K.hamper) && w > 36.01) warn(is + '36" or less is usual.');
@@ -2031,7 +2044,7 @@ const BDRules = (() => {
       const res = [], pt = (u, v) => [f[0] + f[2] * u + f[4] * v, f[1] + f[3] * u + f[5] * v];
       const rect = (u0, u1, v0, v1) => { if (u1 - u0 >= 0.01 && v1 - v0 >= 0.01) res.push([pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)]); };
       lay.places.forEach(p => {
-        if (p.upper || p.z > BAR_TOP || ['sink', 'vsink', 'cooktop', 'hood'].includes(p.fam)) return;
+        if (p.upper || p.z > BAR_TOP || ['sink', 'vsink', 'cooktop', 'faucet', 'hood'].includes(p.fam)) return;
         const [u0, u1] = span(p);
         if (turned(p)) rect(u0, u1, p.xdir[1] < 0 ? p.v - p.d : p.v, p.xdir[1] < 0 ? p.v : p.v + p.d);
         else if (p.fam === 'counter') rect(u0, u1, -(p.p['Back Overhang'] || 0), p.v + p.d);
@@ -2159,6 +2172,7 @@ const BDRules = (() => {
       if (ok(o.doorStyle, C.doorStyles)) st.doorStyle = o.doorStyle;
       if (ok(o.frontMaterial, C.finishes)) st.frontMaterial = o.frontMaterial;
       if (ok(o.counterMaterial, C.counters)) st.counterMaterial = o.counterMaterial;
+      if (ok(o.faucetMaterial, C.faucetFinishes)) st.faucetMaterial = o.faucetMaterial;
       if (ok(o.crownProfile, C.profiles)) st.crownProfile = o.crownProfile;
       if (ok(o.lightRailProfile, C.profiles)) st.lightRailProfile = o.lightRailProfile;
       if (given(o.fixture)) st.fixture = (choices ? offered(o.fixture, C.fixtures) : text(o.fixture)) || '';
@@ -2172,12 +2186,18 @@ const BDRules = (() => {
       st.waterfall = bool(o.waterfall, false);
       st.separateUppers = bool(o.separateUppers, false);
       st.spot = isSpot(o.spot) ? o.spot.slice() : given(o.spot) && !Array.isArray(o.spot) ? null : cur.spot;
+      /** A sink's faucet as sent. A design from before faucets says nothing: the run's sinks keep the one they have. */
+      const faucet = v => {
+        if (!given(v)) return (cur.units.find(x => x.kind === K.sink) || { faucet: NO_FAUCET }).faucet;
+        return text(v) === NO_FAUCET || text(v) === PLAIN_FAUCET ? text(v) : offered(v, C.faucets) || PLAIN_FAUCET;
+      };
       st.units = list(o.units).filter(isObject).slice(0, 40).filter(u => T.kinds.includes(int(u.kind, -1, 0, KINDS.length - 1))).map(u => {
         const kind = Math.round(u.kind), m = newUnit(kind), of = list(C.kinds).find(x => isObject(x) && x.id === kind);
         return {
           kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
           bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: int(u.above, m.above, 0, 10), upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
-          product: choices ? offered(u.product, of && of.products) : text(u.product) || null
+          product: choices ? offered(u.product, of && of.products) : text(u.product) || null,
+          faucet: !choices ? text(u.faucet) || (T.vanity && kind === K.sink ? PLAIN_FAUCET : NO_FAUCET) : kind === K.sink ? faucet(u.faucet) : NO_FAUCET
         };
       });
       st.uppers = list(o.uppers).filter(isObject).slice(0, 40).map(u => ({
@@ -2224,7 +2244,7 @@ const BDRules = (() => {
       const p = plan || own, order = orderOf(p), runs = runsOf(p), f = int(p && p.format, 0, 0, 1000), all = order.join('');
       if (f !== FORMAT) throw new Error(f > FORMAT ? 'This design was made by a newer version. Refresh the page.' : 'This design can\'t be read.');
       if (text(p.room) !== room) throw new Error('This design is for another kind of room.');
-      if (!order.length || order.length !== runs.length) throw new Error('The design is incomplete.');
+      if (!order.length || order.length !== runs.length || order.some(o => !['W', 'P', 'I'].includes(o))) throw new Error('The design is incomplete.');
       if (order.filter(o => o === 'W').length !== walls.length) throw new Error('The walls of this room have changed since this was designed.');
       if (ROOMS[room].vanity || ROOMS[room].builtin ? order.some(o => o !== 'W') : false) throw new Error('This kind of room has no peninsulas or islands.');
       if (order.length > 10 || !/^P?W*P?I*$/.test(all) || (all.includes('P') && !all.includes('W'))) throw new Error('This design\'s walls, peninsulas and islands can\'t be built in this order.');
@@ -2257,7 +2277,8 @@ const BDRules = (() => {
         format: FORMAT, room: set.walls[0].room, order: set.walls.map(w => 'WPI'[w.run]), joints: set.joints.slice(),
         runs: set.walls.map(st => {
           const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin)).concat('length', 'gapL', 'gapR', 'separateUppers'));
-          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product']));
+          if (type(st).vanity) o.vanityFaucets = true;   // its sinks say which faucet they have
+          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet']));
           o.uppers = st.uppers.map(u => pick(u, ['kind', 'width', 'layout', 'depth']));
           if (isFree(st)) Object.assign(o, pick(st, ['run', 'back', 'overhang', 'waterfall', 'offset']), st.spot ? { spot: st.spot.slice() } : {});
           ['cornerL', 'cornerR'].forEach(k => { o[k] = pick(st[k], ['type', 'width', 'legB', 'blind', 'upper', 'upperWidth', 'upperLegB']); });
@@ -2267,7 +2288,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -2530,7 +2551,9 @@ const BDDraw = (() => {
       }
       if (p.fam === 'cbase' || p.fam === 'cwall') word('corner', a, b, (z0 + z1) / 2, ink);
       else {
-        const bands = BANDS[p.fam][p.p['Front Layout']] || BANDS[p.fam][1], loose = bands.filter(q => !q[2]).length;
+        // a farmhouse sink's apron stands where the false front would be, over shorter doors
+        const apron = p.fam === 'base' && p.p['Drawer Height'] > 6.01 ? p.p['Drawer Height'] : 0;
+        const bands = (BANDS[p.fam][p.p['Front Layout']] || BANDS[p.fam][1]).map(q => (apron && q[0] === 3 ? [3, q[1], apron] : q)), loose = bands.filter(q => !q[2]).length;
         const share = loose ? (z1 - z0 - bands.reduce((t, q) => t + q[2], 0)) / loose : 0;
         let z = z1;
         bands.forEach(([kind, n, high]) => {
@@ -2539,7 +2562,8 @@ const BDDraw = (() => {
             const f0 = x0 + i * each + 0.25, f1 = x0 + (i + 1) * each - 0.25;
             if (kind === 4) { box(f0, zl + 0.25, f1, z - 0.25, DARK, null, { 'fill-opacity': 0.8 }); continue; }
             if (kind === 5) box(f0 + 2.5, zl + 2.75, f1 - 2.5, z - 2.75, GLASS, null);
-            box(f0, zl + 0.25, f1, z - 0.25, 'none', ink);
+            const sink = kind === 3 && apron > 0;
+            box(f0, zl + 0.25, f1, z - 0.25, sink ? '#f4f4f2' : 'none', sink ? INK : ink);
             if (kind === 2) pull((f0 + f1) / 2, z - Math.min(hh / 2, 2.5));
             else if (kind === 1 || kind === 5) {
               const u = n === 2 && i === 1 ? f0 + 1.5 : f1 - 1.5, at = p.fam === 'wall' ? zl + 3 : z - 3;
@@ -2639,6 +2663,7 @@ const BDDraw = (() => {
         return;
       }
       if (p.fam === 'vsink' && p.p['Sink Style'] > 1) return box(a, z0, b, z0 + 5, STEEL);   // a vessel sits on the counter
+      if (p.fam === 'faucet') { line(m, z0, m, z1, INK, 2); return line(m, z0 + 4, m + 3, z0 + 5.5, INK, 2); }
       if (p.fam === 'sink' || p.fam === 'cooktop' || p.fam === 'vsink') return line(a, z0 + 0.3, b, z0 + 0.3, INK, 2.5);
       if (p.fam === 'mirror') {
         box(a, z0, b, z1, '#cdd7de');
@@ -2734,7 +2759,7 @@ const BDDraw = (() => {
     });
     set.walls.forEach((st, i) => {
       const P = place(i), lay = lays[i], D = st.baseDepth, fin = hexOf(o.choices, st.frontMaterial), ctr = counterHex(o.choices, st.counterMaterial);
-      const rank = p => (p.fam === 'counter' ? 1 : ['sink', 'vsink', 'cooktop'].includes(p.fam) ? 2 : 0);
+      const rank = p => (p.fam === 'counter' ? 1 : ['sink', 'vsink', 'cooktop'].includes(p.fam) ? 2 : p.fam === 'faucet' ? 3 : 0);
       lay.places.filter(p => !p.upper && !['hood', 'oven', 'mw'].includes(p.fam)).map((p, k) => [rank(p), k, p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach(([, , p]) => {
         const [a, b] = R.span(p);
         if (p.fam === 'counter') {
@@ -2743,6 +2768,7 @@ const BDDraw = (() => {
           if (p.legL > 0) list.push([a + d, d], [a + d, p.legL], [a, p.legL]); else list.push([a, d]);
           poly(P, list, ctr, INK);
         } else if (p.fam === 'cbase') poly(P, ell(p), fin, INK);
+        else if (p.fam === 'faucet') { const c = (a + b) / 2; poly(P, box(c - 0.75, c + 0.75, p.v, p.v + ('Tall' in p.p ? 5 : 8)), DARK, null); poly(P, box(c - 1.5, c + 1.5, p.v - 1.25, p.v + 1.25), DARK, null); }
         else if (rank(p) === 2) poly(P, box(a, b, p.v - p.d / 2 + 1, p.v + p.d / 2 - 1), p.fam === 'cooktop' ? DARK : STEEL, INK);
         else {
           const v0 = R.turned(p) ? (p.xdir[1] < 0 ? p.v - p.d : p.v) : p.v;
@@ -6250,7 +6276,8 @@ function bdSendToSelections(base, token, toApp) {
     const cards = lay.slots.filter(q => q.what === 'Unit').map(q => {
       const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = kind ? kind.name : (kinds.length ? '' : 'Unit');
       const how = u.kind === K.base ? at(C.baseLayouts, front(u, q.unit) - 1) : u.kind === K.tall ? at(C.tallLayouts, front(u, q.unit) - 1) : u.product ? plain(u.product) : at((C.styles || {})[u.kind], u.style - 1);
-      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', how, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
+      const faucet = u.kind === K.sink && C.faucetFinishes ? (u.faucet === R.NO_FAUCET ? 'no faucet' : (u.faucet === R.PLAIN_FAUCET ? 'faucet not chosen yet' : 'faucet: ' + plain(u.faucet)) + ', ' + plain(st.faucetMaterial).replace('Faucet ', '').toLowerCase()) : '';
+      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', how, faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
     });
     ['L', 'R'].forEach(side => {
       const c = st['corner' + side];
@@ -6328,14 +6355,17 @@ function bdSendToSelections(base, token, toApp) {
       const layouts = u.kind === K.base ? C.baseLayouts : u.kind === K.tall ? C.tallLayouts : null, styles = (C.styles || {})[u.kind] || [];
       const over = R.aboveChoices(st, u), overOn = over.length > 1 && (!st.separateUppers || free || u.kind === K.fridge) && !(free && u.kind === K.fridge);
       const above = overOn ? (kind.above || []).filter(x => over.includes(x.id)) : [], now = above.find(x => x.id === u.above) || above[0], cabinet = !!now && (now.id === A.cabinet || now.id === A.cabinetRod) && u.kind !== K.fridge;
-      const option = OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper;
-      const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [];
+      const option = OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !(u.kind === K.sink && room.vanity && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper;
+      const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [], faucets = u.kind === K.sink && C.faucetFinishes ? C.faucets || [] : null;
       return [title('Unit ' + (at + 1) + (kind.name ? ': ' + lower(kind.name) : '')),
         grid(
           b.label('What it is', b.choose(kinds.map(x => x.name), kinds.indexOf(kind), i => { const keep = u.width, n = R.newUnit(kinds[i].id); if (n.kind === K.base && keep != null) n.width = keep; st.units[at] = n; })),
           b.label('Width (blank fills what\'s left)', b.length('u' + b.w() + '.' + at, u.width, 0.5, 240, x => { u.width = x; }, slot ? 'auto, ' + fmt(wide) : 'auto')),
           styles.length && STYLE[u.kind] ? b.label(STYLE[u.kind], b.choose(styles, u.style - 1, i => { u.style = i + 1; })) : null,
-          products.length ? b.label('Model', b.choose(['Not chosen yet'].concat(products.map(plain)), u.product ? products.indexOf(u.product) + 1 : 0, i => { u.product = i ? products[i - 1] : null; })) : null),
+          products.length ? b.label('Model', b.choose(['Not chosen yet'].concat(products.map(plain)), u.product ? products.indexOf(u.product) + 1 : 0, i => { u.product = i ? products[i - 1] : null; })) : null,
+          faucets ? b.label('Faucet', b.choose(['Not chosen yet', 'No faucet'].concat(faucets.map(plain)), u.faucet === R.PLAIN_FAUCET ? 0 : u.faucet === R.NO_FAUCET ? 1 : faucets.indexOf(u.faucet) + 2,
+            i => { u.faucet = i === 0 ? R.PLAIN_FAUCET : i === 1 ? R.NO_FAUCET : faucets[i - 2]; })) : null),
+        ...(u.kind === K.sink && (C.faucetFinishes || []).length ? swatches('Faucet finish (every faucet in the room)', C.faucetFinishes, st.faucetMaterial, '#a0a09b', v => all('faucetMaterial', v)) : []),
         option ? b.check(option, bowls ? u.bowls === 2 : u.panel, on => { if (bowls) u.bowls = on ? 2 : 1; else u.panel = on; }) : null,
         layouts ? el('div', { class: 'mlabel' }, 'Doors and drawers') : null,
         layouts ? pictures(layouts, u.layout, i => picture([Object.assign(R.newUnit(u.kind), { layout: i, above: A.none })], u.kind === K.base ? { run: 2, back: 1, spot: [0, 0, 1, 0, 0, -1] } : {}), i => { u.layout = i; }) : null,
