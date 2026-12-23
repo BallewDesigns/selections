@@ -130,6 +130,10 @@
   .sectionhead h2.section { margin: 0; }
   .sectionhead .meta { color: var(--muted); font-size: 14px; flex: 1 1 auto; }
   .home .homemain > .sectionhead:first-child { margin-top: 0; }
+  .planband { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0 0 24px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--brand); border-radius: 14px; }
+  .planband .grow { flex: 1 1 240px; } .planband h2 { margin: 0 0 2px; font-size: 20px; }
+  .planband .meta { color: var(--muted); font-size: 14px; }
+  .planbtns { display: flex; flex-wrap: wrap; gap: 8px; } .planband .planbtns .btn { margin: 0; width: auto; }
   .homeside { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
   .homeside .card { margin: 0 !important; }
   .readygrid { display: grid; grid-auto-flow: column; grid-auto-columns: min(250px, 74vw); gap: 12px; overflow-x: auto; scroll-snap-type: x proximity;
@@ -794,6 +798,16 @@
     #printsheet th { text-align: left; background: #f1eee8; border: 1px solid #c9c1b3; padding: 4px 5px; }
     #printsheet td { border: 1px solid #c9c1b3; padding: 4px 5px; vertical-align: top; }
     #printsheet tr { break-inside: avoid; }
+    @page tall { size: portrait; margin: 0.5in; }
+    html:has(.ps-qs), body:has(.ps-qs), #printsheet:has(.ps-qs) { page: tall; }
+    #printsheet .ps-qs h2 { margin: 14px 0 6px; padding: 3px 6px; background: #f1eee8; break-after: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #printsheet .ps-q { display: flex; gap: 14px; padding: 8px 0 10px; border-bottom: 1px solid #c9c1b3; break-inside: avoid; font-size: 11.5px; line-height: 1.4; }
+    #printsheet .ps-spot { position: relative; flex: none; align-self: flex-start; width: 3.4in; border: 1px solid #c9c1b3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #printsheet .ps-spot img { display: block; width: 100%; } #printsheet .ps-spot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #printsheet .ps-spot.none { padding: 10px; color: #555; }
+    #printsheet .ps-said { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #printsheet .ps-qhead { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; } #printsheet .ps-msg { margin-top: 6px; } #printsheet .ps-who { color: #555; }
+    #printsheet .ps-photo { display: block; max-width: 2.2in; max-height: 2in; margin-top: 4px; }
     #printsheet .ps-part + .ps-part { break-before: page; }
     #printsheet h2 { font-size: 14px; margin: 0 0 4px; }
     #printsheet .ps-part table { margin-top: 8px; font-size: 9.5px; line-height: 1.25; table-layout: fixed; }
@@ -866,7 +880,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6f64899ac7.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a3f5fde3fe.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3700,7 +3714,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'planpin': return renderPlanPin(main, v);
       case 'install': return renderInstall(main);
       case 'plan': return renderPlan(main, v);
-      case 'planset': return renderPlanSet(main);
+      case 'planset': return renderPlanSet(main, v);
       case 'sheet': return renderSheet(main, v);
       case 'elev': return renderElevation(main, v);
       case 'designs': return renderDesigns(main);
@@ -3981,15 +3995,19 @@ function bdSendToSelections(base, token, toApp) {
   function planSet() { return (state.role === 'team' || looking()) && state.project && state.project.planSet || null; }
   function megabytes(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }
 
-  function planSetCard() {
+  /** The plans, first thing under the house: straight to the sheets, the questions or what changed. */
+  function planBand() {
     const s = planSet();
-    return s && el('button', { class: 'card sched', onclick: () => go({ view: 'planset' }) },
-      cardIcon('file'),
-      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Plan set: ' + s.issue),
-        el('div', { class: 'meta' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets') + ', sent ' + friendlyDate(s.sentAt)),
-        state.role === 'team' ? el('div', { class: 'meta' }, 'On the builder\'s link. The owners don\'t see it.') : null,
-        pinsForMe().length ? el('div', null, el('span', { class: 'chip sent' }, pinsForMe().length + (state.role === 'team' ? (pinsForMe().length === 1 ? ' question needs' : ' questions need') + ' a reply' : pinsForMe().length === 1 ? ' question answered' : ' questions answered'))) : null),
-      el('span', { class: 'chev' }, '›'));
+    if (!s) return null;
+    const team = state.role === 'team', mine = pinsForMe().length, open = pins().filter(p => !p.done).length, to = part => () => go({ view: 'planset', part: part });
+    const can = ['zoom in'].concat(may('measure') ? ['measure'] : [], state.project.planPins ? [team ? 'comment' : 'ask a question'] : []);
+    return el('section', { class: 'planband' }, cardIcon('file'),
+      el('div', { class: 'grow' }, el('h2', null, 'Plans: ' + s.issue),
+        el('div', { class: 'meta' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets') + ', sent ' + friendlyDate(s.sentAt) + '. Open one to ' + (can.length > 1 ? can.slice(0, -1).join(', ') + ' or ' : '') + can[can.length - 1] + '.'),
+        team ? el('div', { class: 'meta' }, 'On the builder\'s link. The owners don\'t see it.') : null),
+      el('div', { class: 'planbtns' }, el('button', { class: 'btn primary', type: 'button', onclick: to('') }, 'Open the plans'),
+        open || mine ? el('button', { class: 'btn secondary', type: 'button', onclick: to('questions') }, mine ? mine + (team ? (mine === 1 ? ' question needs' : ' questions need') + ' a reply' : (mine === 1 ? ' question' : ' questions') + ' answered') : open + (open === 1 ? ' open question' : ' open questions')) : null,
+        s.before && may('compare') ? el('button', { class: 'btn secondary', type: 'button', onclick: to('changes') }, 'What changed') : null));
   }
 
   const planFiles = {};   // now and before: { key, bytes: Promise<Uint8Array>, doc: Promise }
@@ -4169,7 +4187,7 @@ function bdSendToSelections(base, token, toApp) {
       .then(() => { planTold = null; button.disabled = false; button.textContent = text; });
   }
 
-  function renderPlanSet(main) {
+  function renderPlanSet(main, v) {
     const s = planSet();
     if (!s) { back(); return; }
     setHeader('Plan set: ' + s.issue, 'Sent ' + friendlyDate(s.sentAt));
@@ -4180,7 +4198,9 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(el('button', { class: 'btn primary', onclick: e => savePlanSet(e.currentTarget) }, 'Download the PDF (' + megabytes(s.bytes) + ')'));
     const changes = changesBox(s), found = s.before && knownChanges(s);
     if (changes) main.appendChild(changes);
-    pinList(main);
+    const asked = pinList(main), to = v.part === 'changes' ? changes : v.part === 'questions' ? asked : null;
+    v.part = '';
+    if (to) requestAnimationFrame(() => window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 12));
     main.appendChild(el('h2', { class: 'section' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets')));
     main.appendChild(el('div', { class: 'sheetlist' }, s.sheets.map((x, i) => el('button', { class: 'card', onclick: () => go({ view: 'sheet', index: i, compare: found && found[i] === 'changed' ? 'both' : '' }) },
       el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), found && found[i] !== 'same' ? el('span', { class: 'chip ' + (found[i] === 'new' ? 'sent' : 'changed') }, found[i] === 'new' ? 'New' : 'Changed') : null, openOn(i) ? el('span', { class: 'chip pending' }, openOn(i) + ' open') : null, el('span', { class: 'chev' }, '›')))));
@@ -4209,9 +4229,81 @@ function bdSendToSelections(base, token, toApp) {
       pinChip(p), el('span', { class: 'chev' }, '›'));
     const mine = pinsForMe(), open = pins().filter(p => !p.done).sort((a, b) => mine.includes(b) - mine.includes(a) || b.n - a.n), settled = pins().filter(p => p.done).reverse();
     if (!open.length && !settled.length) return;
-    main.appendChild(el('h2', { class: 'section' }, 'Questions'));
-    main.appendChild(open.length ? el('div', { class: 'sheetlist' }, open.map(card)) : el('p', { class: 'hint' }, 'Nothing open.'));
+    const head = el('div', { class: 'sectionhead' }, el('h2', { class: 'section' }, 'Questions')), print = (text, list) => el('button', { class: 'btn ghost planbtn', type: 'button', onclick: e => printQuestions(e.currentTarget, list) }, icon('file'), text);
+    if (open.length) head.appendChild(print(settled.length ? 'Print the open ones' : 'Print', open));
+    if (settled.length) head.appendChild(print(open.length ? 'Print all' : 'Print', pins()));
+    main.appendChild(head);
+    const few = open.length > 6 ? 5 : open.length;   // so a long list doesn't bury the sheets
+    main.appendChild(open.length ? el('div', { class: 'sheetlist' }, open.slice(0, few).map(card)) : el('p', { class: 'hint' }, 'Nothing open.'));
+    if (open.length > few) main.appendChild(el('details', { class: 'decided' }, el('summary', null, (open.length - few) + ' more open'), el('div', { class: 'sheetlist' }, open.slice(few).map(card))));
     if (settled.length) main.appendChild(el('details', { class: 'decided' }, el('summary', null, 'Settled (' + settled.length + ')'), el('div', { class: 'sheetlist' }, settled.map(card))));
+    return head;
+  }
+
+  /** The part of the sheet to print beside a question, in inches of paper: its pin, cloud or arrow with some of the drawing around it. */
+  function questionCrop(p, paper) {
+    const xs = [p.x].concat(p.mark ? [p.mark.x] : []).map(x => x * paper.w), ys = [p.y].concat(p.mark ? [p.mark.y] : []).map(y => y * paper.h);
+    const across = Math.max(...xs) - Math.min(...xs) + 2, down = Math.max(...ys) - Math.min(...ys) + 2;
+    const w = Math.min(Math.max(7, across, down * 1.4), paper.w), h = Math.min(w / 1.4, paper.h), mid = list => (Math.max(...list) + Math.min(...list)) / 2;
+    return { x: Math.max(0, Math.min(paper.w - w, mid(xs) - w / 2)), y: Math.max(0, Math.min(paper.h - h, mid(ys) - h / 2)), w: w, h: h };
+  }
+
+  /** The questions on paper, by sheet: each with its spot on the drawing, what's been said and the photos. */
+  async function printQuestions(button, list) {
+    const s = planSet(), text = button.lastChild, was = text.textContent, view = current(), folderId = state.project.folderId, missed = [];
+    const tell = t => { text.textContent = t; };
+    button.disabled = true;
+    planTold = n => tell('Getting the plans… ' + n + '%');
+    try {
+      const groups = [];
+      list.slice().sort((a, b) => (a.at < 0 ? 1e6 : a.at) - (b.at < 0 ? 1e6 : b.at) || a.n - b.n).forEach(p => {
+        const name = pinPlace(p), last = groups[groups.length - 1];
+        if (last && last.name === name) last.list.push(p); else groups.push({ name: name, at: p.at, list: [p] });
+      });
+      const content = el('div', { class: 'ps-qs' });
+      for (const g of groups) {
+        content.appendChild(el('h2', null, g.name));
+        let page = null, paper = null;
+        if (g.at >= 0) {
+          tell('Drawing ' + (s.sheets[g.at].number || 'the sheet') + '…');
+          const doc = await planDoc(), one = (await doc.getPage(g.at + 1)).getViewport({ scale: 1 });
+          paper = { w: one.width / 72, h: one.height / 72 };
+          page = await drawPage(doc, g.at, Math.min(2.2, Math.sqrt(16e6 / (one.width * one.height))));
+        }
+        for (const p of g.list) {
+          const row = el('div', { class: 'ps-q' }), said = el('div', { class: 'ps-said' });
+          if (page) {
+            const c = questionCrop(p, paper), dots = page.width / paper.w, cut = el('canvas');
+            cut.width = Math.round(c.w * dots);
+            cut.height = Math.round(c.h * dots);
+            cut.getContext('2d').drawImage(page, c.x * dots, c.y * dots, cut.width, cut.height, 0, 0, cut.width, cut.height);
+            const at = q => ({ x: q.x * paper.w, y: q.y * paper.h }), spot = at(p), r = c.w * 0.028, ink = svgEl('svg', { viewBox: [c.x, c.y, c.w, c.h].join(' ') });
+            if (p.mark) ink.appendChild(svgEl('path', { d: (p.mark.kind === 'cloud' ? cloudPath : arrowPath)(spot, at(p.mark)), fill: 'none', stroke: '#e4572e', 'stroke-width': c.w * 0.007, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+            ink.appendChild(svgEl('circle', { cx: spot.x, cy: spot.y, r: r, fill: '#e4572e', stroke: '#fff', 'stroke-width': r * 0.12 }));
+            ink.appendChild(svgEl('text', { x: spot.x, y: spot.y + r * 0.36, 'text-anchor': 'middle', 'font-size': r * (p.n > 99 ? 0.8 : 1.05), 'font-weight': 700, fill: '#fff' }, String(p.n)));
+            row.appendChild(el('div', { class: 'ps-spot' }, el('img', { src: cut.toDataURL('image/jpeg', 0.88), alt: '' }), ink));
+            cut.width = cut.height = 0;
+          } else row.appendChild(el('div', { class: 'ps-spot none' }, 'This sheet isn\'t in the current set.'));
+          said.appendChild(el('div', { class: 'ps-qhead' }, el('strong', null, 'Question ' + p.n), el('span', null, p.done ? 'Settled' : lastSaid(p).role === 'builder' ? 'Waiting for a reply' : 'Answered, still open')));
+          for (const m of p.says) {
+            said.appendChild(el('div', { class: 'ps-msg' }, el('div', { class: 'ps-who' }, el('strong', null, m.by), (m.role === 'team' ? ' · Ballew Designs' : ' · Builder') + ' · ' + friendlyDate(m.at)), el('div', { class: 'pre' }, m.text)));
+            if (!m.photo) continue;
+            const src = await picCall('apiPhoto', BOOT.token, folderId, m.photo).catch(() => '');
+            if (src) said.lastChild.appendChild(el('img', { class: 'ps-photo', src: src, alt: '' }));
+            else { missed.push(p.n); said.lastChild.appendChild(el('div', { class: 'ps-who' }, '(A photo was added here. It didn\'t load.)')); }
+          }
+          row.appendChild(said);
+          content.appendChild(row);
+        }
+        if (page) page.width = page.height = 0;
+      }
+      await Promise.all([...content.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+      if (current() !== view) return;   // they've gone on to something else
+      if (missed.length) toast('A photo didn\'t load for question ' + [...new Set(missed)].join(', ') + '.');
+      const open = list.filter(p => !p.done).length;
+      printSheet('Questions on the plans', 'Plan set ' + s.issue + ', sent ' + friendlyDate(s.sentAt) + '. ' + open + ' open' + (list.length > open ? ', ' + (list.length - open) + ' settled' : '') + '.', content);
+    } catch (err) { toast('The questions couldn\'t be printed. ' + errorText(err)); }
+    finally { planTold = null; button.disabled = false; tell(was); }
   }
 
   /** A box to write in, with a photo. where: { id } or { stamp, sheet, x, y }, read when it's sent. sent(all the questions). */
@@ -5015,9 +5107,12 @@ function bdSendToSelections(base, token, toApp) {
         el('div', null, looking() ? 'You\'re looking at the builder\'s link for this project.' : 'You\'re looking at the owners\' link for this project.'),
         el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: () => location.reload() }, '‹ Back to all projects')));
     }
+    const plans = planBand();
+    if (plans && looking()) main.appendChild(plans);   // what a builder comes for: before the picture
     main.appendChild(coverCard());
     if (state.capture) { roomList(main); return; }   // the browser button's small window: straight to the rooms
 
+    if (plans && !looking()) main.appendChild(plans);
     const ready = decisionCards();
     if (ready) main.appendChild(ready);
 
@@ -5030,7 +5125,7 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [planSetCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (!looking() && may('colors')) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
@@ -11833,8 +11928,8 @@ function bdSendToSelections(base, token, toApp) {
       has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Under Plans, tap “See what changed”. It checks every sheet and marks the changed and new ones.',
         'On a sheet, tap Compare. Red was only in the last set, blue is only in this one, and gray is in both.', 'A very small change can be missed. Always build from the current set.']],
       has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
-        ? ['Open questions are listed under Plans, with the ones that need a reply first.', 'Tap one to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'When you send a new set, open questions move to the same sheet in it.']
-        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it.', 'Type the question and add a photo from the site if it helps.', 'Replies show under Plans. If it isn\'t settled, reply again.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
+        ? ['Open questions are listed under Plans, with the ones that need a reply first.', 'Tap one to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.']
+        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it.', 'Type the question and add a photo from the site if it helps.', 'Replies show under Plans. If it isn\'t settled, reply again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
       has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.']],
       has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
       has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
