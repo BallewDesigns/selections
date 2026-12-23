@@ -880,7 +880,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a3f5fde3fe.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5e95b526f8.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -11921,22 +11921,27 @@ function bdSendToSelections(base, token, toApp) {
       ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, plans and elevations.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
         looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.']],
       !looking() && ['Picking a product', ['Open the item, then add an option with a link, a photo or a description.', 'Ballew Designs reviews it. Nothing changes in the drawings until then.', 'Open an item with several options to compare them side by side.']],
-      has('plans', !!p.planSet) && !owner && ['The plan set', ['Open Plans and tap a sheet. Use + and − to zoom, or tap the drawing.', 'Download the PDF to print it or keep it on your device.', 'Only the current set is shown. The date it was sent is at the top.']],
-      has('plans', !!p.planSet) && has('measure') && !owner && ['Measuring on a sheet', ['Tap Measure, then tap two points. Zoom in first for a closer answer.', 'Drag either end to adjust it.',
-        'For square feet, choose Area and tap each corner, going around. For a tally, choose Count and tap each one.', 'Areas and counts stay while the page is open. They aren\'t saved or sent.',
+      has('plans', !!p.planSet) && !owner && ['The plan set', [(team ? 'The Plans box is under the house picture on the Overview.' : 'The Plans box is the first thing on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top. Always build from the current one.']],
+      has('plans', !!p.planSet) && has('measure') && !owner && ['Measuring on a sheet', ['Tap Measure, then choose Length, Area or Count. Zoom in first for a closer answer.', 'Length: tap two points. Drag either end to adjust it.',
+        'Area: tap each corner, going around the edge, for the square feet and the length around. Drag a corner to adjust it.', 'Count: tap each one, such as lights or outlets. Tap a number to take it off.',
+        'Areas and counts stay while the page is open. They aren\'t saved or sent. Start over clears them.',
         'If a sheet has no scale, tap both ends of a written dimension and type its length.', 'Written dimensions always govern. Don\'t order or cut from a measurement on the screen.']],
-      has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Under Plans, tap “See what changed”. It checks every sheet and marks the changed and new ones.',
+      has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Tap What changed in the Plans box, then “See what changed”. It checks every sheet and marks the changed and new ones.',
         'On a sheet, tap Compare. Red was only in the last set, blue is only in this one, and gray is in both.', 'A very small change can be missed. Always build from the current set.']],
       has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
-        ? ['Open questions are listed under Plans, with the ones that need a reply first.', 'Tap one to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.']
-        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it.', 'Type the question and add a photo from the site if it helps.', 'Replies show under Plans. If it isn\'t settled, reply again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
-      has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.']],
+        ? ['The Plans box says how many need a reply, and so does Selections Sync. Tap it to see them.', 'Tap a question to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.']
+        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it before you send.', 'Type the question and add a photo from the site if it helps.', 'The Plans box says when there\'s an answer. If it isn\'t settled, reply again.', 'Sent it by mistake? Open it, tap the × beside it, and ask again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
+      has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.',
+        (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
+        team && 'To put a room here, tick “Open on Selections page” in Casework Layout in Revit, click Update, then run Selections Sync.', team && 'A design someone sends opens for review in Selections Sync. Nothing changes in Revit until you accept it.',
+        team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],
       has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
       has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
       has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
+      (team || vendorLines().length > 0) && [looking() ? 'Suppliers' : 'Where to shop', ['Lists the showrooms and suppliers for this project, with who to ask for and their phone numbers.']],
       has('schedule') && !looking() && ['Schedule', ['Shows when each pick is due, so nothing holds up the builder.']],
       team && ['Setting up a project', ['In Revit, run Selections Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
-        '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Selections Sync.']],
+        '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Selections Sync. The set before it is kept for comparing.']],
       !team && ['Something wrong?', ['If the page won\'t load, check your signal and tap Refresh.', 'If your link stops working, ask Ballew Designs for a new one.']]
     ].filter(Boolean);
   }
