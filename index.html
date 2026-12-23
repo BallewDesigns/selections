@@ -807,7 +807,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-52cf5ea074.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-901d4d3823.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1228,11 +1228,11 @@ const BDRules = (() => {
       construction: 2, doorStyle: 'Kitchen Front - Shaker', frontMaterial: 'Kitchen - White Paint', counterMaterial: 'Kitchen - White Quartz', faucetMaterial: 'Kitchen - Brushed Nickel', doorPull: 1, drawerPull: 1,
       toeKick: true, upperHeight: 30, upperDepth: 12, upperBottom: 54, splash: 1, wallFiller: 1.5, endPanels: true, round3: ROOMS[room].round3, crown: false,
       crownProfile: 'Crown 3 1/4"', lightRail: false, lightRailProfile: 'Panel Moulding 1"', room: room, baseHeight: ROOMS[room].baseHeight, baseDepth: ROOMS[room].baseDepth,
-      float: 0, mirrorStyle: 2, lightStyle: 1, fixture: '', towel: 0, towelRight: true, seatHeight: 18, valet: 0, showOpen: false,
+      float: 0, mirrorStyle: 2, lightStyle: 1, fixture: '', towel: 0, towelRight: true, oneMirror: false, oneLight: false, seatHeight: 18, valet: 0, showOpen: false,
       length: 156, gapL: 0, gapR: 0, units: [], separateUppers: false, uppers: [], run: 0, back: 2, overhang: 12, waterfall: false, offset: 0, spot: null,
       cornerL: newCorner(), cornerR: newCorner()
     });
-    const VANITY = ['float', 'mirrorStyle', 'lightStyle', 'fixture', 'towel', 'towelRight'], BUILTIN = ['seatHeight', 'valet', 'showOpen'];
+    const VANITY = ['float', 'mirrorStyle', 'lightStyle', 'fixture', 'towel', 'towelRight', 'oneMirror', 'oneLight'], BUILTIN = ['seatHeight', 'valet', 'showOpen'];
     /** Settings of the whole room, the same on every run. */
     const WHOLE = ['construction', 'doorStyle', 'frontMaterial', 'counterMaterial', 'faucetMaterial', 'doorPull', 'drawerPull', 'toeKick', 'upperHeight', 'upperDepth', 'upperBottom', 'splash',
       'wallFiller', 'endPanels', 'round3', 'crown', 'crownProfile', 'lightRail', 'lightRailProfile', 'room', 'baseHeight', 'baseDepth'].concat(VANITY, BUILTIN);
@@ -1495,6 +1495,7 @@ const BDRules = (() => {
           p.p['Kitchen Depth'] = D;
           if (p.fam !== 'tall') p.p['Kitchen Height'] = H;
         });
+      sharedMirrors(st, lay);
       floatPlaces(st, P);
       towelPlace(st, lay);
       valetPlace(st, info, lay);
@@ -1618,7 +1619,7 @@ const BDRules = (() => {
         'Kitchen Width': w, 'Kitchen Depth': ud, 'Kitchen Height': h, 'Rows': rows, 'Columns': clamp(even(w / 14), 1, 4), 'Baskets': u.upperLayout === 2 ? 1 : 0
       });
       switch (u.above) {
-        case A.mirror: mirrorPlaces(st, x, w, s, P); break;
+        case A.mirror: if (!oneMirror(st) && !st.oneLight) mirrorPlaces(st, [{ x: x, w: w, s: s }], P); break;   // shared ones: sharedMirrors
         case A.shelves: case A.shelvesRod: P.push(shelves(st, x, w, ub, u.upperLayout, u.above === A.shelvesRod, s)); break;
         case A.cubbies: cubbies(ub, uh, clamp(even(uh / 15), 1, 4)); break;
         case A.hooks: hooks(u.upperLayout === 2); break;
@@ -1638,17 +1639,40 @@ const BDRules = (() => {
       }
     }
 
-    /** A mirror or medicine cabinet over a vanity unit, with its lights. */
-    function mirrorPlaces(st, x, w, s, P) {
-      const med = st.mirrorStyle === 3, mh = med ? 30 : 36, z = st.baseHeight + TOP + (st.splash > 0 ? 4 : 0) + 4, light = clamp(st.lightStyle, 0, 3), mid = x + w / 2, fix = st.fixture || null;
-      let mw = Math.max(Math.min(w - 6, 36), 16);
-      if (light === 3) mw = Math.max(Math.min(mw, 2 * (Math.min(mid, st.length - x - w / 2) - 9)), 12);   // room for a sconce each side
-      P.push(place('mirror', x + (w - mw) / 2, 0, z, mw, med ? 4.75 : 1, mh, s,
-        { 'Kitchen Width': mw, 'Kitchen Height': mh, 'Mirror Style': clamp(st.mirrorStyle, 1, 3), 'Light Style': fix ? 1 : light + 1 }, { upper: true }));
-      if (!fix || light === 0) return;
-      const lamp = (u, zz, lw, d, h) => P.push(place('light', u, 0, zz, lw, d, h, s, {}, { product: fix, centered: true, upper: true }));
-      if (light === 3) [mid - mw / 2 - 6, mid + mw / 2 + 6].forEach(u => lamp(u, z + mh / 2 - 6, 5, 5, 12));
-      else lamp(mid, z + mh + 4, light === 1 ? Math.min(mw, 30) : 6, 5, 5);
+    /** One mirror over neighbouring sinks; medicine cabinets stay one to a sink. */
+    const oneMirror = st => st.oneMirror && st.mirrorStyle !== 3;
+    const hasMirror = u => u.above === A.mirror && ![K.tall, K.fridge, K.filler].includes(u.kind);
+
+    /** The mirrors or medicine cabinets over a group of vanity units, with their lights: one over each, or one over them all. */
+    function mirrorPlaces(st, g, P) {
+      const med = st.mirrorStyle === 3, mh = med ? 30 : 36, z = st.baseHeight + TOP + (st.splash > 0 ? 4 : 0) + 4, light = clamp(st.lightStyle, 0, 3), fix = st.fixture || null;
+      const last = g[g.length - 1], whole = [{ x: g[0].x, w: last.x + last.w - g[0].x, s: g[0].s }], one = oneMirror(st) && g.length > 1;
+      const lamp = (s, u, zz, lw, d, h) => P.push(place('light', u, 0, zz, lw, d, h, s, {}, { product: fix, centered: true, upper: true }));
+      (one ? whole : g).forEach(m => {
+        const mid = m.x + m.w / 2;
+        let mw = Math.max(Math.min(m.w - 6, one ? 120 : 36), 16);
+        if (light === 3) mw = Math.max(Math.min(mw, 2 * (Math.min(mid, st.length - m.x - m.w / 2) - 9)), 12);   // room for a sconce each side
+        P.push(place('mirror', m.x + (m.w - mw) / 2, 0, z, mw, med ? 4.75 : 1, mh, m.s,
+          { 'Kitchen Width': mw, 'Kitchen Height': mh, 'Mirror Style': clamp(st.mirrorStyle, 1, 3), 'Light Style': fix ? 1 : light + 1 }, { upper: true }));
+        if (fix && light === 3) [mid - mw / 2 - 6, mid + mw / 2 + 6].forEach(u => lamp(m.s, u, z + mh / 2 - 6, 5, 5, 12));
+      });
+      if (fix && (light === 1 || light === 2))
+        (st.oneLight ? whole : g).forEach(m => lamp(m.s, m.x + m.w / 2, z + mh + 4, light === 1 ? Math.min(Math.max(m.w - 6, 16), 30) : 6, 5, 5));
+    }
+
+    /** One mirror or light over neighbouring sinks, with the drawers between them, up to a tall unit or one with something else above it. */
+    function sharedMirrors(st, lay) {
+      if (!type(st).vanity || st.separateUppers || (!oneMirror(st) && !st.oneLight)) return;
+      let g = [], pairs = false;
+      const flush = () => { if (g.length) mirrorPlaces(st, g, lay.places); pairs = pairs || g.length > 1; g = []; };
+      lay.slots.filter(s => s.what === 'Unit').forEach(s => {
+        const u = st.units[s.unit];
+        if (hasMirror(u)) g.push({ x: s.u0, w: s.width, s: s });
+        else if (u.above !== A.none || isTall(u.kind)) flush();
+      });
+      flush();
+      if (pairs && !st.fixture && (st.lightStyle === 1 || st.lightStyle === 2) && oneMirror(st) !== st.oneLight)
+        lay.warnings.push('The placeholder light belongs to the mirror. Choose a light fixture to place the lights apart from the mirrors.');
     }
 
     /** A vanity's towel holder: on the wall past its end, or over the counter there. */
@@ -2155,7 +2179,7 @@ const BDRules = (() => {
       upperDepth: [9, 30], upperBottom: [40, 84], baseHeight: [24, 42], baseDepth: [9, 36], seatHeight: [12, 24], float: [0, 24], wallFiller: [0, 6]
     };
     const WHOLES = { construction: [1, 3], doorPull: [1, PULLS], drawerPull: [1, PULLS], splash: [0, 2], mirrorStyle: [1, 3], lightStyle: [0, 3], towel: [0, 3], valet: [0, 2], upperHeight: [12, 60] };
-    const SWITCHES = ['toeKick', 'endPanels', 'round3', 'crown', 'lightRail', 'showOpen', 'towelRight'];
+    const SWITCHES = ['toeKick', 'endPanels', 'round3', 'crown', 'lightRail', 'showOpen', 'towelRight', 'oneMirror', 'oneLight'];
     const square = s => near(s[2] * s[2] + s[3] * s[3], 1, 0.01) && near(s[4] * s[4] + s[5] * s[5], 1, 0.01) && Math.abs(s[2] * s[4] + s[3] * s[5]) < 0.01;
     const isSpot = s => Array.isArray(s) && s.length === 6 && s.every(v => typeof v === 'number' && Math.abs(v) <= 1e6) && square(s);
     const styles = (k, vanity) => ({ [K.sink]: 3, [K.cooktop]: 3, [K.range]: 3, [K.fridge]: 4, [K.bench]: 4, [K.locker]: 3, [K.washer]: 4, [K.hamper]: 2 })[k] || 1;
@@ -2175,7 +2199,7 @@ const BDRules = (() => {
       if (ok(o.faucetMaterial, C.faucetFinishes)) st.faucetMaterial = o.faucetMaterial;
       if (ok(o.crownProfile, C.profiles)) st.crownProfile = o.crownProfile;
       if (ok(o.lightRailProfile, C.profiles)) st.lightRailProfile = o.lightRailProfile;
-      if (given(o.fixture)) st.fixture = (choices ? offered(o.fixture, C.fixtures) : text(o.fixture)) || '';
+      if (given(o.fixture)) st.fixture = (choices ? offered(o.fixture, names(C.fixtures).concat(cur.fixture || [])) : text(o.fixture)) || '';   // the light it has stays, even one no longer offered
       const most = free ? 0 : cur.length;
       st.gapL = inRange(o.gapL, cur.gapL, 0, most);
       st.gapR = inRange(o.gapR, cur.gapR, 0, most);
@@ -6486,6 +6510,8 @@ function bdSendToSelections(base, token, toApp) {
     const profiles = (group, now) => { const list = (C.profiles || []).filter(p => p.group === group).map(p => p.name); return list.length ? list : names(C.profiles).length ? names(C.profiles) : [now]; };
     function whole() {
       const st = set().walls[0], pick = (text, list, at, to) => ((list || []).length ? b.label(text, b.choose(list, at, to)) : null), counters = set().walls.length && !(room.builtin && set().walls[0].room === 'mudroom' && !b.lays().some(l => l.counters.length));
+      const sinks = room.vanity ? Math.max(...set().walls.map(x => x.units.filter(u => u.above === A.mirror).length)) : 0;   // on one wall
+      const lights = (C.fixtures || []).concat(st.fixture && !(C.fixtures || []).includes(st.fixture) ? [st.fixture] : []);   // one no longer offered stays
       const inches = v => fmt(v), details = el('details', { class: 'ddetails', open: k.details, ontoggle: e => { k.details = e.target.open; } }, el('summary', null, 'How it\'s built'),
         grid(pick('Doors sit', C.constructions, st.construction - 1, i => all('construction', i + 1)), b.label('Filler at side walls', valued([0, 1.5, 3], st.wallFiller, v => (v ? inches(v) : 'None'), v => all('wallFiller', v)))),
         b.check('Toe kick', st.toeKick, on => all('toeKick', on)), b.check('End panels', st.endPanels, on => all('endPanels', on)), b.check('Round automatic widths to 3"', st.round3, on => all('round3', on)));
@@ -6499,8 +6525,11 @@ function bdSendToSelections(base, token, toApp) {
           room.vanity ? b.label('Counter height', valued([28.5, 30.5, 31.5, 32.5, 34.5], st.baseHeight, v => inches(v + 1.5), v => all('baseHeight', v))) : null,
           room.vanity ? b.label('It stands', b.choose(['On the floor', 'Hung on the wall'], st.float > 0.01 ? 1 : 0, i => all('float', i ? 12 : 0))) : null,
           room.vanity && st.float > 0.01 ? b.label('Up from the floor', b.length('float', st.float, 1, Math.min(24, st.baseHeight - 12), x => all('float', x))) : null,
-          room.vanity ? pick('Mirrors', C.mirrors, st.mirrorStyle - 1, i => all('mirrorStyle', i + 1)) : null, room.vanity ? pick('Lights', C.lights, st.lightStyle, i => all('lightStyle', i)) : null,
-          room.vanity && st.lightStyle && (C.fixtures || []).length ? b.label('Light fixture', b.choose(['Not chosen yet'].concat(C.fixtures), st.fixture ? C.fixtures.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? C.fixtures[i - 1] : ''))) : null,
+          room.vanity ? pick('Mirrors', C.mirrors, st.mirrorStyle - 1, i => all('mirrorStyle', i + 1)) : null,
+          sinks > 1 && st.mirrorStyle !== 3 ? b.label('Over two sinks', b.choose(['A mirror over each', 'One large mirror'], st.oneMirror ? 1 : 0, i => all('oneMirror', i === 1))) : null,
+          room.vanity ? pick('Lights', C.lights, st.lightStyle, i => all('lightStyle', i)) : null,
+          sinks > 1 && (st.lightStyle === 1 || st.lightStyle === 2) ? b.label('Lights over two sinks', b.choose(['One over each', 'One in the middle'], st.oneLight ? 1 : 0, i => all('oneLight', i === 1))) : null,
+          room.vanity && st.lightStyle && lights.length ? b.label('Light fixture', b.choose(['Not chosen yet'].concat(lights), st.fixture ? lights.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? lights[i - 1] : ''))) : null,
           room.vanity ? pick('Towels', C.towels, st.towel, i => all('towel', i)) : null, room.vanity && st.towel ? b.label('Towels go', b.choose(['At the left end', 'At the right end'], st.towelRight ? 1 : 0, i => all('towelRight', i === 1))) : null),
         room.builtin ? b.check('Show boards, racks and rods pulled out', st.showOpen, on => all('showOpen', on)) : null,
         b.check('Crown moulding', st.crown, on => all('crown', on)), st.crown ? grid(b.label('Crown', named(profiles('Cove & Crown', st.crownProfile), st.crownProfile, t => t, v => all('crownProfile', v)))) : null,
