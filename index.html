@@ -436,6 +436,15 @@
   .planstage .pin.done span { background: #8a857c; opacity: .75; }
   .planstage .pin.on span { box-shadow: 0 0 0 4px rgba(228,87,46,.4), 0 1px 5px rgba(0,0,0,.4); opacity: 1; }
   .planstage .pin.new { pointer-events: none; } .planstage .pin.new span { background: var(--brand); }
+  .planstage .laid { position: absolute; top: 0; left: 0; height: auto; pointer-events: none; background: #fff; }
+  .planstage svg.marks { width: 100%; height: 100%; background: none; } svg.marks rect { fill: #ffd43b; opacity: .28; }
+  .planwrap.older .pin, .planwrap.older .measdot, .planwrap.older .measline { display: none; }
+  .cmpbar { margin: 0 0 10px; } .cmpbar[hidden] { display: none; } .cmppick { display: flex; flex-wrap: wrap; gap: 6px; } .cmppick .btn { width: auto; margin: 0; padding: 6px 12px; font-size: 14px; }
+  .cmppick .btn[aria-pressed="true"] { background: var(--brand); color: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 14px; } .legend span::before { content: ''; display: inline-block; width: 16px; height: 4px; margin-right: 6px; vertical-align: middle; background: #8c8c8c; }
+  .legend .was::before { background: #db2b24; } .legend .now::before { background: #1261e0; }
+  .chip.changed { background: #fff3bf; color: #6b4e00; } .banner.changes { margin-top: 12px; } .changes .btn { width: auto; margin: 0; } .changes .meta { margin-top: 6px; }
+  .planctl .btn:disabled { opacity: .45; }
   .planwrap.measuring .pin { pointer-events: none; opacity: .5; }
   .planwrap.asking .planstage .plan, .planwrap.asking.zoomed .planstage .plan { cursor: crosshair; }
   .askbar { margin: 0 0 10px; max-height: 48vh; overflow: auto; } .askbar[hidden] { display: none; }
@@ -845,7 +854,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8ed3bc3ff2.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6dd829c5b8.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3971,14 +3980,16 @@ function bdSendToSelections(base, token, toApp) {
       el('span', { class: 'chev' }, '›'));
   }
 
-  let planFile = null;   // { key, bytes: Promise<Uint8Array>, doc: Promise }: the set that's open
+  const planFiles = {};   // now and before: { key, bytes: Promise<Uint8Array>, doc: Promise }
   let planTold = null;   // shows how much has arrived, on the screen that's waiting
 
-  function planBytes() {
-    const s = planSet(), project = state.project, key = 'planset:' + project.folderId + ':' + s.stamp, last = 'bd-planset:' + project.folderId;
-    if (planFile && planFile.key === key) return planFile.bytes;
-    if (planFile && planFile.doc) planFile.doc.then(d => d.destroy()).catch(() => {});
-    const mine = planFile = { key: key, bytes: null, doc: null };
+  /** The set's PDF. older: the issue before it. */
+  function planBytes(older) {
+    const set = planSet(), s = older ? set.before : set, slot = older ? 'before' : 'now', project = state.project, keyOf = x => 'planset:' + project.folderId + ':' + x.stamp;
+    const key = keyOf(s), last = 'bd-planset:' + project.folderId, open = planFiles[slot];
+    if (open && open.key === key) return open.bytes;
+    if (open && open.doc) open.doc.then(d => d.destroy()).catch(() => {});
+    const mine = planFiles[slot] = { key: key, bytes: null, doc: null };
     let got = 0;
     const part = n => picCall('apiPlanSet', BOOT.token, project.folderId, s.stamp, n).then(text => {
       if (!text) throw new Error('This set is still being uploaded. Try again in a few minutes.');
@@ -3994,26 +4005,134 @@ function bdSendToSelections(base, token, toApp) {
       parts.forEach(p => { all.set(p, at); at += p.length; });
       if (all.length !== s.bytes) throw new Error('Part of the set is missing. Try again in a few minutes.');
       picStore.put(key, all);
-      try {   // the set before this one goes
-        const old = localStorage.getItem(last);
-        if (old && old !== key) picStore.remove(old);
-        localStorage.setItem(last, key);
+      try {   // sets that are neither the current one nor the one before it go
+        const keep = [keyOf(set)].concat(set.before ? [keyOf(set.before)] : []), had = (localStorage.getItem(last) || '').split('|').filter(Boolean);
+        had.filter(k => !keep.includes(k)).forEach(k => picStore.remove(k));
+        localStorage.setItem(last, had.filter(k => keep.includes(k) && k !== key).concat(key).join('|'));
       } catch (e) { /* private mode */ }
       return all;
     }));
-    mine.bytes.catch(() => { if (planFile === mine) planFile = null; });
+    mine.bytes.catch(() => { if (planFiles[slot] === mine) delete planFiles[slot]; });
     return mine.bytes;
   }
 
-  function planDoc() {
-    return planBytes().then(bytes => {
-      const mine = planFile;
+  function planDoc(older) {
+    return planBytes(older).then(bytes => {
+      const mine = planFiles[older ? 'before' : 'now'];
       if (!mine.doc) {
         mine.doc = loadPdfReader().then(lib => lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise);
         mine.doc.catch(() => { mine.doc = null; });
       }
       return mine.doc;
     });
+  }
+
+  // ── comparing with the issue before ──
+
+  /** What the two issues are called; one sent twice under the same name goes by its date. */
+  function planNames(s) {
+    const same = s.before.issue.trim().toLowerCase() === s.issue.trim().toLowerCase();
+    return { was: s.before.issue + (same ? ' of ' + friendlyDate(s.before.sentAt) : ''), now: s.issue + (same ? ' (latest)' : '') };
+  }
+
+  /** A page of a PDF as a canvas, this many dots to the point. size: another canvas to match, for laying one over the other. */
+  async function drawPage(doc, index, scale, size) {
+    const page = await doc.getPage(index + 1), view = page.getViewport({ scale: scale }), canvas = el('canvas');
+    canvas.width = size ? size.width : Math.floor(view.width);
+    canvas.height = size ? size.height : Math.floor(view.height);
+    const ink = canvas.getContext('2d', { willReadFrequently: true });
+    ink.fillStyle = '#fff';
+    ink.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas: canvas, canvasContext: ink, viewport: view }).promise;
+    page.cleanup();
+    return canvas;
+  }
+
+  /**
+   * Lays two pictures of a sheet over each other, dot by dot: what's only in the older one turns red, only in the newer one
+   * blue, and what's in both gray. The answer is written over now. tiles: { size, cols, counts } adds up the changed dots in each square.
+   */
+  function compareDots(was, now, width, top, tiles) {
+    for (let i = 0, dot = 0; i < now.length; i += 4, dot++) {
+      const a = 255 - (was[i] * 77 + was[i + 1] * 150 + was[i + 2] * 29 >> 8), b = 255 - (now[i] * 77 + now[i + 1] * 150 + now[i + 2] * 29 >> 8);
+      const both = Math.min(a, b), gone = a - both, added = b - both, gray = both * 0.45;
+      now[i] = 255 - gray - gone * 0.14 - added * 0.93;
+      now[i + 1] = 255 - gray - gone * 0.83 - added * 0.62;
+      now[i + 2] = 255 - gray - gone * 0.86 - added * 0.12;
+      if (gone + added > 70) tiles.counts[Math.floor((top + Math.floor(dot / width)) / tiles.size) * tiles.cols + Math.floor(dot % width / tiles.size)]++;
+    }
+  }
+
+  /** A sheet of both issues as one picture, and which half-inch squares of paper changed. */
+  async function comparePage(index, limit) {
+    const s = planSet(), docs = await Promise.all([planDoc(), planDoc(true)]);
+    const one = (await docs[0].getPage(index + 1)).getViewport({ scale: 1 }), old = (await docs[1].getPage(s.sheets[index].was + 1)).getViewport({ scale: 1 });
+    const scale = Math.min(Math.sqrt(limit / (one.width * one.height)), 3), now = await drawPage(docs[0], index, scale), was = await drawPage(docs[1], s.sheets[index].was, scale, now);
+    const w = now.width, h = now.height, size = Math.max(8, scale * 36), tiles = { size: size, cols: Math.ceil(w / size), rows: Math.ceil(h / size) };
+    tiles.counts = new Uint32Array(tiles.cols * tiles.rows);
+    const a = was.getContext('2d'), b = now.getContext('2d');
+    for (let y = 0; y < h; y += 256) {   // a strip at a time: a phone hasn't room for the whole sheet twice more
+      const rows = Math.min(256, h - y), picture = b.getImageData(0, y, w, rows);
+      compareDots(a.getImageData(0, y, w, rows).data, picture.data, w, y, tiles);
+      b.putImageData(picture, 0, y);
+    }
+    was.width = was.height = 0;
+    const changed = [];
+    tiles.counts.forEach((n, i) => { if (n >= 4) changed.push(i); });
+    return { canvas: now, changed: changed, cols: tiles.cols, rows: tiles.rows, across: w / size, down: h / size, resized: Math.abs(one.width - old.width) > 4 || Math.abs(one.height - old.height) > 4 };
+  }
+
+  /** From each sheet's changed squares (null: a new sheet): changed, same or new. A square that changed on most sheets is the title block's date or issue. */
+  function changedSheets(sheets) {
+    const seen = {}, compared = sheets.filter(Boolean);
+    compared.forEach(c => c.forEach(i => { seen[i] = (seen[i] || 0) + 1; }));
+    return sheets.map(c => (!c ? 'new' : c.some(i => compared.length < 3 || seen[i] <= compared.length / 2) ? 'changed' : 'same'));
+  }
+
+  function changesKey(s) { return s.stamp + '/' + s.before.stamp; }
+  /** What was found for these two issues on this device, or null. */
+  function knownChanges(s) {
+    try {
+      const kept = JSON.parse(localStorage.getItem('bd-changes:' + state.project.folderId) || 'null');
+      return kept && kept.key === changesKey(s) ? kept.list : state.changes && state.changes.key === changesKey(s) ? state.changes.list : null;
+    } catch (e) { return null; }
+  }
+
+  /** On the plans page: what's new since the issue before, sheet by sheet. */
+  function changesBox(s) {
+    if (!s.before) return null;
+    const names = planNames(s), list = knownChanges(s), v = current(), count = k => list.filter(x => x === k).length;
+    const gone = s.before.gone.length ? el('div', { class: 'meta' }, 'No longer in the set: ' + s.before.gone.map(x => [x.number, x.name].filter(Boolean).join(' ')).join(', ') + '.') : null;
+    if (list) {
+      const parts = [count('changed') ? count('changed') + ' changed' : '', count('new') ? count('new') + ' new' : '', count('same') ? count('same') + ' with no change found' : ''].filter(Boolean);
+      return el('div', { class: 'banner changes' }, el('strong', null, 'Since ' + names.was + ': '), parts.join(', ') + '.', gone, el('div', { class: 'meta' }, 'Open a changed sheet to see what moved. A very small change can be missed, so check the drawings too.'));
+    }
+    const box = el('div', { class: 'banner changes' });
+    const button = el('button', { class: 'btn secondary', onclick: async () => {
+      button.disabled = true;
+      try {
+        planTold = n => { button.textContent = 'Getting the sets… ' + n + '%'; };
+        const found = [];
+        for (let i = 0; i < s.sheets.length; i++) {
+          if (s.sheets[i].was < 0) { found.push(null); continue; }
+          const one = await comparePage(i, 2.6e6);
+          one.canvas.width = one.canvas.height = 0;
+          if (current() !== v || !box.isConnected) return;
+          found.push(one.changed);
+          button.textContent = 'Checking… ' + (i + 1) + ' of ' + s.sheets.length;
+          await new Promise(r => setTimeout(r));
+        }
+        state.changes = { key: changesKey(s), list: changedSheets(found) };
+        try { localStorage.setItem('bd-changes:' + state.project.folderId, JSON.stringify(state.changes)); } catch (e) { /* private mode: for this visit */ }
+        render();
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = 'Try again';
+        box.appendChild(el('div', { class: 'error' }, 'The sets couldn\'t be compared. ' + errorText(err)));
+      } finally { planTold = null; }
+    } }, 'See what changed since ' + names.was);
+    box.append(...[button, gone].filter(Boolean));
+    return box;
   }
 
   /** Saves the PDF: a phone's own Share sheet (Files, Mail, Print), else a download. */
@@ -4047,10 +4166,12 @@ function bdSendToSelections(base, token, toApp) {
       ? 'This is what the builder\'s link shows. To replace it, tick “Send plan set to the builder” in Selections Sync. The owners don\'t see it.'
       : 'This is the current set from Ballew Designs. Tap a sheet to look at it.' + (state.project.planPins ? ' To ask about something, open its sheet, tap Ask, then tap the spot.' : '')));
     main.appendChild(el('button', { class: 'btn primary', onclick: e => savePlanSet(e.currentTarget) }, 'Download the PDF (' + megabytes(s.bytes) + ')'));
+    const changes = changesBox(s), found = s.before && knownChanges(s);
+    if (changes) main.appendChild(changes);
     pinList(main);
     main.appendChild(el('h2', { class: 'section' }, s.sheets.length + (s.sheets.length === 1 ? ' sheet' : ' sheets')));
-    main.appendChild(el('div', { class: 'sheetlist' }, s.sheets.map((x, i) => el('button', { class: 'card', onclick: () => go({ view: 'sheet', index: i }) },
-      el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), openOn(i) ? el('span', { class: 'chip pending' }, openOn(i) + ' open') : null, el('span', { class: 'chev' }, '›')))));
+    main.appendChild(el('div', { class: 'sheetlist' }, s.sheets.map((x, i) => el('button', { class: 'card', onclick: () => go({ view: 'sheet', index: i, compare: found && found[i] === 'changed' ? 'both' : '' }) },
+      el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), found && found[i] !== 'same' ? el('span', { class: 'chip ' + (found[i] === 'new' ? 'sent' : 'changed') }, found[i] === 'new' ? 'New' : 'Changed') : null, openOn(i) ? el('span', { class: 'chip pending' }, openOn(i) + ' open') : null, el('span', { class: 'chev' }, '›')))));
   }
 
   // Questions on the plans: a numbered pin on a sheet and what's been said about it, between the builder and the team.
@@ -4198,7 +4319,7 @@ function bdSendToSelections(base, token, toApp) {
     return (views || []).filter(v => v.scale > 0 && inside(v, a) && inside(v, b)).sort((m, n) => area(m) - area(n))[0];
   }
 
-  /** One sheet, full width: − / + to zoom, ‹ › to step through the set, Measure for a distance, Ask to pin a question. */
+  /** One sheet, full width: − / + to zoom, ‹ › to step through the set, Measure for a distance, Ask to pin a question, Compare to lay it over the issue before. */
   function renderSheet(main, v) {
     const s = planSet(), sheet = s && s.sheets[v.index];
     if (!sheet) { back(); return; }
@@ -4217,7 +4338,7 @@ function bdSendToSelections(base, token, toApp) {
         holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2;
       });
     };
-    const step = d => { if (!stopAsking()) return; state.stack[state.stack.length - 1] = { view: 'sheet', index: (v.index + d + s.sheets.length) % s.sheets.length }; render(); };
+    const step = d => { if (!stopAsking()) return; state.stack[state.stack.length - 1] = { view: 'sheet', index: (v.index + d + s.sheets.length) % s.sheets.length, compare: v.compare }; render(); };
     // ── measuring ──
     const known = 'bd-scale:' + state.project.folderId + ':' + s.stamp + ':' + v.index;
     const bar = el('div', { class: 'banner measbar', hidden: true, 'aria-live': 'polite' }), line = svgEl('svg', { class: 'measline', viewBox: '0 0 1 1', preserveAspectRatio: 'none' });
@@ -4343,6 +4464,56 @@ function bdSendToSelections(base, token, toApp) {
       holder.classList.add('zoomed');
       requestAnimationFrame(() => centerPin(p));
     };
+    // ── comparing ──
+    const cmpbar = el('div', { class: 'banner cmpbar', hidden: true, 'aria-live': 'polite' }), laid = {};   // laid: what's been drawn, both and was
+    const cmpButton = s.before ? el('button', { class: 'btn ghost', 'aria-pressed': 'false', onclick: () => { v.compare = v.compare ? '' : 'both'; showCompare(); } }, 'Compare') : null;
+    async function showCompare() {
+      if (!s.before) return;
+      const how = v.compare || '', names = planNames(s), old = how === 'was';
+      if (old && !stopAsking()) { v.compare = 'both'; return showCompare(); }
+      if (old && measuring) { measuring = false; points = []; showMeasure(); }
+      toggle.disabled = old;   // the older sheet's scale and pins aren't these
+      if (askButton) askButton.disabled = old;
+      holder.classList.toggle('older', old);
+      cmpButton.setAttribute('aria-pressed', String(!!how));
+      cmpbar.hidden = !how;
+      stage.querySelectorAll('.laid').forEach(x => x.remove());
+      if (!how) return;
+      if (sheet.was < 0) { cmpbar.replaceChildren('This sheet is new. It wasn\'t in ' + names.was + '.'); return; }
+      const pick = (key, text) => el('button', { class: 'btn ghost', type: 'button', 'aria-pressed': String(how === key), onclick: () => { v.compare = key; showCompare(); } }, text);
+      const say = (...lines) => cmpbar.replaceChildren(el('div', { class: 'cmppick' }, pick('both', 'Both'), pick('was', names.was + ' only'), pick('', names.now + ' only')), ...lines);
+      say(el('div', { class: 'meta' }, 'Comparing…'));
+      planTold = n => { if (v.compare === how && !laid[how]) say(el('div', { class: 'meta' }, 'Getting ' + names.was + '… ' + n + '%')); };
+      try {
+        if (how === 'both' && !laid.both) laid.both = await comparePage(v.index, 9e6);
+        if (old && !laid.was) {
+          const doc = await planDoc(true), one = (await doc.getPage(sheet.was + 1)).getViewport({ scale: 1 });
+          laid.was = { canvas: await drawPage(doc, sheet.was, Math.min(4800 / one.width, Math.sqrt(12e6 / (one.width * one.height)))), wide: one.width / 72 / paper.w };
+        }
+      } catch (err) {
+        if (current() === v && v.compare === how) say(el('div', { class: 'error' }, 'It couldn\'t be compared. ' + errorText(err)));
+        return;
+      }
+      if (current() !== v || v.compare !== how) return;
+      const got = laid[how], over = got.canvas;
+      over.className = 'laid';
+      over.style.width = (got.wide || 1) * 100 + '%';
+      const base = stage.querySelector('canvas.plan');
+      base.after(over);
+      if (old) { say(el('div', { class: 'meta' }, 'The sheet as it was, sent ' + friendlyDate(s.before.sentAt) + '. Don\'t build from it.')); return; }
+      const share = got.changed.length / (got.cols * got.rows), much = share > 0.4, few = share <= 0.12;   // yellow over half the sheet would only hide the colors
+      if (few && got.changed.length) {
+        const marks = svgEl('svg', { class: 'laid marks', viewBox: '0 0 ' + got.across + ' ' + got.down, preserveAspectRatio: 'none' });
+        got.changed.forEach((i, n) => {   // side by side ones as one box
+          if (n && got.changed[n - 1] === i - 1 && i % got.cols) { const box = marks.lastChild; box.setAttribute('width', Number(box.getAttribute('width')) + 1); }
+          else marks.appendChild(svgEl('rect', { x: i % got.cols, y: Math.floor(i / got.cols), width: 1, height: 1 }));
+        });
+        over.after(marks);
+      }
+      say(el('div', { class: 'legend' }, el('span', { class: 'was' }, 'Only in ' + names.was), el('span', { class: 'now' }, 'Only in ' + names.now), el('span', { class: 'same' }, 'In both')),
+        el('div', { class: 'meta' }, !got.changed.length ? 'No change found on this sheet.'
+          : (got.resized ? 'The sheet size changed, so the two may not line up. ' : '') + (much ? 'Most of this sheet moved or was redrawn, so the colors won\'t tell you much. Look at each one on its own.' : few ? 'Changes are marked in yellow. The title block\'s date counts too.' : 'A lot changed here. Zoom in to see it.')));
+    }
     const tapped = e => {
       if (asking) {
         const at = place(e);
@@ -4360,7 +4531,8 @@ function bdSendToSelections(base, token, toApp) {
       s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(-1) }, '‹ Prev') : null,
       s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(1) }, 'Next ›') : null,
       el('button', { class: 'btn ghost', 'aria-label': 'Smaller', onclick: () => setZoom(zoom / 1.6) }, '−'),
-      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+'), may('measure') ? toggle : null, askButton));
+      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+'), may('measure') ? toggle : null, askButton, cmpButton));
+    main.appendChild(cmpbar);
     main.appendChild(bar);
     main.appendChild(askbar);
     main.appendChild(holder);
@@ -4368,14 +4540,12 @@ function bdSendToSelections(base, token, toApp) {
     planDoc().then(async doc => {
       if (current() !== v) return;
       if (doc.numPages !== s.sheets.length) throw new Error('Its pages don\'t match the sheet list. Download the PDF instead.');
-      const page = await doc.getPage(v.index + 1), one = page.getViewport({ scale: 1 });
+      const one = (await doc.getPage(v.index + 1)).getViewport({ scale: 1 });
       // As sharp as phones allow: they refuse a picture of more than about 16 million dots.
-      const view = page.getViewport({ scale: Math.min(4800 / one.width, Math.sqrt(16e6 / (one.width * one.height))) });
-      const canvas = el('canvas', { class: 'plan', role: 'img', 'aria-label': sheet.number + ' ' + sheet.name });
-      canvas.width = Math.floor(view.width);
-      canvas.height = Math.floor(view.height);
-      await page.render({ canvas: canvas, canvasContext: canvas.getContext('2d'), viewport: view }).promise;
-      page.cleanup();
+      const canvas = await drawPage(doc, v.index, Math.min(4800 / one.width, Math.sqrt(16e6 / (one.width * one.height))));
+      canvas.className = 'plan';
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', sheet.number + ' ' + sheet.name);
       if (current() !== v) { canvas.width = canvas.height = 0; return; }
       canvas.addEventListener('click', tapped);
       paper = { w: one.width / 72, h: one.height / 72 };
@@ -4384,6 +4554,7 @@ function bdSendToSelections(base, token, toApp) {
       showAsk();
       const from = v.pin && pins().find(p => p.id === v.pin && p.at === v.index);
       if (from) showPin(from);
+      if (v.compare) showCompare();
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox('The sheet didn\'t open. ' + errorText(err))); });
   }
 
@@ -11461,7 +11632,7 @@ function bdSendToSelections(base, token, toApp) {
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
       ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
-    builder: [['plans', 'Plan set', 'The drawings you send from Selections Sync.'], ['measure', 'Measuring on the plans', 'Tap two points for a distance.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'],
+    builder: [['plans', 'Plan set', 'The drawings you send from Selections Sync.'], ['measure', 'Measuring on the plans', 'Tap two points for a distance.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'],
       ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
       ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
   };
@@ -11481,7 +11652,7 @@ function bdSendToSelections(base, token, toApp) {
     const draw = set => box.replaceChildren(...['owner', 'builder'].map(role => el('section', null, el('h2', { style: 'margin-top:20px' }, role === 'owner' ? 'Owners' : 'Builders'),
       FEATURES[role].map(([key, name, about]) => {
         const all = (set.all[role] || {})[key] !== false, own = one ? (set.project[role] || {})[key] : null;
-        const needs = role === 'builder' && /^(measure|questions)$/.test(key) ? 'Needs the plan set on.' : role === 'owner' && key === 'comments' ? 'Needs exterior and construction on.' : '';
+        const needs = role === 'builder' && /^(measure|questions|compare)$/.test(key) ? 'Needs the plan set on.' : role === 'owner' && key === 'comments' ? 'Needs exterior and construction on.' : '';
         const save = (control, on) => {
           control.disabled = true;
           call('apiSetFeature', BOOT.token, one, role, key, on).then(next => { draw(next); toast('Saved. It shows the next time they open or refresh the page.'); })
@@ -11511,6 +11682,8 @@ function bdSendToSelections(base, token, toApp) {
       has('plans', !!p.planSet) && !owner && ['The plan set', ['Open Plans and tap a sheet. Use + and − to zoom, or tap the drawing.', 'Download the PDF to print it or keep it on your device.', 'Only the current set is shown. The date it was sent is at the top.']],
       has('plans', !!p.planSet) && has('measure') && !owner && ['Measuring on a sheet', ['Tap Measure, then tap two points. Zoom in first for a closer answer.', 'Drag either end to adjust it.',
         'If a sheet has no scale, tap both ends of a written dimension and type its length.', 'Written dimensions always govern. Don\'t order or cut from a measurement on the screen.']],
+      has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Under Plans, tap “See what changed”. It checks every sheet and marks the changed and new ones.',
+        'On a sheet, tap Compare. Red was only in the last set, blue is only in this one, and gray is in both.', 'A very small change can be missed. Always build from the current set.']],
       has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
         ? ['Open questions are listed under Plans, with the ones that need a reply first.', 'Tap one to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to pin a note of your own.', 'When you send a new set, open questions move to the same sheet in it.']
         : ['Open the sheet, tap Ask, then tap the spot you mean.', 'Type the question and add a photo from the site if it helps.', 'Replies show under Plans. If it isn\'t settled, reply again.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
