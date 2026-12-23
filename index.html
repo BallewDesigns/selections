@@ -414,6 +414,19 @@
     -webkit-overflow-scrolling: touch; }
   .planstage { position: relative; width: 100%; }
   .planstage img.plan, .planstage canvas.plan { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .planctl .btn[aria-pressed="true"] { background: var(--accent, #2f5d7c); color: #fff; }
+  .measbar { margin: 0 0 10px; }
+  .measbar[hidden] { display: none; }
+  .measbar strong { font-size: 22px; }
+  .measbar form { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .measbar input { max-width: 11em; }
+  .planwrap.measuring .planstage .plan { cursor: crosshair; }
+  svg.measline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  svg.measline line { stroke: #d6336c; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .measdot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; cursor: grab; touch-action: none; }
+  .measdot::before, .measdot::after { content: ''; position: absolute; background: #d6336c; }
+  .measdot::before { left: 21px; top: 8px; width: 2px; height: 28px; }
+  .measdot::after { top: 21px; left: 8px; height: 2px; width: 28px; }
   .sheetlist .card { margin-top: 8px; }
   .sheetno { min-width: 4.5em; }
   .planwrap.zoomed .planstage .plan { cursor: zoom-out; }
@@ -809,7 +822,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-0f893ca9b0.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-71924c1162.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -4012,7 +4025,53 @@ function bdSendToSelections(base, token, toApp) {
       el('strong', { class: 'sheetno' }, x.number), el('div', { class: 'grow' }, el('div', { class: 'title' }, x.name)), el('span', { class: 'chev' }, '›')))));
   }
 
-  /** One sheet, full width: − / + to zoom, ‹ › to step through the set. */
+  // Measuring: two taps on a sheet give the distance between them. Revit says where each drawing sits on the sheet and its
+  // scale. Where there's none (a survey, a PDF put together by hand) a known dimension sets it, kept on this device.
+
+  /** Inches typed as 12' 6 1/2", 12'-6", 150", 12.5' or 12.5 (feet). null when it can't be read. */
+  function readLength(text) {
+    const t = String(text).replace(/[’′]/g, "'").replace(/[”″]|''/g, '"').replace(/\bft\.?|\bfeet\b|\bfoot\b/gi, "'").replace(/\bin\.?(?![a-z])|\binch(es)?\b/gi, '"').trim();
+    const number = s => {
+      const m = /^(?:(\d*\.?\d+|\d+\.)(?:[\s-]+(?=\d+\/)|$))?(?:(\d+)\/(\d+))?$/.exec(s.trim());
+      return m && (m[1] || m[2]) && Number(m[3] || 1) ? Number(m[1] || 0) + (m[2] ? m[2] / m[3] : 0) : null;
+    };
+    const m = /^(?:([^'"]+)')?\s*-?\s*(?:([^'"]+)"?)?$/.exec(t);
+    if (!m || (!m[1] && !m[2])) return null;
+    if (!m[1]) { const n = number(m[2]); return n == null ? null : /"$/.test(t) ? n : n * 12; }
+    const feet = number(m[1]), inches = m[2] ? number(m[2]) : 0;
+    return feet == null || inches == null ? null : feet * 12 + inches;
+  }
+
+  /** 12' - 6 1/2", to the nearest `step` inches. */
+  function lengthText(inches, step) {
+    const n = Math.round(inches / step) * step, feet = Math.floor(n / 12 + 1e-9), rest = n - feet * 12, whole = Math.floor(rest + 1e-9);
+    let top = Math.round((rest - whole) * 32), under = 32;
+    while (top && top % 2 === 0) { top /= 2; under /= 2; }
+    const part = top ? top + '/' + under : '';
+    return (feet ? feet + "' - " : '') + (whole || feet || !part ? whole + (part ? ' ' : '') : '') + part + '"';
+  }
+
+  /** How finely to say it, in inches: no finer than the drawing's scale bears out, nor than a dot of the screen (dot: its size on paper). */
+  function measureStep(scale, dot) {
+    const least = Math.max(scale >= 120 ? 1 : scale >= 36 ? 0.5 : scale >= 12 ? 0.25 : 0.0625, scale * dot);
+    return [0.0625, 0.125, 0.25, 0.5, 1, 2, 3, 6, 12].find(s => s >= least - 1e-9) || 24;
+  }
+
+  /** 1/4" = 1'-0", 1" = 20', or 1:35. */
+  function scaleText(scale) {
+    const inch = 12 / scale, sixteenths = inch * 32;
+    if (scale >= 120 && scale % 12 === 0) return '1" = ' + scale / 12 + "'";
+    if (scale === 1) return 'full size';
+    return Math.abs(sixteenths - Math.round(sixteenths)) < 1e-6 && inch <= 12 ? lengthText(inch, 1 / 32).replace(/^1' - 0"$/, '12"') + " = 1'-0\"" : '1:' + scale;
+  }
+
+  /** The smallest drawing both points (fractions of the page) are in; undefined when there's none. */
+  function drawingAt(views, a, b) {
+    const inside = (v, p) => p.x >= v.box[0] && p.x <= v.box[2] && p.y >= v.box[1] && p.y <= v.box[3], area = v => (v.box[2] - v.box[0]) * (v.box[3] - v.box[1]);
+    return (views || []).filter(v => v.scale > 0 && inside(v, a) && inside(v, b)).sort((m, n) => area(m) - area(n))[0];
+  }
+
+  /** One sheet, full width: − / + to zoom, ‹ › to step through the set, Measure for a distance. */
   function renderSheet(main, v) {
     const s = planSet(), sheet = s && s.sheets[v.index];
     if (!sheet) { back(); return; }
@@ -4032,11 +4091,94 @@ function bdSendToSelections(base, token, toApp) {
       });
     };
     const step = d => { state.stack[state.stack.length - 1] = { view: 'sheet', index: (v.index + d + s.sheets.length) % s.sheets.length }; render(); };
+    // ── measuring ──
+    const known = 'bd-scale:' + state.project.folderId + ':' + s.stamp + ':' + v.index;
+    const bar = el('div', { class: 'banner measbar', hidden: true, 'aria-live': 'polite' }), line = svgEl('svg', { class: 'measline', viewBox: '0 0 1 1', preserveAspectRatio: 'none' });
+    let points = [], measuring = false, paper = null, setting = false;   // paper: the page in inches; setting: these two points set the scale
+    const own = () => { try { return Number(localStorage.getItem(known)) || 0; } catch (e) { return v.scale || 0; } };
+    const toggle = el('button', { class: 'btn ghost', 'aria-pressed': 'false', onclick: () => { measuring = !measuring; points = []; setting = false; showMeasure(); } }, 'Measure');
+    const place = e => {
+      const b = stage.getBoundingClientRect();
+      return { x: Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)), dot: paper.w / b.width };
+    };
+    const drawPoints = () => {
+      stage.querySelectorAll('.measdot').forEach(d => d.remove());
+      line.replaceChildren();
+      if (points.length === 2) line.appendChild(svgEl('line', { x1: points[0].x, y1: points[0].y, x2: points[1].x, y2: points[1].y }));
+      points.forEach((p, i) => {
+        const dot = el('div', { class: 'measdot', style: 'left:' + p.x * 100 + '%;top:' + p.y * 100 + '%' });
+        // Dragged from wherever it's held, so a finger doesn't cover the point.
+        dot.addEventListener('pointerdown', e => {
+          const from = place(e), was = points[i];
+          dot.setPointerCapture(e.pointerId);
+          e.preventDefault();
+          dot.onpointermove = m => {
+            const to = place(m);
+            points[i] = { x: Math.max(0, Math.min(1, was.x + to.x - from.x)), y: Math.max(0, Math.min(1, was.y + to.y - from.y)), dot: to.dot };
+            dot.style.left = points[i].x * 100 + '%';
+            dot.style.top = points[i].y * 100 + '%';
+            if (line.firstChild) ['x', 'y'].forEach(k => line.firstChild.setAttribute(k + (i + 1), points[i][k]));
+            if (!setting) say();
+          };
+          dot.onpointerup = dot.onpointercancel = () => { dot.onpointermove = null; say(); };
+        });
+        stage.appendChild(dot);
+      });
+    };
+    const inchesApart = () => Math.hypot((points[0].x - points[1].x) * paper.w, (points[0].y - points[1].y) * paper.h);
+    const again = text => el('button', { class: 'btn ghost', type: 'button', onclick: () => { points = []; setting = true; showMeasure(); } }, text);
+    function say() {
+      if (points.length < 2) {
+        bar.replaceChildren(setting ? 'Tap both ends of a dimension that\'s written on the drawing.' : points.length ? 'Now tap the other end.' : 'Tap two points to measure between them. Zoom in first with + for a closer answer.');
+        return;
+      }
+      const drawing = setting ? null : drawingAt(sheet.views, points[0], points[1]);
+      const inView = p => drawingAt(sheet.views, p, p);
+      if (!setting && !drawing && (inView(points[0]) || inView(points[1]))) {
+        bar.replaceChildren('Those points are on two different drawings. Tap two points on the same one.');
+        return;
+      }
+      const scale = drawing ? drawing.scale : setting ? 0 : own();
+      if (scale) {
+        bar.replaceChildren(el('strong', null, 'About ' + lengthText(inchesApart() * scale, measureStep(scale, Math.max(points[0].dot, points[1].dot)))),
+          el('div', { class: 'meta' }, drawing ? drawing.name + ', ' + scaleText(drawing.scale) : 'By the dimension you gave for this sheet.'),
+          el('div', { class: 'meta' }, 'Written dimensions govern. Drag an end to adjust it.'), ...(drawing ? [] : [again('Set the scale again')]));
+        return;
+      }
+      const input = el('input', { type: 'text', placeholder: '12\' 6"', 'aria-label': 'Its length', autocomplete: 'off' });
+      bar.replaceChildren(setting ? 'How long is it, as written on the drawing?' : 'This drawing has no scale yet. If these two points are the ends of a written dimension, type its length.',
+        el('form', { onsubmit: e => {
+          e.preventDefault();
+          const inches = readLength(input.value), apart = inchesApart();
+          if (!inches || apart < 0.05) { toast(inches ? 'Those two points are too close together.' : 'Type a length such as 12\' 6".'); return; }
+          v.scale = inches / apart;
+          try { localStorage.setItem(known, String(v.scale)); } catch (err) { /* private mode: for this visit */ }
+          setting = false;
+          say();
+        } }, input, el('button', { class: 'btn secondary', type: 'submit' }, 'Set the scale')),
+        setting ? '' : again('Pick a written dimension instead'));
+    }
+    function showMeasure() {
+      toggle.setAttribute('aria-pressed', String(measuring));
+      holder.classList.toggle('measuring', measuring);
+      bar.hidden = !measuring;
+      drawPoints();
+      say();
+    }
+    const tapped = e => {
+      if (!measuring) { setZoom(zoom > 1 ? 1 : 3, e); return; }
+      if (points.length === 2) points = [];
+      points.push(place(e));
+      drawPoints();
+      say();
+    };
+
     main.appendChild(el('div', { class: 'planctl' },
       s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(-1) }, '‹ Prev') : null,
       s.sheets.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(1) }, 'Next ›') : null,
       el('button', { class: 'btn ghost', 'aria-label': 'Smaller', onclick: () => setZoom(zoom / 1.6) }, '−'),
-      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+')));
+      el('button', { class: 'btn ghost', 'aria-label': 'Larger', onclick: () => setZoom(zoom * 1.6) }, '+'), toggle));
+    main.appendChild(bar);
     main.appendChild(holder);
     planTold = n => { wait.textContent = 'Opening the plan set… ' + n + '%'; };
     planDoc().then(async doc => {
@@ -4051,8 +4193,9 @@ function bdSendToSelections(base, token, toApp) {
       await page.render({ canvas: canvas, canvasContext: canvas.getContext('2d'), viewport: view }).promise;
       page.cleanup();
       if (current() !== v) { canvas.width = canvas.height = 0; return; }
-      canvas.addEventListener('click', e => setZoom(zoom > 1 ? 1 : 3, e));
-      stage.replaceChildren(canvas);
+      canvas.addEventListener('click', tapped);
+      paper = { w: one.width / 72, h: one.height / 72 };
+      stage.replaceChildren(canvas, line);
       holder.replaceChildren(stage);
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox('The sheet didn\'t open. ' + errorText(err))); });
   }
