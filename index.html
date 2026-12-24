@@ -492,6 +492,10 @@
   .saidpic img { display: block; max-height: 140px; max-width: 100%; border-radius: 8px; } .saidpic.big img { max-height: none; }
   .feature { cursor: pointer; } .feature input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--brand); } .feature select { width: auto; max-width: 46%; flex: none; }
   #printsheet.helpprint { font-size: 12.5px; line-height: 1.45; } #printsheet.helpprint section { break-inside: avoid; margin-top: 12px; } #printsheet.helpprint ul { margin: 0; padding-left: 18px; }
+  .example { margin: 14px 0 0; } .example h3 { margin: 0 0 6px; font-size: 1em; } .exsteps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .example figure { margin: 0; break-inside: avoid; } .example svg { display: block; width: 100%; border: 1px solid #cfc9bf; border-radius: 8px; background: #fff; } .example figcaption { margin-top: 5px; font-size: .92em; line-height: 1.4; }
+  .exbtn { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 6px; font-weight: 600; font-size: .92em; }
+  #printsheet.helpprint .example { break-inside: avoid; } #printsheet.helpprint .exsteps { grid-template-columns: repeat(3, 1fr); }
   .help h2 { margin: 22px 0 6px; } .help ul { margin: 0; padding-left: 20px; } .help li { margin: 5px 0; line-height: 1.45; }
   .sheetno { min-width: 4.5em; }
   .planwrap.zoomed .planstage .plan { cursor: zoom-out; }
@@ -898,7 +902,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-59c6bccbc4.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d75a2f6db4.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -12177,7 +12181,7 @@ function bdSendToSelections(base, token, toApp) {
 
   // ───────────── help ─────────────
 
-  /** The guide for this link: [heading, [steps]]. Only what's on for them. */
+  /** The guide for this link: [heading, [steps], pictures of how it's done]. Only what's on for them. */
   function helpText() {
     const p = state.project || {}, team = state.role === 'team', owner = state.role === 'owner', has = (key, there) => team || (may(key) && there !== false);
     return [
@@ -12193,12 +12197,12 @@ function bdSendToSelections(base, token, toApp) {
         'Area: tap each corner, going around the edge, for the square feet and the length around. Tap New area for the next one.', 'Count: tap each one, such as lights or outlets. Tap a number to take it off. Tap New count for something else.',
         (team ? 'Everything you measure is saved on the sheet for our team. The builder sees it only if you tap Share with the builder. You see everything each builder measures.' : 'Everything you measure is saved on the sheet. Only you and Ballew Designs see it. Ballew Designs can also share measurements with you.') + ' Give an area or a count a name so it\'s easy to find.', 'Tap a size to change or delete it' + (team ? '.' : '. You can only change your own.') + ' Hide sizes clears the view.',
         'When a new set is sent, they stay on the same sheet in gray, with the set they were measured on. Check those before you use them.',
-        'If a sheet has no scale, tap both ends of a written dimension and type its length.', 'Written dimensions always govern. Don\'t order or cut from a measurement on the screen.']],
+        'If a sheet has no scale, tap both ends of a written dimension and type its length.', 'Written dimensions always govern. Don\'t order or cut from a measurement on the screen.'], measureExamples()],
       has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Tap What changed in the Plans box, then “See what changed”. It checks every sheet and marks the changed and new ones.',
         'On a sheet, tap Compare. Red was only in the last set, blue is only in this one, and gray is in both.', 'A very small change can be missed. Always build from the current set.']],
       has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
-        ? ['The Plans box says how many need a reply, and so does Ballew Studio Sync. Tap it to see them.', 'Tap a question to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.']
-        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it before you send.', 'Type the question and add a photo from the site if it helps.', 'The Plans box says when there\'s an answer. If it isn\'t settled, reply again.', 'Sent it by mistake? Open it, tap the × beside it, and ask again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
+        ? ['The Plans box says how many need a reply, and so does Ballew Studio Sync. Tap it to see them.', 'Tap a question to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.', 'In Revit, Plan Comments lists them and opens each at its spot on the sheet or in the drawing. Reply and settle them here.']
+        : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it before you send.', 'Type the question and add a photo from the site if it helps.', 'The Plans box says when there\'s an answer. If it isn\'t settled, reply again.', 'Sent it by mistake? Open it, tap the × beside it, and ask again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.'], commentExamples()],
       has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.',
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it.',
@@ -12220,17 +12224,63 @@ function bdSendToSelections(base, token, toApp) {
     ].filter(Boolean);
   }
 
+  /** Pictures of how it's done, one per step: [the button to tap, what's on the sheet then, what to do]. Drawn with the sheet's own clouds and arrows. */
+  function helpExample(name, steps) {
+    const S = svgEl;
+    const ink = '#4a4a4a', red = '#e4572e', violet = '#6741d9';
+    const line = (d, color, wide, more) => S('path', Object.assign({ d: d, fill: 'none', stroke: color, 'stroke-width': wide, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, more || {}));
+    // A corner of a plan: a room with a window at the top, a door at the bottom and a sink.
+    const plan = () => [S('rect', { x: 0, y: 0, width: 6, height: 4, fill: '#fff' }), line('M.6 .7H2.2M3.8 .7H5.4V3.4H2.4M1.4 3.4H.6V.7', ink, 0.13, { 'stroke-linecap': 'butt' }), line('M2.2 .65H3.8M2.2 .75H3.8', ink, 0.03),
+      line('M1.4 3.4V2.4A1 1 0 0 1 2.4 3.4', ink, 0.03), S('rect', { x: 4.55, y: 1.5, width: 0.7, height: 1, rx: 0.12, fill: 'none', stroke: ink, 'stroke-width': 0.04 })];
+    const draw = {
+      tap: (x, y) => [S('circle', { cx: x, cy: y, r: 0.3, fill: 'rgba(43,64,85,.16)', stroke: '#2b4055', 'stroke-width': 0.03, 'stroke-dasharray': '.09 .07' })],
+      dot: (x, y) => [line('M' + (x - 0.2) + ' ' + y + 'h.4M' + x + ' ' + (y - 0.2) + 'v.4', '#fff', 0.13), line('M' + (x - 0.2) + ' ' + y + 'h.4M' + x + ' ' + (y - 0.2) + 'v.4', violet, 0.05)],
+      size: (x0, x1, y, words) => [line('M' + x0 + ' ' + y + 'H' + x1, violet, 0.06), S('rect', { x: (x0 + x1) / 2 - 0.62, y: y + 0.12, width: 1.24, height: 0.42, rx: 0.08, fill: '#fff' }),
+        S('text', { x: (x0 + x1) / 2, y: y + 0.44, 'text-anchor': 'middle', 'font-size': 0.34, 'font-weight': 700, fill: '#5029b8' }, words)],
+      pin: (x, y, words) => [S('circle', { cx: x, cy: y, r: 0.27, fill: words === '?' ? '#2b4055' : red, stroke: '#fff', 'stroke-width': 0.05 }), S('text', { x: x, y: y + 0.115, 'text-anchor': 'middle', 'font-size': 0.33, 'font-weight': 700, fill: '#fff' }, words)],
+      cloud: (x0, y0, x1, y1) => [line(cloudPath({ x: x0, y: y0 }, { x: x1, y: y1 }), red, 0.05)],
+      arrow: (x0, y0, x1, y1) => [line(arrowPath({ x: x0, y: y0 }, { x: x1, y: y1 }), red, 0.05)],
+      words: (x, y, words) => [S('rect', { x: x, y: y, width: 2.75, height: 0.6, rx: 0.12, fill: '#fff', stroke: '#2b4055', 'stroke-width': 0.03 }), S('text', { x: x + 0.14, y: y + 0.39, 'font-size': 0.27, fill: '#222' }, words)]
+    };
+    return el('div', { class: 'example' }, el('h3', null, name), el('div', { class: 'exsteps' }, steps.map(([button, marks, words], i) => {
+      const picture = svgEl('svg', { viewBox: '0 0 6 4', 'aria-hidden': 'true' });
+      plan().concat(...marks.map(([what, ...at]) => draw[what](...at))).forEach(e => picture.appendChild(e));
+      return el('figure', null, picture, el('figcaption', null, el('strong', null, (i + 1) + '. '), button ? el('span', { class: 'exbtn' }, button) : null, button ? ' ' : null, words));
+    })));
+  }
+  function measureExamples() {
+    return [helpExample('Example: add a dimension', [
+      ['Measure', [['tap', 0.68, 1.3], ['dot', 0.68, 1.3]], 'Tap Measure and choose Length. Tap one end, here the face of the wall.'],
+      ['', [['size', 0.68, 5.32, 1.3, '14\' - 0"'], ['dot', 0.68, 1.3], ['dot', 5.32, 1.3], ['tap', 5.32, 1.3]], 'Tap the other end. The size is written on the line.'],
+      ['', [['size', 0.68, 4.55, 1.3, '11\' - 8"'], ['dot', 0.68, 1.3], ['dot', 4.55, 1.3]], 'Wrong spot? Drag either end. It saves by itself.']])];
+  }
+  function commentExamples() {
+    const ask = looking() ? 'Ask' : 'Comment', send = looking() ? 'Send question' : 'Send comment';
+    return [helpExample('Example: add a comment', [
+      [ask, [['tap', 4.9, 2], ['pin', 4.9, 2, '?']], 'Tap ' + ask + ', then tap the spot you mean.'],
+      [send, [['pin', 4.9, 2, '?'], ['words', 1.7, 2.45, 'Which sink is this?']], 'Type it, add a photo if it helps, and send it.'],
+      ['', [['pin', 4.9, 2, '1']], 'It gets a number. Tap the number to read it or reply.']]),
+    helpExample('Example: put a bubble around something', [
+      ['Cloud', [['tap', 1.9, 0.3], ['pin', 1.9, 0.3, '?']], 'Tap ' + ask + ', then Cloud. Tap one corner of the area.'],
+      ['', [['cloud', 1.9, 0.3, 4.1, 1.2], ['pin', 1.9, 0.3, '?'], ['tap', 4.1, 1.2]], 'Tap the opposite corner. The bubble is drawn around it.'],
+      [send, [['cloud', 1.9, 0.3, 4.1, 1.2], ['pin', 1.9, 0.3, '?'], ['words', 1.7, 1.75, 'Is this 3\' or 4\' wide?']], 'Drag a corner to adjust it, then type and send.']]),
+    helpExample('Example: point at something', [
+      ['Arrow', [['tap', 3.3, 2.8], ['pin', 3.3, 2.8, '?']], 'Tap ' + ask + ', then Arrow. Tap where the arrow starts.'],
+      ['', [['arrow', 3.3, 2.8, 2.1, 2.7], ['pin', 3.3, 2.8, '?'], ['tap', 2.1, 2.7]], 'Tap what it points at.'],
+      [send, [['arrow', 3.3, 2.8, 2.1, 2.7], ['pin', 3.3, 2.8, '?'], ['words', 2.9, 1.7, 'Swing this door out?']], 'Then type and send.']])];
+  }
+
   function printHelp(parts) {
     sendToPrinter(el('div', { id: 'printsheet', class: 'helpprint' }, el('div', { class: 'ps-head' },
       el('div', null, el('div', { class: 'ps-title' }, 'How to use Ballew Studio'), el('div', null, state.project ? projectTitle() : 'For the team')), el('div', { class: 'ps-by' }, 'Ballew Designs')),
-      parts.map(([title, steps]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t)))))));
+      parts.map(([title, steps, examples]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t))), examples || []))));
   }
 
   function renderHelp(main) {
     setHeader('Help', state.role === 'team' ? 'For the team' : looking() ? 'For the builder' : 'For owners');
     const parts = helpText();
     main.appendChild(el('button', { class: 'btn secondary', onclick: () => printHelp(parts) }, 'Print or save as a PDF'));
-    main.appendChild(el('div', { class: 'help' }, parts.map(([title, steps]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t)))))));
+    main.appendChild(el('div', { class: 'help' }, parts.map(([title, steps, examples]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t))), examples || []))));
     if (state.role === 'team') main.appendChild(el('p', { class: 'hint' }, 'Owners and builders each get their own version, with only the parts that are on for them. To print theirs, tap “See what they see” under Links, then Help.'));
   }
 
