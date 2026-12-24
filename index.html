@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Selections — Ballew Designs</title>
+  <title>Ballew Studio</title>
   <meta name="description" content="Ballew Designs selections: rooms, options and decisions for your project.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fbfaf7">
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Selections">
+  <meta name="apple-mobile-web-app-title" content="Ballew Studio">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -893,12 +893,12 @@
   </style>
 </head>
 <body>
-  <header id="header"><h1>Selections</h1></header>
+  <header id="header"><h1>Ballew Studio</h1></header>
   <main id="main"></main>
   <script>
   /*
-   * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-36e3bedb96.
+   * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-59c6bccbc4.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -989,7 +989,7 @@
       bar = document.createElement('div');
       bar.className = 'app-update';
       var label = document.createElement('span');
-      label.textContent = needed ? 'Selections needs updating to keep working.' : 'A new version of Selections is ready.';
+      label.textContent = needed ? 'Ballew Studio needs updating to keep working.' : 'A new version of Ballew Studio is ready.';
       var go = document.createElement('button');
       go.textContent = 'Update';
       go.onclick = function () { go.disabled = true; go.textContent = 'Updating…'; (window.bdApplyUpdate || function () { location.reload(); })(); };
@@ -1284,13 +1284,13 @@ const BDRules = (() => {
   const kitchen = (() => {
     const BASE_H = 34.5, BASE_D = 24, TOP = 1.5, FRONT = 1, PANEL = 0.75, FRIDGE_H = 70, FRIDGE_CAB_Z = 71, BAR_TOP = 42, WASHER_D = 35, FOLD_Z = 40;
     // the numbers saved in a design
-    const K = { base: 0, sink: 1, cooktop: 2, dishwasher: 3, range: 4, fridge: 5, tall: 6, filler: 7, open: 8, bench: 9, locker: 10, washer: 11, hamper: 12, ironing: 13 };
+    const K = { base: 0, sink: 1, cooktop: 2, dishwasher: 3, range: 4, fridge: 5, tall: 6, filler: 7, open: 8, bench: 9, locker: 10, washer: 11, hamper: 12, ironing: 13, shelving: 14 };
     const A = { none: 0, cabinet: 1, hood: 2, mirror: 3, shelves: 4, shelvesRod: 5, cabinetRod: 6, cubbies: 7, hooks: 8, hooksCubbies: 9, rack: 10 };
     const UP = { cabinet: 0, hood: 1, filler: 2, open: 3, shelves: 4 };
     const KINDS = ['Base cabinet', 'Sink base', 'Cooktop base', 'Dishwasher', 'Range', 'Refrigerator', 'Tall cabinet', 'Filler', 'Open (knee space)',
-      'Bench', 'Locker', 'Washer and dryer', 'Hamper', 'Ironing board'];
+      'Bench', 'Locker', 'Washer and dryer', 'Hamper', 'Ironing board', 'Shelving unit'];
     const UPPERS = ['Wall cabinet', 'Hood', 'Filler', 'Open', 'Open shelves'];
-    const BASE_LAYOUTS = 14, WALL_LAYOUTS = 9, TALL_LAYOUTS = 7, PULLS = 5;
+    const BASE_LAYOUTS = 16, TRASH = 15, WALL_LAYOUTS = 9, TALL_LAYOUTS = 7, PULLS = 5;
 
     const PLAIN_FAUCET = 'Generic', NO_FAUCET = 'None', FAUCET_BACK = 9.75, VANITY_FAUCET_BACK = 8.6, APRON_FRONT = 10;
     /** A vanity sink that stands on the counter; products say so in their name. */
@@ -1300,7 +1300,7 @@ const BDRules = (() => {
       [K.sink]: { width: 36, faucet: PLAIN_FAUCET }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
       [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
       [K.bench]: { width: 48, style: 3, above: A.hooksCubbies }, [K.locker]: { width: 18, style: 2, panel: true, above: A.none },
-      [K.washer]: { width: 56, panel: true, above: A.shelvesRod }, [K.hamper]: { width: 18, bowls: 2 }, [K.ironing]: { width: 18, above: A.none }
+      [K.washer]: { width: 56, panel: true, above: A.shelvesRod }, [K.hamper]: { width: 18, bowls: 2 }, [K.ironing]: { width: 18, above: A.none }, [K.shelving]: { width: 30, above: A.none }
     };
     /** A sensible new unit of a kind. */
     const newUnit = kind => unit(Object.assign({ kind: kind }, MADE[kind]));
@@ -1310,7 +1310,8 @@ const BDRules = (() => {
       bath: { name: 'Bathroom', vanity: true, baseHeight: 30.5, baseDepth: 21, round3: true, kinds: [0, 1, 6, 12, 7, 8] },
       powder: { name: 'Powder room', vanity: true, baseHeight: 30.5, baseDepth: 21, round3: true, kinds: [0, 1, 7, 8] },
       mudroom: { name: 'Mud room', builtin: true, baseHeight: BASE_H, baseDepth: 18, round3: false, kinds: [10, 9, 0, 6, 7, 8] },
-      laundry: { name: 'Laundry room', builtin: true, baseHeight: BASE_H, baseDepth: BASE_D, round3: false, kinds: [11, 0, 1, 12, 13, 6, 9, 7, 8] }
+      laundry: { name: 'Laundry room', builtin: true, baseHeight: BASE_H, baseDepth: BASE_D, round3: false, kinds: [11, 0, 1, 12, 13, 6, 9, 7, 8] },
+      pantry: { name: 'Pantry', builtin: true, baseHeight: BASE_H, baseDepth: BASE_D, round3: false, kinds: [14, 0, 6, 1, 3, 5, 7, 8] }
     };
     const type = st => ROOMS[st.room];
     const wallsOnly = st => !!(type(st).vanity || type(st).builtin);
@@ -1343,14 +1344,16 @@ const BDRules = (() => {
     const last = a => a[a.length - 1];
     const sum = a => a.reduce((t, x) => t + x, 0);
     const kindName = k => KINDS[k].toLowerCase();
-    const isTall = k => k === K.fridge || k === K.tall || k === K.locker;
+    const isTall = k => k === K.fridge || k === K.tall || k === K.locker || k === K.shelving;
     const noCounterBeside = k => k === K.bench || k === K.washer || k === K.ironing;
+    /** A base cabinet with a trash pull-out behind its front; bowls says how many bins. */
+    const isTrash = u => u.kind === K.base && u.layout >= TRASH;
     const hasCounter = k => k !== K.range && !isTall(k) && !noCounterBeside(k);
     const hasCabinet = a => a === A.cabinet || a === A.cabinetRod;
     const stacked = u => u.kind === K.washer && u.style === 4;
     const upperTop = st => st.upperBottom + st.upperHeight;
     const tallH = st => Math.min(96, upperTop(st));
-    const benchD = st => Math.min(st.baseDepth, 18);
+    const benchD = st => Math.min(st.baseDepth, 18), shelvingD = st => Math.min(st.baseDepth, 16);
     const washerSize = style => (style === 2 ? [55, 43] : style === 3 ? [55, 53] : style === 4 ? [27, 78] : [55, 39]);
     const backOverhang = st => (st.back === 2 ? PANEL + st.overhang : st.back === 3 ? 0 : PANEL + FRONT);
     // under 24" a double door becomes a single one
@@ -1363,12 +1366,13 @@ const BDRules = (() => {
 
     /** What can go over a unit (the names are in the room's choices). */
     function aboveChoices(st, u) {
-      if ([K.tall, K.locker, K.filler, K.ironing].includes(u.kind)) return [A.none];
+      if ([K.tall, K.locker, K.shelving, K.filler, K.ironing].includes(u.kind)) return [A.none];
       if (isFree(st)) return [A.none, A.hood];
       if (u.kind === K.fridge) return [A.none, A.cabinet];
       if (stacked(u)) return [A.none];
       if (type(st).vanity) return [A.none, A.cabinet, A.mirror, A.shelves];
       if (!type(st).builtin) return [A.none, A.cabinet, A.hood, A.shelves];
+      if (st.room === 'pantry') return [A.none, A.cabinet, A.shelves, A.cubbies, A.hooks];
       const l = [A.none, A.cabinet, A.shelves, A.shelvesRod, A.cubbies, A.hooks, A.hooksCubbies];
       if (st.room === 'laundry') { l.splice(2, 0, A.cabinetRod); l.push(A.rack); }
       return l;
@@ -1476,6 +1480,8 @@ const BDRules = (() => {
       };
       // a filler or end panel beside a bench stops at its seat; beside an ironing board there is nothing to finish
       const lowH = s => (!slotLow(s) ? H : of(s).kind === K.bench ? st.seatHeight : of(s).kind === K.ironing ? 0 : H);
+      // beside shelving they are only as deep as the shelving
+      const endD = s => { const u = of(s); return u && u.kind === K.shelving ? shelvingD(st) : D; };
       const upperMeets = (s, nb) => (st.separateUppers && (!nb || nb.what === 'Unit')
         ? upperAt.some(a => (s.side === 'L' ? near(a[0], s.u1, 0.05) : near(a[1], s.u0, 0.05))) : slotUpper(nb));
 
@@ -1520,7 +1526,7 @@ const BDRules = (() => {
             cornerGap(s, c.width, uw, nb);
           }
         } else if (s.what === 'WallFiller') {
-          if (slotTall(nb)) P.push(place('filler', s.u0, 0, 0, s.width, D, th, s, fillerP(s.width, th, D, toe)));
+          if (slotTall(nb)) P.push(place('filler', s.u0, 0, 0, s.width, endD(nb), th, s, fillerP(s.width, th, endD(nb), toe)));
           else {
             const fh = lowH(nb);
             if (fh > 0) P.push(place('filler', s.u0, 0, 0, s.width, D, fh, s, fillerP(s.width, fh, D, toe)));
@@ -1531,7 +1537,7 @@ const BDRules = (() => {
           const h = slotTall(nb) ? (of(nb).kind === K.fridge && of(nb).above !== A.cabinet ? FRIDGE_H : th) : lowH(nb);
           if (h < 0.01) return;
           const bk = free ? PANEL : 0;   // it also covers the edge of the back panel
-          P.push(place('endp', s.u0, free ? -PANEL : 0, 0, PANEL, D + PANEL + bk, h, s, panelP(h, D + PANEL + bk, left ? 1 : 0, toe)));
+          P.push(place('endp', s.u0, free ? -PANEL : 0, 0, PANEL, endD(nb) + PANEL + bk, h, s, panelP(h, endD(nb) + PANEL + bk, left ? 1 : 0, toe)));
           if (!slotTall(nb) && upperMeets(s, nb)) P.push(place('endp', s.u0, 0, ub, PANEL, ud + PANEL, uh, s, panelP(uh, ud + PANEL, left ? 1 : 0, 0), { upper: true }));
         } else unitPlaces(st, units[s.unit], s, P, toe, prev, next, slotUpper);
       });
@@ -1664,7 +1670,7 @@ const BDRules = (() => {
       const add = (fam, u0, v, z, pw, d, h, p, more) => P.push(place(fam, u0, v, z, pw, d, h, s, p, more));
       const base = (layout, more) => add('base', x, 0, 0, w, D, H, cab(Object.assign({ 'Kitchen Width': w, 'Front Layout': layout, 'Toe Kick': toe }, more)), { styled: true });
       switch (u.kind) {
-        case K.base: base(baseLayout(clamp(u.layout, 1, BASE_LAYOUTS), w)); break;
+        case K.base: base(baseLayout(clamp(u.layout, 1, BASE_LAYOUTS), w), isTrash(u) ? { 'Trash Bins': clamp(u.bowls, 1, 2), 'Pulled Out': st.showOpen ? 1 : 0 } : {}); break;
         case K.sink:
           base(w >= 27 ? 11 : 10, type(st).vanity ? {} : { 'Drawer Height': isApron(u) ? APRON_FRONT : 6 });
           if (type(st).vanity) {
@@ -1711,6 +1717,15 @@ const BDRules = (() => {
           add('locker', x, 0, 0, w, D, th, {
             'Kitchen Width': w, 'Kitchen Depth': D, 'Kitchen Height': th, 'Seat Height': st.seatHeight, 'Cubby Height': th - 18, 'Hook Height': th - 26,
             'Below Style': clamp(u.style, 1, 3), 'Upper Style': u.panel ? 2 : 1, 'Locker Hooks': w > 24 ? 3 : 2, 'Toe Kick': toe
+          });
+          break;
+        }
+        case K.shelving: {
+          // shelves about 13" apart, over a section that stops at the counters' height
+          const th = tallH(st), below = clamp(u.style, 1, 3), room = th - PANEL - (below === 1 ? (st.toeKick ? 4 : 0) + PANEL : H + TOP);
+          add('shelving', x, 0, 0, w, shelvingD(st), th, {
+            'Kitchen Width': w, 'Kitchen Depth': shelvingD(st), 'Kitchen Height': th, 'Below Style': below, 'Below Height': H + TOP,
+            'Shelf Count': clamp(even(room / 13) - 1, 1, 7), 'Toe Kick': toe
           });
           break;
         }
@@ -1964,9 +1979,9 @@ const BDRules = (() => {
     // ---------------------------------------------------------------- crown (1) and light rail (2): paths along the fronts, for the drawings
     function trims(st, info, lay, kind) {
       const utop = upperTop(st), ub = st.upperBottom, z = kind === 1 ? utop : ub, HOSTS = ['wall', 'cwall', 'filler', 'endp'];
-      const pieces = lay.places.filter(p => !turned(p) && (kind === 1 ? (HOSTS.includes(p.fam) || p.fam === 'tall') && near(p.z + p.h, utop, 0.1) : p.upper && HOSTS.includes(p.fam) && near(p.z, ub, 0.1)));
+      const pieces = lay.places.filter(p => !turned(p) && (kind === 1 ? (HOSTS.includes(p.fam) || p.fam === 'tall' || p.fam === 'shelving') && near(p.z + p.h, utop, 0.1) : p.upper && HOSTS.includes(p.fam) && near(p.z, ub, 0.1)));
       if (!pieces.length) return;
-      const blockers = lay.places.filter(p => !pieces.includes(p) && ['tall', 'fridge', 'wall', 'filler', 'endp', 'whood', 'mw'].includes(p.fam) && p.z < z - 0.1 && p.z + p.h > z - 0.1).map(span);
+      const blockers = lay.places.filter(p => !pieces.includes(p) && ['tall', 'shelving', 'fridge', 'wall', 'filler', 'endp', 'whood', 'mw'].includes(p.fam) && p.z < z - 0.1 && p.z + p.h > z - 0.1).map(span);
       const depth = p => (p.fam === 'endp' ? p.d - PANEL : p.d);
       const cuts = Array.from(new Set([].concat(...pieces.map(span)))).sort((a, b) => a - b), bands = [];
       for (let i = 0; i + 1 < cuts.length; i++) {
@@ -2068,11 +2083,14 @@ const BDRules = (() => {
           else if (w > 48.01) warn(is + 'cabinets stop at 48". Split it.');
         }
         if (k === K.filler && w > 6.01) warn(is + 'a filler is usually 6" or less.');
+        if (isTrash(u) && w < 12 - 0.01) err(is + 'a trash pull-out needs at least 12".');
+        if (isTrash(u) && w > 24.01) warn(is + 'a trash pull-out is usually 15" to 21".');
         if (k === K.sink && vanity && w < 18) warn(is + 'a vanity sink base is usually 18" or wider.');
         if (k === K.sink && vanity && isVessel(u) && u.faucet !== PLAIN_FAUCET && u.faucet !== NO_FAUCET && !/Tall/.test(u.faucet)) warn(name + ': that faucet is low for a vessel sink. Choose a tall one to clear the rim.');
-        if ([K.bench, K.locker, K.hamper].includes(k) && w < 12 - 0.01) err(is + '12" is the narrowest.');
+        if ([K.bench, K.locker, K.hamper, K.shelving].includes(k) && w < 12 - 0.01) err(is + '12" is the narrowest.');
         if (k === K.bench && w > 96.01) warn(is + 'split a bench over 96".');
         if ((k === K.locker || k === K.hamper) && w > 36.01) warn(is + '36" or less is usual.');
+        if (k === K.shelving && w > 36.01) warn(is + 'shelves over 36" sag. Split it.');
         if (k === K.ironing && w < 15 - 0.01) err(is + 'the cabinet is 15".');
         if (k === K.washer) {
           const [mw, mh] = washerSize(u.style);
@@ -2298,7 +2316,7 @@ const BDRules = (() => {
     const SWITCHES = ['toeKick', 'endPanels', 'round3', 'crown', 'lightRail', 'showOpen', 'towelRight', 'oneMirror', 'oneLight'];
     const square = s => near(s[2] * s[2] + s[3] * s[3], 1, 0.01) && near(s[4] * s[4] + s[5] * s[5], 1, 0.01) && Math.abs(s[2] * s[4] + s[3] * s[5]) < 0.01;
     const isSpot = s => Array.isArray(s) && s.length === 6 && s.every(v => typeof v === 'number' && Math.abs(v) <= 1e6) && square(s);
-    const styles = (k, vanity) => ({ [K.sink]: 3, [K.cooktop]: 3, [K.range]: 3, [K.fridge]: 4, [K.bench]: 4, [K.locker]: 3, [K.washer]: 4, [K.hamper]: 2 })[k] || 1;
+    const styles = (k, vanity) => ({ [K.sink]: 3, [K.cooktop]: 3, [K.range]: 3, [K.fridge]: 4, [K.bench]: 4, [K.locker]: 3, [K.washer]: 4, [K.hamper]: 2, [K.shelving]: 3 })[k] || 1;
 
     /** One run of a design over what the model has (cur). choices null: the model's own, whose names are taken as they are. */
     function readRun(o, cur, choices) {
@@ -2434,7 +2452,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -2629,15 +2647,16 @@ const BDDraw = (() => {
     return s.svg;
   }
 
-  // ---------------------------------------------------------------- kitchens, baths, powder, mud and laundry rooms (KitchenPlannerForm.cs, Render)
+  // ---------------------------------------------------------------- kitchens, baths, powder, mud and laundry rooms, and pantries (KitchenPlannerForm.cs, Render)
   const STEEL = '#c8cacd', DARK = '#464648', KICKS = '#2d2d2d', WOOD = '#cdaa7d', GLASS = '#bed2d6', LAMP = '#f0dc96', SKY = '#d6e8f6', DOOR = '#ece4d6', FRAME = '#4678aa', TRIM = '#965f28';
   const counterHex = (choices, name) => ((((choices && choices.counters) || []).find(f => f.name === name)) || {}).color || '#eceae5';
   const shade = (hex, by) => '#' + [1, 3, 5].map(i => Math.max(parseInt(hex.slice(i, i + 2), 16) - by, 0).toString(16).padStart(2, '0')).join('');
 
-  /** Fronts of a cabinet from the top down: [1 door 2 drawer 3 false front 4 opening 5 glass 6 lift, how many side by side, height or 0 for a share of the rest]. */
+  /** Fronts of a cabinet from the top down: [1 door 2 drawer 3 false front 4 opening 5 glass 6 lift 7 trash pull-out, how many side by side, height or 0 for a share of the rest]. */
   const BANDS = {
     base: [null, [[1, 1, 0]], [[1, 2, 0]], [[2, 1, 6], [1, 1, 0]], [[2, 1, 6], [1, 2, 0]], [[2, 2, 6], [1, 2, 0]], [[2, 1, 0], [2, 1, 0]], [[2, 1, 6], [2, 1, 0], [2, 1, 0]],
-      [[2, 1, 6], [2, 1, 0], [2, 1, 0], [2, 1, 0]], [[4, 1, 0]], [[3, 1, 6], [1, 1, 0]], [[3, 1, 6], [1, 2, 0]], [[4, 1, 0]], [[3, 1, 6], [2, 1, 0], [2, 1, 0]], [[4, 1, 15], [2, 1, 0]]],
+      [[2, 1, 6], [2, 1, 0], [2, 1, 0], [2, 1, 0]], [[4, 1, 0]], [[3, 1, 6], [1, 1, 0]], [[3, 1, 6], [1, 2, 0]], [[4, 1, 0]], [[3, 1, 6], [2, 1, 0], [2, 1, 0]], [[4, 1, 15], [2, 1, 0]],
+      [[7, 1, 0]], [[2, 1, 6], [7, 1, 0]]],
     wall: [null, [[1, 1, 0]], [[1, 2, 0]], [[5, 1, 0]], [[5, 2, 0]], [[4, 1, 0]], [[6, 1, 0]], [[5, 2, 12], [1, 2, 0]], [[1, 2, 0], [4, 1, 18]], [[4, 1, 0]]],
     tall: [null, [[1, 2, 30], [1, 2, 0]], [[1, 1, 30], [1, 1, 0]], [[1, 1, 0]], [[1, 2, 0]], [[1, 2, 30], [1, 2, 0], [2, 1, 10], [2, 1, 10]], [[1, 2, 0], [4, 1, 30], [2, 1, 10]],
       [[1, 2, 0], [4, 1, 18], [4, 1, 30], [2, 1, 10]]]
@@ -2710,7 +2729,11 @@ const BDDraw = (() => {
             if (kind === 5) box(f0 + 2.5, zl + 2.75, f1 - 2.5, z - 2.75, GLASS, null);
             const sink = kind === 3 && apron > 0;
             box(f0, zl + 0.25, f1, z - 0.25, sink ? '#f4f4f2' : 'none', sink ? INK : ink);
-            if (kind === 2) pull((f0 + f1) / 2, z - Math.min(hh / 2, 2.5));
+            if (kind === 7) {   // the bins behind the front, one behind the other
+              const half = Math.min(f1 - f0 - 3, 14) / 2, m = (f0 + f1) / 2;
+              box(m - half, zl + 2, m + half, zl + 2 + Math.min(hh - 5, 18), 'none', ink, { 'stroke-dasharray': '1.5 1.5' });
+            }
+            if (kind === 2 || kind === 7) pull((f0 + f1) / 2, z - Math.min(hh / 2, 2.5));
             else if (kind === 1 || kind === 5) {
               const u = n === 2 && i === 1 ? f0 + 1.5 : f1 - 1.5, at = p.fam === 'wall' ? zl + 3 : z - 3;
               line(u, at, u, at + (p.fam === 'wall' ? 4 : -4), ink);
@@ -2761,6 +2784,17 @@ const BDDraw = (() => {
         for (let i = 0; i < c; i++) hook(a + (i + 1) * (b - a) / (c + 1), N('Hook Height'));
         if (N('Below Style') === 2) fr(WOOD, a + 1.5, kick + 1, b - 1.5, kick + (seat - kick) * 0.7);
         if (N('Below Style') === 3) pull(m, (seat + kick) / 2);
+      } else if (p.fam === 'shelving') {
+        const c = N('Shelf Count'), sty = N('Below Style'), bh = N('Below Height'), lo = sty === 1 ? kick + 0.75 : bh, gap = (z1 - 0.75 - lo - c * 0.75) / (c + 1), row = (bh - 0.75 - kick) / 3;
+        box(a, 0, b, z1, fin);
+        if (kick) box(a, 0, b, kick, KICKS, null);
+        box(a + 0.75, lo, b - 0.75, z1 - 0.75, 'none', ink);
+        for (let i = 1; i <= c; i++) box(a + 0.75, lo + i * gap + (i - 1) * 0.75, b - 0.75, lo + i * (gap + 0.75), fin, ink);
+        for (let i = 0; sty > 1 && i < 3; i++) {
+          const z = kick + i * row;
+          box(a + 0.75, z + 0.25, b - 0.75, z + row - 0.25, 'none', ink);
+          if (sty === 2) pull(m, z + row / 2); else fr(WOOD, a + 1.5, z + 1, b - 1.5, z + row * 0.75);
+        }
       } else if (p.fam === 'hamper') {
         if (kick) box(a, z0, b, z0 + kick, KICKS, null);
         box(a, z0 + kick, b, z1, fin);
@@ -2924,7 +2958,7 @@ const BDDraw = (() => {
         else if (rank(p) === 2) poly(P, box(a, b, p.v - p.d / 2 + 1, p.v + p.d / 2 - 1), p.fam === 'cooktop' ? DARK : STEEL, INK);
         else {
           const v0 = R.turned(p) ? (p.xdir[1] < 0 ? p.v - p.d : p.v) : p.v;
-          poly(P, box(a, b, v0, v0 + p.d), ['base', 'tall', 'filler', 'endp', 'bench', 'locker', 'hamper', 'ironing'].includes(p.fam) || p.styled ? fin : STEEL, INK);
+          poly(P, box(a, b, v0, v0 + p.d), ['base', 'tall', 'filler', 'endp', 'bench', 'locker', 'shelving', 'hamper', 'ironing'].includes(p.fam) || p.styled ? fin : STEEL, INK);
         }
       });
       if (!o.small) lay.slots.filter(q => q.what === 'Unit').forEach(q => [q.u0, q.u1].forEach(u => seg(P, u, 0, u, D, GRAY)));   // where one ends and the next starts, under the counter
@@ -2955,7 +2989,7 @@ const BDDraw = (() => {
 
   <script>
 /**
- * The "Send to Selections" browser button (a bookmarklet). It runs on the product page you're looking
+ * The "Send to Ballew Studio" browser button (a bookmarklet). It runs on the product page you're looking
  * at, in your own browser — so it works on stores that block automated reading (Ferguson, Build.com) —
  * and opens this page with the product's details filled in. It reads the page's product data
  * (schema.org JSON-LD, which most stores publish for Google Shopping), falling back to Open Graph /
@@ -3146,7 +3180,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
-   * Selections app (its own web address, BOOT.api set) it's a POST of {fn, args} as plain text, which
+   * Ballew Studio app (its own web address, BOOT.api set) it's a POST of {fn, args} as plain text, which
    * needs no CORS preflight. The answer also says which app versions the script still works with.
    */
   function call(fn, ...args) {
@@ -3197,9 +3231,9 @@ function bdSendToSelections(base, token, toApp) {
   function hasCapture(c) { return !!(c && (c.url || c.title || c.image)); }
 
   // ───────────── the browser button and your other Selections tabs ─────────────
-  // Every Selections tab remembers the project and item you last opened (in this browser only). When
-  // the "Send to Selections" button opens a page, it goes straight to that item instead of starting at
-  // the project list, and once sent it tells your other Selections tab, which shows the new option
+  // Every Ballew Studio tab remembers the project and item you last opened (in this browser only). When
+  // the "Send to Ballew Studio" button opens a page, it goes straight to that item instead of starting at
+  // the project list, and once sent it tells your other Ballew Studio tab, which shows the new option
   // without reloading — so the button's window can close and you carry on where you were.
 
   const HERE_HOURS = 12;
@@ -3387,7 +3421,7 @@ function bdSendToSelections(base, token, toApp) {
         && !(state.typed && NO_REFRESH.test(v.view));
     };
     return {
-      /** Gives a product to a Selections window already open on this computer, the app first. 'seen' or 'hidden' once that window has it, else false. */
+      /** Gives a product to a Ballew Studio window already open on this computer, the app first. 'seen' or 'hidden' once that window has it, else false. */
       hand(product) {
         if (!channel) return Promise.resolve(false);
         ready = [];
@@ -3592,7 +3626,7 @@ function bdSendToSelections(base, token, toApp) {
     return shown;
   }
 
-  /** Removed on the page and waiting for Selections Sync to take it off the workbook. */
+  /** Removed on the page and waiting for Ballew Studio Sync to take it off the workbook. */
   function isRemoved(o) { return ((state.project && state.project.removals) || []).some(r => r.id === o.id); }
 
   /** An approved pick for this item that was removed on the page (the item reopens at the next update). */
@@ -3625,7 +3659,7 @@ function bdSendToSelections(base, token, toApp) {
     return (room && room.title) || name || '';
   }
 
-  /** The plan picture file for a floor, if Selections Sync saved one. */
+  /** The plan picture file for a floor, if Ballew Studio Sync saved one. */
   function planFor(level) {
     const l = ((state.project && state.project.levels) || []).find(x => x.name === level);
     return l && l.plan ? l.plan : '';
@@ -3663,7 +3697,7 @@ function bdSendToSelections(base, token, toApp) {
     const deep = state.stack.length > 1;
     const word = el(compact ? 'h1' : 'div', { class: 'brand' },
       compact ? title : inProject && view !== 'rooms' ? projectTitle() : 'Ballew Designs',
-      el('span', { class: 'sub' }, compact ? sub || '' : 'Selections'));
+      el('span', { class: 'sub' }, compact ? sub || '' : 'Ballew Studio'));
     const nav = inProject && !compact && NAV_VIEWS.test(view) ? navBar(view) : null;
     header.className = nav ? 'withnav' : '';
     header.replaceChildren(...[
@@ -3816,10 +3850,10 @@ function bdSendToSelections(base, token, toApp) {
     }
   }
 
-  /** The button's small window, once an open Selections window has the product. */
+  /** The button's small window, once an open Ballew Studio window has the product. */
   function renderHanded(main, v) {
-    setHeader('Selections');
-    main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, v.title), el('div', null, v.hidden ? 'is in your Selections app. Click Selections on your taskbar to see it.' : 'is in your open Selections window.')));
+    setHeader('Ballew Studio');
+    main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, v.title), el('div', null, v.hidden ? 'is in your Ballew Studio app. Click Ballew Studio on your taskbar to see it.' : 'is in your open Ballew Studio window.')));
     const closeNote = el('p', { class: 'hint' });
     main.appendChild(el('button', { class: 'btn primary', onclick: () => closeWindow(closeNote) }, 'Close this window'));
     main.appendChild(closeNote);
@@ -3827,13 +3861,13 @@ function bdSendToSelections(base, token, toApp) {
     if (!v.tried) { v.tried = true; setTimeout(() => closeWindow(null), v.hidden ? 3500 : 300); }
   }
 
-  /** After the browser button's window sends something while another Selections tab is open. */
+  /** After the browser button's window sends something while another Ballew Studio tab is open. */
   function renderSent(main, v) {
     setHeader('Sent ✓');
     main.appendChild(el('div', { class: 'banner done-banner' },
       el('strong', null, v.summary || 'Your option'),
       el('div', null, 'went to ' + v.where + '.'),
-      el('div', { class: 'hint', style: 'margin:6px 0 0' }, 'It\'s already showing in your other Selections tab. Ballew Designs reviews it at the next update.')));
+      el('div', { class: 'hint', style: 'margin:6px 0 0' }, 'It\'s already showing in your other Ballew Studio tab. Ballew Designs reviews it at the next update.')));
     const closeNote = el('p', { class: 'hint' });
     main.appendChild(el('button', { class: 'btn primary', onclick: () => closeWindow(closeNote) }, 'Close this window'));
     main.appendChild(closeNote);
@@ -4046,7 +4080,7 @@ function bdSendToSelections(base, token, toApp) {
   function isNarrow() { return window.innerWidth < 700; }
 
   // ───────────── the plan set (the builder's and the team's links) ─────────────
-  // Selections Sync saves the drawings as one PDF, in parts. They're fetched once, joined, and kept on the device until a
+  // Ballew Studio Sync saves the drawings as one PDF, in parts. They're fetched once, joined, and kept on the device until a
   // newer set is sent, so the sheets open on a job site without waiting (or without a signal).
 
   function planSet() { return (state.role === 'team' || looking()) && state.project && state.project.planSet || null; }
@@ -4250,7 +4284,7 @@ function bdSendToSelections(base, token, toApp) {
     setHeader('Plan set: ' + s.issue, 'Sent ' + friendlyDate(s.sentAt));
     if (s.note) main.appendChild(el('div', { class: 'banner' }, s.note));
     main.appendChild(el('p', { class: 'hint' }, state.role === 'team'
-      ? 'This is what the builder\'s link shows. To replace it, tick “Send plan set to the builder” in Selections Sync. The owners don\'t see it.'
+      ? 'This is what the builder\'s link shows. To replace it, tick “Send plan set to the builder” in Ballew Studio Sync. The owners don\'t see it.'
       : 'This is the current set from Ballew Designs. Tap a sheet to look at it.' + (state.project.planPins ? ' To ask about something, open its sheet, tap Ask, then tap the spot.' : '')));
     main.appendChild(el('button', { class: 'btn primary', onclick: e => savePlanSet(e.currentTarget) }, 'Download the PDF (' + megabytes(s.bytes) + ')'));
     const changes = changesBox(s), found = s.before && knownChanges(s);
@@ -5056,7 +5090,7 @@ function bdSendToSelections(base, token, toApp) {
       'To update it later, replace the upload in Enscape: the link stays the same.'));
     const input = el('input', { type: 'url', id: 'walkUrl', value: now, placeholder: 'https://cloud.chaos.com/collaboration/file/…' });
     main.appendChild(fieldRow('Enscape link', input));
-    main.appendChild(el('p', { class: 'hint' }, 'Everyone with this project\'s Selections link can open it, and anyone they pass it on to can see the house without signing in.'));
+    main.appendChild(el('p', { class: 'hint' }, 'Everyone with this project\'s Ballew Studio link can open it, and anyone they pass it on to can see the house without signing in.'));
     const save = (url, button) => {
       button.disabled = true;
       const project = state.project;
@@ -5078,7 +5112,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function pictureKey(project, path) { return 'pic:' + project.folderId + ':' + path + ':' + ((project.pictures || {})[path] || 0); }
 
-  /** A picture from _Web (cover / plans / elevations / 3D views) as a data URL. Kept on the phone until Selections Sync
+  /** A picture from _Web (cover / plans / elevations / 3D views) as a data URL. Kept on the phone until Ballew Studio Sync
    *  saves a new one (the project lists when each changed), so it's fetched once, not every visit. */
   function loadPicture(fn, file) {
     const path = ({ apiCover: '', apiPlan: 'plans/', apiElevation: 'elevations/', apiView3d: 'views3d/' })[fn] + file;
@@ -5193,7 +5227,7 @@ function bdSendToSelections(base, token, toApp) {
       el('span', { class: 'chev' }, '›'));
   }
 
-  /** The Selections app (not Google's page), opened in a browser tab rather than installed. */
+  /** The Ballew Studio app (not Google's page), opened in a browser tab rather than installed. */
   function canInstallApp() {
     if (!BOOT.api) return false;
     return !inApp();
@@ -5208,7 +5242,7 @@ function bdSendToSelections(base, token, toApp) {
     return el('button', { class: 'card', style: 'margin-top:12px', onclick: installApp },
       cardIcon(isPhone() ? 'phone' : 'computer'),
       el('div', { class: 'grow' },
-        el('div', { class: 'title' }, 'Add Selections to this ' + (isPhone() ? 'phone' : 'computer')),
+        el('div', { class: 'title' }, 'Add Ballew Studio to this ' + (isPhone() ? 'phone' : 'computer')),
         el('div', { class: 'meta' }, 'Opens like an app, with its own icon, and starts faster.')),
       el('span', { class: 'chev' }, '›'));
   }
@@ -5228,24 +5262,24 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   function renderAppInstall(main) {
-    setHeader('Add Selections', 'to your phone or computer');
+    setHeader('Add Ballew Studio', 'to your phone or computer');
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const steps = (title, ...items) => [el('h2', null, title), el('ol', { class: 'hint' }, items.map(t => el('li', null, t)))];
     if (ios) {
       main.append(...steps('iPhone or iPad (Safari)',
         'Tap the Share button (the square with the arrow) at the bottom of the screen.',
         'Scroll down and tap Add to Home Screen, then Add.',
-        'Open Selections from the new icon. Your link is remembered.'));
+        'Open Ballew Studio from the new icon. Your link is remembered.'));
     } else if (/Android/i.test(navigator.userAgent)) {
       main.append(...steps('Android (Chrome)',
         'Tap the ⋮ menu at the top right.',
         'Tap Install app (or Add to Home screen), then Install.',
-        'Open Selections from the new icon. To send a product from any store\'s app or website, tap Share ▸ Selections.'));
+        'Open Ballew Studio from the new icon. To send a product from any store\'s app or website, tap Share ▸ Ballew Studio.'));
     } else {
       main.append(...steps('Computer (Chrome or Edge)',
         'Click the install icon at the right end of the address bar (a screen with a down arrow).',
         'Or open the ⋮ menu ▸ Cast, save and share ▸ Install page as app (Edge: ⋯ ▸ Apps ▸ Install this site as an app).',
-        'Selections then opens in its own window and from the Start menu or Dock.'));
+        'Ballew Studio then opens in its own window and from the Start menu or Dock.'));
     }
     main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' },
       'Your link is kept on this device, so you won\'t need it again here. Keep it private — anyone with it can see the project.'));
@@ -5256,32 +5290,32 @@ function bdSendToSelections(base, token, toApp) {
    * link works, the app's or the old google.com one; only its ?t= code is kept, on this device.
    */
   function renderLink(main) {
-    setHeader('Selections', 'Ballew Designs');
+    setHeader('Ballew Studio', 'Ballew Designs');
     const input = el('input', { type: 'text', inputmode: 'url', id: 'linkPaste', autocomplete: 'off', placeholder: 'https://…?t=…' });
     const note = el('div');
     const open = () => {
       const text = input.value.trim();
       const m = text.match(/[?&]t=([^&#\s]+)/) || text.match(/^([0-9a-f]{20,100})$/i);
-      if (!m) { note.replaceChildren(el('div', { class: 'error' }, 'That doesn\'t look like a Selections link. It ends with ?t= and a long code.')); return; }
+      if (!m) { note.replaceChildren(el('div', { class: 'error' }, 'That doesn\'t look like a Ballew Studio link. It ends with ?t= and a long code.')); return; }
       location.replace(BOOT.url + '?t=' + encodeURIComponent(decodeURIComponent(m[1])));
     };
-    main.appendChild(el('p', null, 'Paste the Selections link Ballew Designs sent you — from a text or an email. ' +
+    main.appendChild(el('p', null, 'Paste the Ballew Studio link Ballew Designs sent you — from a text or an email. ' +
       'You only need to do this once on each phone or computer.'));
     main.appendChild(el('form', { onsubmit: e => { e.preventDefault(); open(); } },
       el('label', { for: 'linkPaste' }, 'Your link'), input, note,
-      el('button', { class: 'btn primary', type: 'submit', style: 'margin-top:12px' }, 'Open Selections')));
+      el('button', { class: 'btn primary', type: 'submit', style: 'margin-top:12px' }, 'Open Ballew Studio')));
     main.appendChild(el('p', { class: 'hint', style: 'margin-top:16px' },
       'No link? Ask Ballew Designs for one. Keep it private — anyone with it can see the project.'));
     setTimeout(() => input.focus(), 50);
   }
 
   function renderLoading(main, text) {
-    setHeader('Selections');
+    setHeader('Ballew Studio');
     main.appendChild(el('div', { class: 'center' }, loadingLogo(), text || 'Loading…'));
   }
 
   function renderError(main, text) {
-    setHeader('Selections');
+    setHeader('Ballew Studio');
     main.appendChild(el('div', { class: 'error' }, text));
   }
 
@@ -5292,7 +5326,7 @@ function bdSendToSelections(base, token, toApp) {
       el('button', { class: 'refresh', type: 'button', 'aria-label': 'Refresh', onclick: refreshProjects }, icon('refresh'), el('span', null, 'Refresh'))
     ]);
     if (state.projects.length === 0) {
-      main.appendChild(el('div', { class: 'center' }, 'No projects yet. Run Selections Sync in Revit and the project shows up here.'));
+      main.appendChild(el('div', { class: 'center' }, 'No projects yet. Run Ballew Studio Sync in Revit and the project shows up here.'));
       return;
     }
     main.appendChild(el('div', { class: 'list cols' }, state.projects.map(p =>
@@ -5359,7 +5393,7 @@ function bdSendToSelections(base, token, toApp) {
     if (state.role !== 'team') side.appendChild(whoseLink());
   }
 
-  /** [{ name, rooms }] by floor (bottom up, as Selections Sync ordered them), each with its rooms in their own order. */
+  /** [{ name, rooms }] by floor (bottom up, as Ballew Studio Sync ordered them), each with its rooms in their own order. */
   function floorsOf(rooms) {
     const floors = [];
     rooms.forEach(room => {
@@ -5602,7 +5636,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // ───────────── lumber ─────────────
-  // state.project.lumber: the estimate from Selections Sync. The team's has the quote typed in the workbook and what to
+  // state.project.lumber: the estimate from Ballew Studio Sync. The team's has the quote typed in the workbook and what to
   // check; the builder's is the list alone; the owners never get it.
 
   function lumber() {
@@ -5754,7 +5788,7 @@ function bdSendToSelections(base, token, toApp) {
       });
     });
 
-    // Sent in as something new and waiting for Selections Sync.
+    // Sent in as something new and waiting for Ballew Studio Sync.
     fresh.forEach(({ o, piece }) => cards.push({
       id: 'new:' + o.id, piece: piece, type: 'selection', ref: o.id, label: noPrices(o.item) || 'New item', desc: noPrices(newItemAbout(o)), status: o.role === 'owner' ? 'Waiting for approval' : 'Waiting on client',
       price: moodPrice(o), image: o.image || '', color: (piece && piece.color) || '', round: o.package === 'Paint', options: [o], at: 0
@@ -5930,7 +5964,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // ── the room's floor plan, cropped ──
-  // The floor's plan picture from Selections Sync, cut down to the room when it's drawn. A crop the team sets is kept in
+  // The floor's plan picture from Ballew Studio Sync, cut down to the room when it's drawn. A crop the team sets is kept in
   // the piece's SourceRef ("FIRST FLOOR.png|room:-0.1,0,1.2,1"), measured from the room's own box, so it still fits after
   // a sync redraws the plan. With no crop set, it's the room and its walls.
 
@@ -7068,7 +7102,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   function renderInstall(main) {
-    setHeader('Browser button', 'Send to Selections');
+    setHeader('Browser button', 'Send to Ballew Studio');
     if (!BOOT.url) {
       main.appendChild(el('div', { class: 'error' }, 'The page address isn\'t known yet — open this page from its link and try again.'));
       return;
@@ -7080,27 +7114,27 @@ function bdSendToSelections(base, token, toApp) {
       class: 'btn primary', href: code, draggable: 'true', title: 'Drag me to your bookmarks bar',
       style: 'display:block;text-align:center;text-decoration:none;cursor:grab',
       onclick: e => { e.preventDefault(); toast('Drag this button up to your bookmarks bar.'); }
-    }, '📌 Send to Selections');
+    }, '📌 Send to Ballew Studio');
 
     main.appendChild(el('p', { class: 'hint' },
       'On any product page — Ferguson, Virginia Tile, a lighting store — click this button in your browser. ' +
       (toApp
-        ? 'The Selections app comes to the front with the product filled in, on the package it belongs to (a faucet opens Plumbing Fixtures), or on the item you last had open if it fits.'
+        ? 'The Ballew Studio app comes to the front with the product filled in, on the package it belongs to (a faucet opens Plumbing Fixtures), or on the item you last had open if it fits.'
         : 'A small window opens beside the store with the product filled in, on the package it belongs to (a faucet opens Plumbing Fixtures), ' +
-          'or on the item you last had open if it fits. Send it and the window closes; your Selections tab shows the new option straight away.')));
+          'or on the item you last had open if it fits. Send it and the window closes; your Ballew Studio tab shows the new option straight away.')));
     if (BOOT.api) {
       const choice = (label, value) => el('button', {
         type: 'button', class: toApp === value ? 'on' : '', 'aria-pressed': String(toApp === value),
         onclick: () => { state.buttonToApp = value; render(); }
       }, label);
       main.appendChild(el('h2', null, 'Where should it open?'));
-      main.appendChild(el('div', { class: 'seg' }, choice('The Selections app', true), choice('A small window', false)));
+      main.appendChild(el('div', { class: 'seg' }, choice('The Ballew Studio app', true), choice('A small window', false)));
       main.appendChild(el('p', { class: 'hint' }, toApp
-        ? 'For Chrome or Edge, with Selections installed from that same browser. If the app isn\'t installed there, it opens as a tab.'
+        ? 'For Chrome or Edge, with Ballew Studio installed from that same browser. If the app isn\'t installed there, it opens as a tab.'
         : 'Works in any browser, with or without the app.'));
     }
     main.appendChild(el('p', { class: 'hint' },
-      'If the Selections app is already open on a project, the product goes straight to it: to the selection you have open, or else to the package it belongs to. So you can shop on one screen and work on the other.'));
+      'If the Ballew Studio app is already open on a project, the product goes straight to it: to the selection you have open, or else to the package it belongs to. So you can shop on one screen and work on the other.'));
     main.appendChild(el('p', { class: 'hint' },
       'Already have the button? After installing the app, or if it opens an old page, drag this one up and delete the old one.'));
 
@@ -7116,7 +7150,7 @@ function bdSendToSelections(base, token, toApp) {
       el('ol', { class: 'hint' },
         el('li', null, 'Copy the button code below.'),
         el('li', null, 'Right-click the bookmarks bar ▸ Add page… (Chrome/Edge) — or bookmark any page and edit it.'),
-        el('li', null, 'Name it "Send to Selections" and paste the code into the URL / address box. Save.')),
+        el('li', null, 'Name it "Send to Ballew Studio" and paste the code into the URL / address box. Save.')),
       el('button', { class: 'btn secondary', onclick: () => copyText(code) }, 'Copy button code')));
 
     main.appendChild(el('h2', null, 'On a phone'));
@@ -7435,7 +7469,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /**
-   * The designer's panels for kitchens, baths, powder, mud and laundry rooms, with the same choices as the Revit planner. b is what renderDesignEdit
+   * The designer's panels for kitchens, baths, powder, mud and laundry rooms and pantries, with the same choices as the Revit planner. b is what renderDesignEdit
    * shares: k (the work), choices, w(), lays(), change, draw, toWall, and its boxes (label, check, choose, length, tool).
    */
   function kitchenPanels(b) {
@@ -7478,7 +7512,7 @@ function bdSendToSelections(base, token, toApp) {
     // ---- the unit or upper that's picked
     const OPTION = { [K.sink]: room.vanity ? 'Widespread faucet' : 'Double bowl', [K.dishwasher]: 'Cabinet front on it (panel ready)', [K.fridge]: 'Cabinet front on it (panel ready)', [K.bench]: 'Cushion', [K.locker]: 'Door on the top cubby',
       [K.hamper]: 'Two bins', [K.washer]: 'Folding counter over the machines' };
-    const STYLE = { [K.sink]: 'Sink', [K.cooktop]: 'Cooktop', [K.range]: 'Range', [K.fridge]: 'Style', [K.bench]: 'Below the seat', [K.locker]: 'Below the seat', [K.washer]: 'Machines', [K.hamper]: 'Hamper' };
+    const STYLE = { [K.sink]: 'Sink', [K.cooktop]: 'Cooktop', [K.range]: 'Range', [K.fridge]: 'Style', [K.bench]: 'Below the seat', [K.locker]: 'Below the seat', [K.washer]: 'Machines', [K.hamper]: 'Hamper', [K.shelving]: 'Below the shelves' };
 
     function section() {
       const st = run(), rows = R.isFree(st) || !st.separateUppers ? null : el('div', { class: 'seg', role: 'tablist' }, [['base', 'Base units'], ['upper', 'Uppers']].map(([id, t]) => el('button', { type: 'button', role: 'tab', class: (k.row === 'upper') === (id === 'upper') ? 'on' : '',
@@ -7493,7 +7527,7 @@ function bdSendToSelections(base, token, toApp) {
       const layouts = u.kind === K.base ? C.baseLayouts : u.kind === K.tall ? C.tallLayouts : null, styles = (C.styles || {})[u.kind] || [];
       const over = R.aboveChoices(st, u), overOn = over.length > 1 && (!st.separateUppers || free || u.kind === K.fridge) && !(free && u.kind === K.fridge);
       const above = overOn ? (kind.above || []).filter(x => over.includes(x.id)) : [], now = above.find(x => x.id === u.above) || above[0], cabinet = !!now && (now.id === A.cabinet || now.id === A.cabinetRod) && u.kind !== K.fridge;
-      const option = OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !(u.kind === K.sink && room.vanity && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper;
+      const option = R.isTrash(u) ? 'Two bins' : OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !(u.kind === K.sink && room.vanity && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper || u.kind === K.base;
       const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [], faucets = u.kind === K.sink && C.faucetFinishes ? C.faucets || [] : null;
       return [title('Unit ' + (at + 1) + (kind.name ? ': ' + lower(kind.name) : '')),
         grid(
@@ -7506,7 +7540,11 @@ function bdSendToSelections(base, token, toApp) {
         ...(u.kind === K.sink && (C.faucetFinishes || []).length ? swatches('Faucet finish (every faucet in the room)', C.faucetFinishes, st.faucetMaterial, '#a0a09b', v => all('faucetMaterial', v)) : []),
         option ? b.check(option, bowls ? u.bowls === 2 : u.panel, on => { if (bowls) u.bowls = on ? 2 : 1; else u.panel = on; }) : null,
         layouts ? el('div', { class: 'mlabel' }, 'Doors and drawers') : null,
-        layouts ? pictures(layouts, u.layout, i => picture([Object.assign(R.newUnit(u.kind), { layout: i, above: A.none })], u.kind === K.base ? { run: 2, back: 1, spot: [0, 0, 1, 0, 0, -1] } : {}), i => { u.layout = i; }) : null,
+        layouts ? pictures(layouts, u.layout, i => picture([Object.assign(R.newUnit(u.kind), { layout: i, above: A.none })], u.kind === K.base ? { run: 2, back: 1, spot: [0, 0, 1, 0, 0, -1] } : {}), i => {
+          const was = R.isTrash(u);
+          u.layout = i;
+          if (R.isTrash(u) && !was) { u.width = u.width == null || u.width > 24 ? 18 : u.width; u.bowls = 2; }   // the usual size, with a bin for recycling
+        }) : null,
         layouts && wide < 23.99 && wide > 0 ? hint('Under 24" wide, double doors are built as one door.') : null,
         above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = 2; u.above = above[i].id; })),
           now && !cabinet && u.kind !== K.fridge && !free && (now.layouts || []).length ? b.label(now.name, b.choose(now.layouts, Math.min(u.upperLayout, now.layouts.length) - 1, i => { u.upperLayout = i + 1; })) : null) : null,
@@ -7628,6 +7666,7 @@ function bdSendToSelections(base, token, toApp) {
       const st = set().walls[0], pick = (text, list, at, to) => ((list || []).length ? b.label(text, b.choose(list, at, to)) : null), counters = set().walls.length && !(room.builtin && set().walls[0].room === 'mudroom' && !b.lays().some(l => l.counters.length));
       const sinks = room.vanity ? Math.max(...set().walls.map(x => x.units.filter(u => u.above === A.mirror).length)) : 0;   // on one wall
       const lights = (C.fixtures || []).concat(st.fixture && !(C.fixtures || []).includes(st.fixture) ? [st.fixture] : []);   // one no longer offered stays
+      const seats = room.builtin && room.kinds.includes(K.bench);   // a pantry has nothing to sit on or pull out
       const inches = v => fmt(v), details = el('details', { class: 'ddetails', open: k.details, ontoggle: e => { k.details = e.target.open; } }, el('summary', null, 'How it\'s built'),
         grid(pick('Doors sit', C.constructions, st.construction - 1, i => all('construction', i + 1)), b.label('Filler at side walls', valued([0, 1.5, 3], st.wallFiller, v => (v ? inches(v) : 'None'), v => all('wallFiller', v)))),
         b.check('Toe kick', st.toeKick, on => all('toeKick', on)), b.check('End panels', st.endPanels, on => all('endPanels', on)), b.check('Round automatic widths to 3"', st.round3, on => all('round3', on)));
@@ -7637,8 +7676,8 @@ function bdSendToSelections(base, token, toApp) {
           !room.vanity && !room.builtin ? b.label('Hood goes up to', b.length('hood', st.hoodTop, 78, 144, x => all('hoodTop', x))) : null,
           counters ? pick('Backsplash', C.splashes, st.splash, i => all('splash', i)) : null,
           room.builtin ? b.label('Cabinet depth', valued([12, 15, 18, 21, 24], st.baseDepth, inches, v => all('baseDepth', v))) : null,
-          room.builtin ? b.label('Seat height', b.length('seat', st.seatHeight, 12, 24, x => all('seatHeight', x))) : null,
-          room.builtin ? pick('Valet rod', C.valets, st.valet, i => all('valet', i)) : null,
+          seats ? b.label('Seat height', b.length('seat', st.seatHeight, 12, 24, x => all('seatHeight', x))) : null,
+          seats ? pick('Valet rod', C.valets, st.valet, i => all('valet', i)) : null,
           room.vanity ? b.label('Counter height', valued([28.5, 30.5, 31.5, 32.5, 34.5], st.baseHeight, v => inches(v + 1.5), v => all('baseHeight', v))) : null,
           room.vanity ? b.label('It stands', b.choose(['On the floor', 'Hung on the wall'], st.float > 0.01 ? 1 : 0, i => all('float', i ? 12 : 0))) : null,
           room.vanity && st.float > 0.01 ? b.label('Up from the floor', b.length('float', st.float, 1, Math.min(24, st.baseHeight - 12), x => all('float', x))) : null,
@@ -7648,7 +7687,7 @@ function bdSendToSelections(base, token, toApp) {
           sinks > 1 && (st.lightStyle === 1 || st.lightStyle === 2) ? b.label('Lights over two sinks', b.choose(['One over each', 'One in the middle'], st.oneLight ? 1 : 0, i => all('oneLight', i === 1))) : null,
           room.vanity && st.lightStyle && lights.length ? b.label('Light fixture', b.choose(['Not chosen yet'].concat(lights), st.fixture ? lights.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? lights[i - 1] : ''))) : null,
           room.vanity ? pick('Towels', C.towels, st.towel, i => all('towel', i)) : null, room.vanity && st.towel ? b.label('Towels go', b.choose(['At the left end', 'At the right end'], st.towelRight ? 1 : 0, i => all('towelRight', i === 1))) : null),
-        room.builtin ? b.check('Show boards, racks and rods pulled out', st.showOpen, on => all('showOpen', on)) : null,
+        seats ? b.check('Show boards, racks and rods pulled out', st.showOpen, on => all('showOpen', on)) : null,
         b.check('Crown moulding', st.crown, on => all('crown', on)), st.crown ? grid(b.label('Crown', named(profiles('Cove & Crown', st.crownProfile), st.crownProfile, t => t, v => all('crownProfile', v)))) : null,
         b.check('Light rail under the uppers', st.lightRail, on => all('lightRail', on)), st.lightRail ? grid(b.label('Light rail', named(profiles('Panel & Chair Rail', st.lightRailProfile), st.lightRailProfile, t => t, v => all('lightRailProfile', v)))) : null, details]).filter(Boolean);
     }
@@ -7845,7 +7884,7 @@ function bdSendToSelections(base, token, toApp) {
             : k.resumed ? 'These are your changes from before. They haven\'t been sent.' : 'You\'re starting from the design ' + sent.by + ' sent. Sending yours replaces it.',
         k.resumed ? el('div', null, el('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', onclick: () => { if (confirm('Start over? Your changes will be lost.')) { designDraft(design, null); v.work = fresh(); render(); } } }, 'Start over')) : null) : null,
       tabs, el('div', { class: 'designsheet' }, front, plan), tools, notes, section, ends, extra, whole,
-      el('div', { class: 'card dbox' }, el('div', { class: 'title' }, 'Send it'), el('div', { class: 'meta' }, state.role === 'team' ? 'It waits for you in Selections Sync. Nothing is built until you accept it there.' : 'Ballew Designs looks at it before anything changes in the plans.'),
+      el('div', { class: 'card dbox' }, el('div', { class: 'title' }, 'Send it'), el('div', { class: 'meta' }, state.role === 'team' ? 'It waits for you in Ballew Studio Sync. Nothing is built until you accept it there.' : 'Ballew Designs looks at it before anything changes in the plans.'),
         name ? label('Your name', name) : null, label('Note', note), sendButton)
     ].filter(Boolean));
     if (newer) k.seen = sent ? sent.at : '';   // they've been told, so sending now is their choice
@@ -7946,7 +7985,7 @@ function bdSendToSelections(base, token, toApp) {
         selection.parts ? el('div', null, el('strong', null, 'Ordered as one: '), partsText(selection),
           el('div', { class: 'hint', style: 'margin:4px 0 0' }, looking() ? 'One pick covers all of these.' : 'Options and the pick cover all of these, with one price.')) : null,
         waitingCombine ? el('div', null, combineText(waitingCombine, selection) + ' after the next update' +
-          (waitingCombine.role === 'owner' && state.role === 'team' ? ' (asked by ' + (waitingCombine.by || 'the owners') + ' — reviewed at Selections Sync).' : '.')) : null,
+          (waitingCombine.role === 'owner' && state.role === 'team' ? ' (asked by ' + (waitingCombine.by || 'the owners') + ' — reviewed at Ballew Studio Sync).' : '.')) : null,
         selection.parts && !waitingCombine && !room.house && !looking() ? el('div', { class: 'bannerbtns' }, el('button', {
           class: 'btn ghost', onclick: ev => sendCombine(selection.keys || [], '', ev.currentTarget)
         }, 'Separate into its items')) : null));
@@ -7973,8 +8012,8 @@ function bdSendToSelections(base, token, toApp) {
       const separate = waitingScope ? waitingScope.scope === 'room' : selection.separate;
       main.appendChild(el('div', { class: 'banner house' },
         el('div', null, isSet(house) && !separate ? 'Picked once with other rooms: ' + house.label + ' (' + house.spread + ').' : separate
-          ? (waitingScope ? 'Will be picked separately for this room after the next Selections Sync.' : 'Picked separately for this room — not the whole-house ' + house.label + '.')
-          : (waitingScope ? 'Will go back to the whole-house pick after the next Selections Sync.' : 'Uses the whole-house pick for ' + house.label + ' (' + house.spread + ').')),
+          ? (waitingScope ? 'Will be picked separately for this room after the next Ballew Studio Sync.' : 'Picked separately for this room — not the whole-house ' + house.label + '.')
+          : (waitingScope ? 'Will go back to the whole-house pick after the next Ballew Studio Sync.' : 'Uses the whole-house pick for ' + house.label + ' (' + house.spread + ').')),
         el('div', { class: 'bannerbtns' },
           !separate ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'item', id: house.id }) }, isSet(house) ? 'Open the shared pick ›' : 'Open the whole-house pick ›') : null,
           state.role === 'team' && !waitingScope ? el('button', {
@@ -8004,7 +8043,7 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'assign', item: selection.id }) }, icon('link'), 'Assign to an item from Revit'));
     }
     (selection.joined || []).forEach(j => main.appendChild(el('div', { class: 'banner house' },
-      el('div', null, '“' + j.label + '”' + (looking() || state.role === 'owner' ? ' is part of this item.' : ' joins this item at the next Selections Sync.')),
+      el('div', null, '“' + j.label + '”' + (looking() || state.role === 'owner' ? ' is part of this item.' : ' joins this item at the next Ballew Studio Sync.')),
       state.role === 'team' ? el('div', { class: 'bannerbtns' }, el('button', { class: 'btn ghost', onclick: e => sendAssign(null, { key: j.key, label: j.label, room: room.name }, null, e.currentTarget, () => render()) }, 'Undo')) : null)));
 
     const seeAt = seeItAt(selection);
@@ -8075,7 +8114,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /**
    * Combine ticked items in a room into one selection (ordered as one): a name, the items, and what it means.
-   * Sent to the inbox; the team's are applied at the next Selections Sync, the owners' reviewed there.
+   * Sent to the inbox; the team's are applied at the next Ballew Studio Sync, the owners' reviewed there.
    */
   function renderCombine(main, v) {
     const targets = (v.ids || []).map(findSelection).filter(Boolean).map(x => x.selection);
@@ -8090,7 +8129,7 @@ function bdSendToSelections(base, token, toApp) {
     const input = el('input', { type: 'text', id: 'combineName', maxlength: 60, value: guess, placeholder: 'e.g. Vanity – Bath 74' });
     main.appendChild(fieldRow('Name', input));
     main.appendChild(el('p', { class: 'hint' }, state.role === 'team'
-      ? 'It\'s combined at the next Selections Sync.'
+      ? 'It\'s combined at the next Ballew Studio Sync.'
       : 'Ballew Designs looks it over at the next update.'));
     const button = el('button', { class: 'btn primary' }, 'Combine');
     button.addEventListener('click', () => {
@@ -8104,7 +8143,7 @@ function bdSendToSelections(base, token, toApp) {
 
   // ───────────── one selection across rooms ─────────────
   // The wood floor in nine rooms, picked once. The team or the owners tick which rooms' items are the same; from the next
-  // Selections Sync they're one item under Whole house, and approving an option fills every room.
+  // Ballew Studio Sync they're one item under Whole house, and approving an option fills every room.
 
   /** The item without its count: 'Sconce Vanity ×2' and 'Sconce Vanity' are the same thing. */
   function kindName(s) { return s.label.replace(/ ×\d+$/, ''); }
@@ -8297,7 +8336,7 @@ function bdSendToSelections(base, token, toApp) {
 
     const input = el('input', { type: 'text', id: 'acrossName', maxlength: 60, value: set ? set.label : acrossName(items), placeholder: 'e.g. Wood floor – First Floor' });
     main.appendChild(fieldRow('Name', input));
-    main.appendChild(el('p', { class: 'hint' }, (state.role === 'team' ? 'It changes at the next Selections Sync.' : 'Ballew Designs looks it over at the next update.') +
+    main.appendChild(el('p', { class: 'hint' }, (state.role === 'team' ? 'It changes at the next Ballew Studio Sync.' : 'Ballew Designs looks it over at the next update.') +
       (set ? '' : ' Then it\'s one item under Whole house. Options already added for any of these rooms come with it.')));
     const button = el('button', { class: 'btn primary' }, set ? 'Save' : 'Combine');
     button.addEventListener('click', () => {
@@ -10412,7 +10451,7 @@ function bdSendToSelections(base, token, toApp) {
 
   // ───────────── "this is the Range": which item an added product is for (team) ─────────────
   // A product sent in as something new (from a PDF, say) can be matched to an item from Revit. One still waiting for
-  // Selections Sync is simply pointed at the item (apiAssign). One that's been through a sync has a row of its own, so
+  // Ballew Studio Sync is simply pointed at the item (apiAssign). One that's been through a sync has a row of its own, so
   // the next sync moves it (apiAssignItem); until then layAssigns shows it where it's going.
 
   /** An item added on the page or in the workbook, not from the model. */
@@ -10461,7 +10500,7 @@ function bdSendToSelections(base, token, toApp) {
         if (target) moveMoodPiece(item.room, 'item:' + item.key, 'item:' + target.keys[0]);
       });
     sent.then(() => {
-      toast(!target ? '“' + name + '” is an item of its own again.' : o ? '“' + name + '” is now an option for ' + target.label + '.' : '“' + name + '” joins ' + target.label + ' at the next Selections Sync.');
+      toast(!target ? '“' + name + '” is an item of its own again.' : o ? '“' + name + '” is now an option for ' + target.label + '.' : '“' + name + '” joins ' + target.label + ' at the next Ballew Studio Sync.');
       done();
     }).catch(err => { button.disabled = false; toast(errorText(err)); });
   }
@@ -10475,7 +10514,7 @@ function bdSendToSelections(base, token, toApp) {
     const home = (found.room && found.room.name) || (o && o.room), now = o && !isNew ? found.selection : null;
     if (v.room === undefined) v.room = home;
     setHeader('What is “' + name + '” for?', roomTitle(home));
-    main.appendChild(el('p', { class: 'hint' }, 'Choose the item from Revit it goes with. ' + (o ? 'It becomes one of that item\'s options right away.' : 'Its options, pick and price move there at the next Selections Sync.')));
+    main.appendChild(el('p', { class: 'hint' }, 'Choose the item from Revit it goes with. ' + (o ? 'It becomes one of that item\'s options right away.' : 'Its options, pick and price move there at the next Ballew Studio Sync.')));
     if (o) main.appendChild(el('div', { class: 'list' }, optionCard(Object.assign({}, o, { bare: true }))));
 
     const rooms = floorsOf(state.project.rooms).flatMap(f => f.rooms).filter(r => r.name === v.room || (r.selections || []).some(canTake));
@@ -10544,7 +10583,7 @@ function bdSendToSelections(base, token, toApp) {
   // ───────────── products from a manufacturer's PDF (team) ─────────────
   // A quote, a wish list or a "bundle summary" (ZLINE, Ferguson…) with several products on it. The PDF is read here in
   // the browser and never uploaded: each product found is checked by the team, then sent like any other option, so it
-  // waits for Selections Sync the same way. The reader (pdf.js) is loaded only when it's needed.
+  // waits for Ballew Studio Sync the same way. The reader (pdf.js) is loaded only when it's needed.
   //
   // Some PDFs have no words in them, only drawings of letters (Adobe PDF as the printer, or a scan). Their products and
   // pictures are still found, and the details are typed from the picture.
@@ -11220,7 +11259,7 @@ function bdSendToSelections(base, token, toApp) {
         el('button', { class: 'btn ' + (st === 'done' ? 'ghost' : 'primary'), style: 'margin:0', onclick: () => go({ view: 'item', id: pick.id }) },
           looking() ? 'See the product ›' : st === 'done' ? 'See the options ›' : options ? 'Look at ' + options + ' option' + (options === 1 ? '' : 's') + ' ›' : team ? 'Add options ›' : 'Send what you like ›')));
     } else if (team && l.ownerPicks && !l.hidden) {
-      main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, 'The owners can pick this one after the next Selections Sync in Revit.'));
+      main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, 'The owners can pick this one after the next Ballew Studio Sync in Revit.'));
     }
 
     if (team) {
@@ -11229,7 +11268,7 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'meta teamnote' }, 'Owners don\'t see this. The builder sees the sizes and quantity.'),
         rows.map(r => el('div', null, el('span', { class: 'meta' }, r[0] + ': '), el('span', { class: 'pre' }, r[1]))),
         l.hidden ? el('div', null, el('strong', null, 'Hidden from the owners and the builder')) : null,
-        l.waiting ? el('div', { class: 'meta' }, 'Changed here; goes into the workbook at the next Selections Sync.') : null));
+        l.waiting ? el('div', { class: 'meta' }, 'Changed here; goes into the workbook at the next Ballew Studio Sync.') : null));
     }
     if (looking()) {
       const rows = [['What it is', l.name !== l.shown ? l.name : ''], ['Details', l.detail], ['Quantity', specQty(l)]].filter(r => r[1]);
@@ -11547,7 +11586,7 @@ function bdSendToSelections(base, token, toApp) {
     const done = () => { document.body.classList.remove('printing'); sheet.remove(); window.removeEventListener('afterprint', done); if (after) after(); };
     window.addEventListener('afterprint', done);
     setTimeout(() => {
-      try { window.print(); } catch (e) { toast('Printing isn\'t available here — open Selections in your browser to print.'); done(); }
+      try { window.print(); } catch (e) { toast('Printing isn\'t available here — open Ballew Studio in your browser to print.'); done(); }
     }, 50);
   }
 
@@ -12048,7 +12087,7 @@ function bdSendToSelections(base, token, toApp) {
         state.typed = false;
         if (fromButton) tabs.sent(state.project.folderId, result.option, where);
         if (fromButton && tabs.othersOpen && !inApp()) {   // the app's own window stays open
-          // Your Selections tab already shows it: this window has done its job.
+          // Your Ballew Studio tab already shows it: this window has done its job.
           state.stack = [{ view: 'sent', where: where, summary: result.option.summary || payload.product || payload.link }];
           render();
           return;
@@ -12102,7 +12141,7 @@ function bdSendToSelections(base, token, toApp) {
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
       ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
-    builder: [['plans', 'Plan set', 'The drawings you send from Selections Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'],
+    builder: [['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'],
       ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
       ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
   };
@@ -12158,20 +12197,22 @@ function bdSendToSelections(base, token, toApp) {
       has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Tap What changed in the Plans box, then “See what changed”. It checks every sheet and marks the changed and new ones.',
         'On a sheet, tap Compare. Red was only in the last set, blue is only in this one, and gray is in both.', 'A very small change can be missed. Always build from the current set.']],
       has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
-        ? ['The Plans box says how many need a reply, and so does Selections Sync. Tap it to see them.', 'Tap a question to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.']
+        ? ['The Plans box says how many need a reply, and so does Ballew Studio Sync. Tap it to see them.', 'Tap a question to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.']
         : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it before you send.', 'Type the question and add a photo from the site if it helps.', 'The Plans box says when there\'s an answer. If it isn\'t settled, reply again.', 'Sent it by mistake? Open it, tap the × beside it, and ask again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.']],
       has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.',
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it.',
-        team && 'To put a room here, tick “Open on Selections page” in Casework Layout in Revit, click Update, then run Selections Sync.', team && 'A design someone sends opens for review in Selections Sync. Nothing changes in Revit until you accept it.',
+        (team || p.canDesign) && 'For a trash pull-out, pick a base cabinet and choose it under Doors and drawers.',
+        (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
+        team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
         team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],
       has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
       has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
       has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
       (team || vendorLines().length > 0) && [looking() ? 'Suppliers' : 'Where to shop', ['Lists the showrooms and suppliers for this project, with who to ask for and their phone numbers.']],
       has('schedule') && !looking() && ['Schedule', ['Shows when each pick is due, so nothing holds up the builder.']],
-      team && ['Setting up a project', ['In Revit, run Selections Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
-        '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Selections Sync. The set before it is kept for comparing.']],
+      team && ['Setting up a project', ['In Revit, run Ballew Studio Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
+        '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Ballew Studio Sync. The set before it is kept for comparing.']],
       (team || !!state.me) && ['Email updates', team ? ['Add an email beside a person under Your team, or under Links in a project. Choose as it happens, once a day or off.', 'You hear about new options, comments, designs and plan questions. Owners hear about replies and whether a design was used. Builders hear about new plan sets and answers.',
         'New options never email the owners by themselves. When you\'re ready, open Links and tap “Tell the owners or builder”.', 'Prices are never added to an email, but what people type is sent as written.', '“Pause all emails” is under Your team.']
         : ['Ballew Designs can email you when there\'s something new. The button in the email opens your page.', 'To change how often, or turn them off, tap “Email updates” at the bottom of the Overview.', 'The email has your own link in it, so don\'t forward it.']],
@@ -12181,7 +12222,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function printHelp(parts) {
     sendToPrinter(el('div', { id: 'printsheet', class: 'helpprint' }, el('div', { class: 'ps-head' },
-      el('div', null, el('div', { class: 'ps-title' }, 'How to use Selections'), el('div', null, state.project ? projectTitle() : 'For the team')), el('div', { class: 'ps-by' }, 'Ballew Designs')),
+      el('div', null, el('div', { class: 'ps-title' }, 'How to use Ballew Studio'), el('div', null, state.project ? projectTitle() : 'For the team')), el('div', { class: 'ps-by' }, 'Ballew Designs')),
       parts.map(([title, steps]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t)))))));
   }
 
@@ -12518,7 +12559,7 @@ function bdSendToSelections(base, token, toApp) {
       const at = t => (/^\d{4}-\d{2}-\d{2}$/.test(t) ? t : new Date(t).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
       const kind = r => ROLE_NAME[r.role] + (r.shared ? ' (shared link)' : '');
       const all = [].concat(...rows.map(r => r.events.map(e => ({ r: r, e: e })))).sort((a, b) => b.e.t.localeCompare(a.e.t));
-      return { title: 'Usage', file: 'Usage', about: v.project ? title(v.project) : 'Selections', sheets: [
+      return { title: 'Usage', file: 'Usage', about: v.project ? title(v.project) : 'Ballew Studio', sheets: [
         { name: 'People', notes: [period.options[period.selectedIndex].textContent + '.'],
           cols: [{ name: 'Person', width: 26 }, { name: 'Kind', width: 20 }, { name: 'Project', width: 34 }, { name: 'Last opened', width: 24 }, { name: 'Visits', width: 10, num: true }, { name: 'What they did', width: 50 }],
           rows: rows.map(r => [r.name, kind(r), where(r), r.last ? at(r.last) : r.person && r.person.seen ? at(r.person.seen) : 'Never', r.visits.length, r.events.length ? doneCounts(r.events) || 'Looked only' : '']) },
@@ -12667,7 +12708,7 @@ function bdSendToSelections(base, token, toApp) {
       render();
       return;
     }
-    // Opened by the browser button: find out whether another Selections tab is open, and pick up
+    // Opened by the browser button: find out whether another Ballew Studio tab is open, and pick up
     // where you last were (the project, and the item if one was open).
     const here = state.capture ? recallHere() : null;
     if (state.capture) tabs.hello();
