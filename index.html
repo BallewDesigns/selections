@@ -468,6 +468,7 @@
     transform: translate(-50%, -50%) rotate(var(--turn, 0deg)); }
   .meastag::after { content: ''; position: absolute; inset: -9px -4px; }   /* easier to tap */
   .meastag b { display: block; font-weight: 600; font-size: 11px; } .meastag.length { transform: translate(-50%, -50%) rotate(var(--turn, 0deg)) translateY(-11px); } .meastag.count { transform: translate(-50%, calc(-100% - 10px)); }
+  .meastag.shared { box-shadow: 0 0 0 2px #2b8a3e; }   /* the team's view: the builder has this one */
   .meastag.old { color: #57534c; } .meastag.on { background: #6741d9; color: #fff; pointer-events: none; } .planwrap.asking .meastag { pointer-events: none; opacity: .5; }
   .markdot::before, .markdot::after { background: var(--brand); } .markdot.start::before, .markdot.start::after { display: none; }
   .planwrap.measuring svg.ink { opacity: .5; } .planwrap.older svg.ink { display: none; }
@@ -897,7 +898,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-67e4a86d4d.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-c70a496aee.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -4521,7 +4522,7 @@ function bdSendToSelections(base, token, toApp) {
     return 'M' + at(from.x) + ' ' + at(from.y) + 'L' + end + 'M' + side(0.42) + 'L' + end + 'L' + side(-0.42);
   }
 
-  // What's measured stays on the sheet, for the team and the builder. Each is saved a moment after it's drawn or changed, one at a time;
+  // What's measured stays on the sheet, for the team; a builder gets their own and what the team shares. Each is saved a moment after it's drawn or changed, one at a time;
   // until the server has it, it's shown from here.
   const measureJobs = {};   // project's folder → { unsent: { id: what to save, or null to delete }, busy, timer, error }
   let measureTold = null;   // the sheet on screen, told when something was saved or wasn't
@@ -4546,7 +4547,7 @@ function bdSendToSelections(base, token, toApp) {
     const item = job.unsent[id];
     job.busy = true;
     job.error = '';
-    (item ? call('apiPlanMeasure', BOOT.token, job.project, { id: id, kind: item.kind, stamp: item.stamp, sheet: item.at, points: item.points, scale: item.scale, dot: item.dot, drawing: item.drawing, name: item.name }, myName())
+    (item ? call('apiPlanMeasure', BOOT.token, job.project, { id: id, kind: item.kind, stamp: item.stamp, sheet: item.at, points: item.points, scale: item.scale, dot: item.dot, drawing: item.drawing, name: item.name, shared: item.shared }, myName())
       : call('apiPlanUnmeasure', BOOT.token, job.project, id)).then(all => {
       if (state.project && state.project.folderId === job.project) state.project.planMeasures = all;
       if (job.unsent[id] === item) delete job.unsent[id];
@@ -4626,7 +4627,7 @@ function bdSendToSelections(base, token, toApp) {
       if (by) {
         if (!live) live = 'Z' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
         keepMeasure(live, { id: live, kind: how, at: v.index, stamp: s.stamp, points: points.map(p => [p.x, p.y]), scale: by.scale, dot: Math.max(...points.map(p => p.dot)), drawing: by.drawing, name: called,
-          issue: s.issue, old: false, by: was ? was.by : myName(), role: was ? was.role : state.role, when: new Date().toISOString() });
+          issue: s.issue, old: false, by: was ? was.by : myName(), role: was ? was.role : state.role, shared: !!was && was.shared, when: new Date().toISOString() });
       } else if (was) keepMeasure(live, null);
       drawKept();
     }
@@ -4640,7 +4641,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!paper || hidden) return;
       kept.setAttribute('viewBox', '0 0 ' + paper.w + ' ' + paper.h);
       all.forEach(m => {
-        const at = m.points.map(p => ({ x: p[0] * paper.w, y: p[1] * paper.h })), num = n => Number(n.toFixed(4)), look = m.kind + (m.old ? ' old' : '') + (m.id === live ? ' on' : '');
+        const at = m.points.map(p => ({ x: p[0] * paper.w, y: p[1] * paper.h })), num = n => Number(n.toFixed(4)), look = m.kind + (m.old ? ' old' : '') + (m.id === live ? ' on' : '') + (m.shared && state.role === 'team' ? ' shared' : '');
         let spot = at[0], turn = 0;
         if (m.kind === 'length') {
           const [a, b] = at, long = Math.hypot(b.x - a.x, b.y - a.y) || 1, tx = (b.y - a.y) / long * 0.06, ty = (a.x - b.x) / long * 0.06;   // a short tick across each end
@@ -4656,7 +4657,7 @@ function bdSendToSelections(base, token, toApp) {
         } else if (m.id !== live) kept.appendChild(svgEl('path', { class: look, d: at.map(p => 'M' + num(p.x) + ' ' + num(p.y) + 'h0.0001').join('') }));
         const size = measuredText(m, paper);
         stage.appendChild(el('button', { class: 'meastag ' + look, type: 'button', style: 'left:' + spot.x / paper.w * 100 + '%;top:' + spot.y / paper.h * 100 + '%;--turn:' + turn.toFixed(2) + 'deg',
-          'aria-label': (m.name ? m.name + ': ' : '') + size + (m.old ? ', measured on ' + (m.issue || 'an earlier set') : ''), onclick: () => { if (!asking && m.id !== live) pick(m); } }, m.name && m.kind !== 'length' ? el('b', null, m.name) : null, size));
+          'aria-label': (m.name ? m.name + ': ' : '') + size + (m.old ? ', measured on ' + (m.issue || 'an earlier set') : '') + (m.shared && state.role === 'team' ? ', shared with the builder' : ''), onclick: () => { if (!asking && m.id !== live) pick(m); } }, m.name && m.kind !== 'length' ? el('b', null, m.name) : null, size));
       });
     }
     /** Its name, whether it's saved, and what can be done with it. */
@@ -4669,7 +4670,9 @@ function bdSendToSelections(base, token, toApp) {
       return [
         m.old ? el('div', { class: 'meta' }, 'Measured on ' + (m.issue || 'an earlier set') + '. Check it against this set' + (locked ? '.' : ', then drag a point to bring it up to date.')) : null,
         locked ? el('div', { class: 'meta' }, (m.name ? m.name + '. ' : '') + 'Measured by ' + (m.by || (m.role === 'team' ? 'Ballew Designs' : 'the builder')) + ', ' + friendlyDate(m.when) + '.') : how === 'length' ? null : el('form', { onsubmit: e => { e.preventDefault(); name.blur(); } }, name),
-        locked ? null : el('div', { class: 'meta', role: 'status' }, waiting ? (job.error ? 'Not saved: ' + job.error : 'Saving…') : 'Saved on this sheet. ' + (looking() ? 'Ballew Designs sees it too.' : 'The builder sees it too.')),
+        locked ? null : el('div', { class: 'meta', role: 'status' }, waiting ? (job.error ? 'Not saved: ' + job.error : 'Saving…') : 'Saved on this sheet. ' + (looking() ? 'Only you and Ballew Designs see it.' : m.role === 'builder' ? 'Measured by ' + (m.by || 'the builder') + ', ' + friendlyDate(m.when) + '.' : m.shared ? 'The builder sees it too.' : 'Only our team sees it.')),
+        looking() || m.role === 'builder' ? null : el('div', { class: 'cmppick' }, [[false, 'Only our team'], [true, 'Share with the builder']].map(([on, text]) => el('button', { class: 'btn ghost', type: 'button', 'aria-pressed': String(m.shared === on),
+          onclick: () => { if (m.shared === on) return; keepMeasure(live, Object.assign({}, here().find(x => x.id === live), { shared: on, stamp: s.stamp })); drawKept(); say(); } }, text))),
         waiting && job.error && !locked ? el('button', { class: 'btn ghost', type: 'button', onclick: () => { sendMeasures(job); say(); } }, 'Try again') : null,
         el('div', { class: 'cmppick' }, how === 'length' || locked || m.old ? null : undoButton(), how === 'length' ? null : el('button', { class: 'btn ghost', type: 'button', onclick: () => measureBy(how) }, 'New ' + label),
           locked ? null : el('button', { class: 'btn ghost', type: 'button', onclick: () => { if (points.length > 4 && !confirm('Delete this ' + label + '?')) return; keepMeasure(live, null); measureBy(how); } }, 'Delete it'))
@@ -12111,7 +12114,7 @@ function bdSendToSelections(base, token, toApp) {
       has('plans', !!p.planSet) && !owner && ['The plan set', [(team ? 'The Plans box is under the house picture on the Overview.' : 'The Plans box is the first thing on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top. Always build from the current one.']],
       has('plans', !!p.planSet) && has('measure') && !owner && ['Measuring on a sheet', ['Tap Measure, then choose Length, Area or Count. Zoom in first for a closer answer.', 'Length: tap two points. The size stays on the line. Drag either end to adjust it, or tap two more points for another.',
         'Area: tap each corner, going around the edge, for the square feet and the length around. Tap New area for the next one.', 'Count: tap each one, such as lights or outlets. Tap a number to take it off. Tap New count for something else.',
-        'Everything you measure is saved on the sheet, and ' + (team ? 'the builder' : 'Ballew Designs') + ' sees it too. Give an area or a count a name so it\'s easy to find.', 'Tap a size to change or delete it' + (team ? '.' : '. You can only change your own.') + ' Hide sizes clears the view.',
+        (team ? 'Everything you measure is saved on the sheet for our team. The builder sees it only if you tap Share with the builder. You see everything each builder measures.' : 'Everything you measure is saved on the sheet. Only you and Ballew Designs see it. Ballew Designs can also share measurements with you.') + ' Give an area or a count a name so it\'s easy to find.', 'Tap a size to change or delete it' + (team ? '.' : '. You can only change your own.') + ' Hide sizes clears the view.',
         'When a new set is sent, they stay on the same sheet in gray, with the set they were measured on. Check those before you use them.',
         'If a sheet has no scale, tap both ends of a written dimension and type its length.', 'Written dimensions always govern. Don\'t order or cut from a measurement on the screen.']],
       has('plans', !!p.planSet) && has('compare', !!(p.planSet && p.planSet.before)) && !owner && ['What changed since the last set', ['Tap What changed in the Plans box, then “See what changed”. It checks every sheet and marks the changed and new ones.',
