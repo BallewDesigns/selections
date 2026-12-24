@@ -431,7 +431,7 @@
   .measbar strong { font-size: 22px; }
   .measbar form { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .measbar form { padding: 0; background: none; border: 0; box-shadow: none; } .measbar input { max-width: 16em; padding: 8px 10px; }
-  .planwrap.measuring .planstage .plan, .planwrap.measuring.zoomed .planstage .plan { cursor: crosshair; }
+  .planwrap.measuring .planstage .plan, .planwrap.measuring.zoomed .planstage .plan { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 3V29M3 16H29' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M16 3V29M3 16H29' stroke='%236741d9' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 16 16, crosshair; }   /* the system's own crosshair all but vanishes over a drawing */
   svg.measline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   svg.measline polygon { fill: rgba(103,65,217,.16); stroke: #6741d9; stroke-width: 2; vector-effect: non-scaling-stroke; }
   .measbar .cmppick + *, .measbar * + .cmppick { margin-top: 8px; }
@@ -440,7 +440,8 @@
   .measdot.counted::before, .measdot.counted::after { display: none; }
   svg.measline line { stroke: #6741d9; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
   .measdot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; cursor: grab; touch-action: none; }
-  .measdot::before, .measdot::after { content: ''; position: absolute; background: #6741d9; }
+  .measdot::before, .measdot::after { content: ''; position: absolute; background: #6741d9; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+  .measdot::after { z-index: 1; } .measdot::before { z-index: 0; }
   .measdot::before { left: 21px; top: 8px; width: 2px; height: 28px; }
   .measdot::after { top: 21px; left: 8px; height: 2px; width: 28px; }
   .sheetlist .card { margin-top: 8px; }
@@ -478,7 +479,7 @@
   .chip.changed { background: #fff3bf; color: #6b4e00; } .banner.changes { margin-top: 12px; } .changes .btn { width: auto; margin: 0; } .changes .meta { margin-top: 6px; }
   .planctl .btn:disabled { opacity: .45; } .planctl .btn[hidden] { display: none; }
   .planwrap.measuring .pin { pointer-events: none; opacity: .5; }
-  .planwrap.asking .planstage .plan, .planwrap.asking.zoomed .planstage .plan { cursor: crosshair; }
+  .planwrap.asking .planstage .plan, .planwrap.asking.zoomed .planstage .plan { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 3V29M3 16H29' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M16 3V29M3 16H29' stroke='%23e4572e' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 16 16, crosshair; }
   .askbar { margin: 0 0 10px; max-height: 48vh; overflow: auto; } .askbar[hidden] { display: none; }
   .askbar .comments { margin: 0; }
   .threadhead { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 8px; } .threadhead .grow { flex: 1; min-width: 0; } .threadhead .btn { width: auto; margin: 0; padding: 4px 12px; }
@@ -896,7 +897,7 @@
   <script>
   /*
    * The Selections app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-43b7f9abb8.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-67e4a86d4d.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
