@@ -922,7 +922,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-cee3531ac0.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-e6071b92c2.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1372,6 +1372,8 @@ const BDRules = (() => {
     const noCounterBeside = k => k === K.bench || k === K.washer || k === K.ironing;
     /** A base cabinet with a trash pull-out behind its front; bowls says how many bins. */
     const isTrash = u => u.kind === K.base && u.layout >= TRASH;
+    /** Makes a base cabinet a trash pull-out of the usual size, with a second bin for recycling. Without a layout: the usual one, a standard drawer over the pull-out. */
+    const makeTrash = (u, layout) => { u.layout = layout || TRASH + 1; u.width = u.width == null || u.width > 24 ? 18 : u.width; u.bowls = 2; return u; };
     const hasCounter = k => k !== K.range && !isTall(k) && !noCounterBeside(k);
     const hasCabinet = a => a === A.cabinet || a === A.cabinetRod;
     const stacked = u => u.kind === K.washer && u.style === 4;
@@ -2476,7 +2478,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, makeTrash: makeTrash, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -7910,7 +7912,7 @@ function bdSendToSelections(base, token, toApp) {
     };
     const card = (title, meta) => el('div', { class: 'card' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, title), el('div', { class: 'meta' }, meta.filter(Boolean).join(' · '))));
     const cards = lay.slots.filter(q => q.what === 'Unit').map(q => {
-      const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = kind ? kind.name : (kinds.length ? '' : 'Unit');
+      const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = R.isTrash(u) ? 'Trash pull-out' : kind ? kind.name : (kinds.length ? '' : 'Unit');
       const how = u.kind === K.base ? at(C.baseLayouts, front(u, q.unit) - 1) : u.kind === K.tall ? at(C.tallLayouts, front(u, q.unit) - 1) : u.product ? plain(u.product) : at((C.styles || {})[u.kind], u.style - 1);
       const faucet = u.kind === K.sink && C.faucetFinishes ? (u.faucet === R.NO_FAUCET ? 'no faucet' : (u.faucet === R.PLAIN_FAUCET ? 'faucet not chosen yet' : 'faucet: ' + plain(u.faucet)) + ', ' + plain(st.faucetMaterial).replace('Faucet ', '').toLowerCase()) : '';
       return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', how, faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
@@ -7993,9 +7995,18 @@ function bdSendToSelections(base, token, toApp) {
       const above = overOn ? (kind.above || []).filter(x => over.includes(x.id)) : [], now = above.find(x => x.id === u.above) || above[0], cabinet = !!now && (now.id === A.cabinet || now.id === A.cabinetRod) && u.kind !== K.fridge;
       const option = R.isTrash(u) ? 'Two bins' : OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !(u.kind === K.sink && room.vanity && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper || u.kind === K.base;
       const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [], faucets = u.kind === K.sink && C.faucetFinishes ? C.faucets || [] : null;
-      return [title('Unit ' + (at + 1) + (kind.name ? ': ' + lower(kind.name) : '')),
+      // a trash pull-out is a base cabinet, but a choice of its own here; only once the project's list from Revit has it
+      const what = kinds.reduce((l, x) => l.concat({ id: x.id, name: x.name }, x.id === K.base && (C.baseLayouts || []).length > 15 ? { id: x.id, name: 'Trash pull-out', trash: true } : []), []);
+      const isNow = what.findIndex(x => x.id === u.kind && !!x.trash === R.isTrash(u)), named = isNow >= 0 ? what[isNow].name : kind.name;
+      return [title('Unit ' + (at + 1) + (named ? ': ' + lower(named) : '')),
         grid(
-          b.label('What it is', b.choose(kinds.map(x => x.name), kinds.indexOf(kind), i => { const keep = u.width, n = R.newUnit(kinds[i].id); if (n.kind === K.base && keep != null) n.width = keep; st.units[at] = n; })),
+          b.label('What it is', b.choose(what.map(x => x.name), isNow, i => {
+            const to = what[i], keep = u.width, n = R.newUnit(to.id);
+            if (to.trash) { st.units[at] = R.makeTrash(u.kind === K.base ? u : n); return; }
+            if (u.kind === K.base && to.id === K.base) { u.layout = n.layout; u.bowls = n.bowls; return; }   // what hangs above it stays
+            if (n.kind === K.base && keep != null) n.width = keep;
+            st.units[at] = n;
+          })),
           b.label('Width (blank fills what\'s left)', b.length('u' + b.w() + '.' + at, u.width, 0.5, 240, x => { u.width = x; }, slot ? 'auto, ' + fmt(wide) : 'auto')),
           styles.length && STYLE[u.kind] ? b.label(STYLE[u.kind], b.choose(styles, u.style - 1, i => { u.style = i + 1; })) : null,
           products.length ? b.label('Model', b.choose(['Not chosen yet'].concat(products.map(plain)), u.product ? products.indexOf(u.product) + 1 : 0, i => { u.product = i ? products[i - 1] : null; })) : null,
@@ -8005,9 +8016,7 @@ function bdSendToSelections(base, token, toApp) {
         option ? b.check(option, bowls ? u.bowls === 2 : u.panel, on => { if (bowls) u.bowls = on ? 2 : 1; else u.panel = on; }) : null,
         layouts ? el('div', { class: 'mlabel' }, 'Doors and drawers') : null,
         layouts ? pictures(layouts, u.layout, i => picture([Object.assign(R.newUnit(u.kind), { layout: i, above: A.none })], u.kind === K.base ? { run: 2, back: 1, spot: [0, 0, 1, 0, 0, -1] } : {}), i => {
-          const was = R.isTrash(u);
-          u.layout = i;
-          if (R.isTrash(u) && !was) { u.width = u.width == null || u.width > 24 ? 18 : u.width; u.bowls = 2; }   // the usual size, with a bin for recycling
+          if (u.kind === K.base && !R.isTrash(u) && R.isTrash({ kind: K.base, layout: i })) R.makeTrash(u, i); else u.layout = i;
         }) : null,
         layouts && wide < 23.99 && wide > 0 ? hint('Under 24" wide, double doors are built as one door.') : null,
         above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = 2; u.above = above[i].id; })),
@@ -12666,7 +12675,7 @@ function bdSendToSelections(base, token, toApp) {
       has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.',
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it.',
-        (team || p.canDesign) && 'For a trash pull-out, pick a base cabinet and choose it under Doors and drawers.',
+        (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
         team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],
