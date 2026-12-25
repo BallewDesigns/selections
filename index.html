@@ -884,6 +884,26 @@
     button.card:hover, .readycard:hover { border-color: var(--edge); box-shadow: 0 6px 20px rgba(40,34,24,.08); }
     .btn.primary:hover { background: var(--brand-dark); }
   }
+
+  /* Looks and design options */
+  .lookgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 16px; margin: 14px 0; }
+  .lookcard { display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; padding: 0; cursor: pointer; max-width: 520px; }
+  .lookcard:hover { border-color: var(--edge); } .lookcard.chosen { border: 2px solid var(--done); }
+  .lookrender, .lookbig, .duopic { display: flex; align-items: center; justify-content: center; background: var(--fill); overflow: hidden; }
+  .lookrender { height: 190px; } .lookrender img { width: 100%; height: 190px; object-fit: cover; display: block; }
+  .lookbig { min-height: 180px; border-radius: var(--radius); margin-bottom: 10px; } .lookbig img { max-width: 100%; max-height: 62vh; display: block; }
+  .lookstrip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; background: #fff; } .lookstrip .pickpic { height: 46px; border-radius: 0; border: 0; }
+  .looktext { padding: 12px 14px 14px; } .looktext .chip { margin: 6px 6px 0 0; } .lookprice { font-weight: 600; margin: 6px 0; }
+  .pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 14px; } .pick { min-width: 0; overflow-wrap: anywhere; } .pick select { width: 100%; margin-top: 6px; }
+  .pick.swapped .pickpic { outline: 3px solid var(--brand); outline-offset: 1px; }
+  .pickpic { height: 110px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; } .pick .eyebrow { margin-top: 7px; }
+  .pickpic.plain { background: repeating-linear-gradient(45deg, #efebe4 0 10px, #e7e1d6 10px 20px); } .pickimg { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pickimg.loading, .pickimg.empty, .pickimg.failed { background: var(--fill); display: flex; align-items: center; justify-content: center; }
+  .lookchanges { margin: 6px 0; padding-left: 20px; } .sentlook .row, .lookfields .row { display: flex; flex-wrap: wrap; gap: 8px; } .sentlook .btn { width: auto; }
+  details.lookitem { display: block; } .lookitem summary { display: flex; gap: 12px; align-items: center; cursor: pointer; } .lookitem summary .pickpic { width: 54px; height: 40px; } .lookfields { margin-top: 12px; } .lookfields .btn { width: auto; }
+  .lookpart { display: block; } .lookpart .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .lookpart .chip { white-space: normal; } .lookpart .check { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .lookpart .check input { width: auto; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .duo section { min-width: 0; } .duo select { width: 100%; margin-bottom: 8px; } .duopic { min-height: 140px; border-radius: 10px; } .duopic img { max-width: 100%; display: block; }
+  .conceptpics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .conceptpic .readypic { height: 110px; } .conceptpic .row { display: flex; gap: 6px; } .conceptpic .btn { width: auto; }
 </style>
 
   <style>
@@ -902,7 +922,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d75a2f6db4.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-cee3531ac0.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3180,7 +3200,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History|Features|MyMail)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -3717,7 +3737,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|mymail|tell|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(lookedit|conceptedit|designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|mymail|tell|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
     return el('button', { class: 'refresh' + (checking && state.project && checking === state.project.folderId ? ' busy' : ''), type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
@@ -3742,10 +3762,12 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // The project's main screens, always one tap apart.
-  const NAV_VIEWS = /^(rooms|planset|moods|packages|schedule|vendors|specs|lumber)$/;
+  const NAV_VIEWS = /^(rooms|looks|concepts|planset|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
     if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
+    if (looks() && looks().looks.length) items.push(['looks', state.role === 'team' ? 'Looks' : 'Your look']);
+    if (concepts() && concepts().options.length) items.push(['concepts', 'Design options']);
     if (moodRooms().length) items.push(['moods', 'Mood boards']);
     if (!looking() && may('schedule')) items.push(['schedule', 'Schedule']);
     if (specs().length) items.push(['specs', 'Exterior & construction']);
@@ -3764,11 +3786,11 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change but questions on the plans. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|tell|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(looks|look|lookedit|lookparts|lookbook|concepts|concept|conceptedit|conceptduo|moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|tell|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -3839,6 +3861,15 @@ function bdSendToSelections(base, token, toApp) {
       case 'packages': return renderPackages(main);
       case 'package': return renderPackage(main, v);
       case 'lumber': return renderLumber(main);
+      case 'looks': return renderLooks(main);
+      case 'look': return renderLook(main, v);
+      case 'lookedit': return renderLookEdit(main, v);
+      case 'lookparts': return renderLookParts(main);
+      case 'lookbook': return renderLookBook(main);
+      case 'concepts': return renderConcepts(main);
+      case 'concept': return renderConcept(main, v);
+      case 'conceptedit': return renderConceptEdit(main, v);
+      case 'conceptduo': return renderConceptDuo(main, v);
       case 'moods': return renderMoods(main);
       case 'mood': return renderMood(main, v);
       case 'quote': return renderQuote(main, v);
@@ -5374,6 +5405,8 @@ function bdSendToSelections(base, token, toApp) {
     if (state.capture) { roomList(main); return; }   // the browser button's small window: straight to the rooms
 
     if (plans && !looking()) main.appendChild(plans);
+    const toChoose = state.role !== 'team' || (looks() && looks().sent && looks().sent.status === 'waiting');   // up top while there's something to do
+    if (toChoose) [looksCard(), conceptsCard()].filter(Boolean).forEach(c => main.appendChild(c));
     const ready = decisionCards();
     if (ready) main.appendChild(ready);
 
@@ -5386,7 +5419,7 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [toChoose ? null : conceptsCard(), toChoose ? null : looksCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (!looking() && may('colors')) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
@@ -5698,6 +5731,433 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('h2', { class: 'section' }, 'What the count rests on'));
       main.appendChild(el('ul', { class: 'said' }, l.basis.map(t => el('li', null, t))));
     }
+  }
+
+  // ───────────── choose your look ─────────────
+  // For a house that's offered with a few finished looks (Looks.gs). The team puts the looks together and turns "Offer looks" on; the
+  // owners pick one, change the parts they may, and send it. Once the team approves it, its picks go to Revit like any other.
+
+  function looks() { return looking() ? null : (state.project && state.project.looks) || null; }
+  const WHERE = [['outside', 'Outside'], ['inside', 'Inside']];
+  const partOf = label => String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const lookPrice = l => (l.price === '' || l.price == null ? '' : money(Number(l.price)));
+  const pickName = i => [i.product, i.finish].filter(Boolean).join(', ') || i.brand || '';
+
+  /** A pick's picture, or its color (typed, or found from a Sherwin-Williams number). */
+  function pickTile(i, cls) {
+    const code = /SW[\s#-]*(\d{4})(?!\d)/i.exec([i.product, i.finish].join(' ')), paint = code && (state.project.paints || {})[code[1]];
+    const box = el('div', { class: cls || 'pickpic', role: 'img', 'aria-label': pickName(i) || i.label });
+    if (i.image) { const inner = el('div'); box.appendChild(inner); loadThumb(i.image, inner, 'pickimg'); }
+    else if (i.color || paint) box.style.background = i.color || (paint.hex[0] === '#' ? paint.hex : '#' + paint.hex);
+    else box.classList.add('plain');
+    return box;
+  }
+
+  /** One of the team's or owners' saves on the looks: the button waits, and what comes back is shown. */
+  function saveLooks(button, error, promise, done) {
+    const project = state.project;
+    button.disabled = true;
+    if (error) error.replaceChildren();
+    promise.then(r => {
+      if (r && r.looks) project.looks = r.looks;
+      if (r && r.paints) project.paints = Object.assign(project.paints || {}, r.paints);
+      state.typed = false;
+      if (state.project === project) done(r);
+    }).catch(err => { button.disabled = false; if (error) error.replaceChildren(el('div', { class: 'error' }, errorText(err))); else toast(errorText(err)); });
+  }
+
+  function looksCard() {
+    const all = looks();
+    if (!all || (state.role !== 'team' && !all.looks.length)) return null;
+    const s = all.sent, team = state.role === 'team';
+    const about = s && s.status === 'waiting' ? (team ? s.by + ' chose ' + s.name + '. It\'s waiting for you to approve.' : 'You chose ' + s.name + '. Ballew Designs is looking it over.')
+      : s && s.status === 'approved' ? s.name + ' is approved.'
+        : s && s.status === 'returned' && !team ? 'Ballew Designs sent your look back. Have another look.'
+          : !all.looks.length ? 'For a house offered with a few finished looks.' : team ? all.looks.length + (all.looks.length === 1 ? ' look' : ' looks') + (all.offer ? ', offered to the owners' : ', not offered yet')
+            : all.looks.length + ' finished looks for your house. Pick the one you like best.';
+    return el('button', { class: 'card house', onclick: () => go({ view: 'looks' }) }, cardIcon('drop'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Choose your look'), el('div', { class: 'meta' }, about)),
+      team && s && s.status === 'waiting' ? el('span', { class: 'chip pending' }, 'To approve') : null, el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderLooks(main) {
+    const all = looks(), team = state.role === 'team';
+    if (!all) { back(); return; }
+    setHeader(team ? 'Looks' : 'Choose your look', projectTitle());
+    if (all.sent) main.appendChild(sentLook(all));
+    if (team) {
+      const box = el('input', { type: 'checkbox', checked: all.offer, 'aria-label': 'Offer looks', onchange: e => {
+        const b = e.currentTarget, on = b.checked;
+        saveLooks(b, null, call('apiOfferLooks', BOOT.token, state.project.folderId, on).catch(err => { b.checked = !on; throw err; }), () => { toast(on ? 'The owners can see the looks now.' : 'The owners don\'t see the looks any more.'); render(); });
+      } });
+      main.appendChild(el('label', { class: 'card feature' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Offer looks'), el('div', { class: 'meta' }, 'Off: only your team sees this. On: the owners of this house can choose.')), box));
+    } else main.appendChild(el('p', { class: 'hint' }, 'Each look is a whole set that goes together. Open one to see everything in it.'));
+    main.appendChild(el('div', { class: 'lookgrid' }, all.looks.map(l => {
+      const pic = el('div', { class: 'lookrender' }), chosen = all.sent && all.sent.look === l.id && all.sent.status !== 'returned';
+      if (l.render) largePicture(l.render, pic, l.name + ', outside'); else pic.appendChild(el('div', { class: 'meta' }, team ? 'No exterior render yet' : 'Picture to come'));
+      const inside = l.items.filter(i => i.where === 'inside'), strip = (inside.length ? inside : l.items).slice(0, 6);
+      return el('button', { class: 'lookcard' + (chosen ? ' chosen' : ''), onclick: () => go({ view: 'look', id: l.id }) }, pic,
+        el('div', { class: 'lookstrip' }, strip.map(i => pickTile(i))),
+        el('div', { class: 'looktext' }, el('div', { class: 'title' }, l.name), l.feel ? el('div', { class: 'meta' }, l.feel) : null,
+          el('div', { class: 'lookprice' }, lookPrice(l) || (team ? 'No price yet' : 'Ask for the price')), chosen ? el('span', { class: 'chip approved' }, 'Chosen') : null));
+    })));
+    if (!all.looks.length) main.appendChild(el('p', { class: 'hint' }, 'No looks yet. Add one here, or bring in one you\'ve saved from another house.'));
+    if (team) {
+      main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'lookedit' }) }, 'Add a look'));
+      main.appendChild(el('button', { class: 'btn ghost', onclick: () => go({ view: 'lookbook' }) }, 'Bring in one of my saved looks'));
+      if (all.looks.length) main.appendChild(el('button', { class: 'btn ghost', onclick: () => go({ view: 'lookparts' }) }, 'What owners can change, and where picks go'));
+    }
+  }
+
+  /** The look that was sent, and for the team its answer. */
+  function sentLook(all) {
+    const s = all.sent, team = state.role === 'team', error = el('div'), folderId = state.project.folderId;
+    const changed = s.items.filter(i => i.from), open = i => { const p = all.parts[i.part]; return !p || !((p.keys || []).length + (p.lines || []).length); };
+    const words = team && s.status !== 'returned' ? el('textarea', { rows: 2, maxlength: 600, placeholder: s.status === 'approved' ? 'Why it\'s open again (optional)' : 'A word for the owners (optional)', 'aria-label': 'A word for the owners' }) : null;
+    const answer = (what, text, cls, ask) => el('button', { class: 'btn ' + cls, type: 'button', onclick: e => {
+      if (ask && !confirm(ask)) return;
+      saveLooks(e.currentTarget, error, call('apiAnswerLook', BOOT.token, folderId, s.at, what, words.value, myName()), () => { toast(what === 'approve' ? 'Approved. Click Get Updates in Revit to bring the picks in.' : 'The owners can choose again.'); render(); });
+    } }, text);
+    const nowhere = team && s.status === 'waiting' ? s.items.filter(open) : [];
+    return el('section', { class: 'banner sentlook' },
+      el('strong', null, s.status === 'waiting' ? (team ? s.by + ' chose ' + s.name : 'You chose ' + s.name) : s.status === 'approved' ? s.name + ' is approved' : s.name + ' was sent back'),
+      el('div', { class: 'meta' }, 'Sent ' + friendlyDate(s.at) + (s.price !== '' && s.price != null ? ' · ' + money(Number(s.price)) + (changed.length ? ' before changes' : '') : '') + (s.doneAt ? ' · answered ' + friendlyDate(s.doneAt) : '')),
+      changed.length ? el('ul', { class: 'lookchanges' }, changed.map(i => el('li', null, i.label + ': ' + pickName(i) + ' (from ' + i.from + ')'))) : el('div', null, 'Nothing changed in it.'),
+      s.note ? el('div', { class: 'pre' }, '“' + s.note + '”') : null, s.words ? el('div', { class: 'pre' }, 'Ballew Designs: “' + s.words + '”') : null,
+      !team && s.status === 'waiting' ? el('div', { class: 'meta' }, 'Ballew Designs is looking it over. You can still open a look and send a different one.') : null,
+      nowhere.length ? el('div', { class: 'error' }, 'These have no place to go yet, so they won\'t reach Revit: ' + nowhere.map(i => i.label).join(', ') + '. ',
+        el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'lookparts' }) }, 'Say where they go')) : null,
+      team && s.status === 'approved' ? el('div', { class: 'meta' }, 'Get Updates in Revit brings the picks in. The builder\'s list follows.' + ((s.left || []).length ? ' Not sent, with no place to go: ' + s.left.join(', ') + '.' : '')) : null,
+      words, error, words ? el('div', { class: 'row' }, s.status === 'waiting' ? [answer('approve', 'Approve this look', 'primary'), answer('return', 'Send it back', 'secondary')]
+        : answer('reopen', 'Let them choose again', 'secondary', 'Open the look again? What already went to Revit stays there until you approve another look.')) : null);
+  }
+
+  /** One look, all of it. Owners change the parts they may, and send it. */
+  function renderLook(main, v) {
+    const all = looks(), look = all && all.looks.find(l => l.id === v.id), team = state.role === 'team';
+    if (!look) { back(); return; }
+    setHeader(look.name, team ? 'Looks' : 'Choose your look');
+    v.swap = v.swap || {};
+    const locked = !!(all.sent && all.sent.status === 'approved');
+    const others = i => (locked || !(all.parts[i.part] || {}).open ? [] : all.looks.filter(l => l !== look).map(l => ({ look: l, item: l.items.find(x => x.part === i.part) }))
+      .filter((x, k, a) => x.item && pickName(x.item) !== pickName(i) && a.findIndex(y => y.item && pickName(y.item) === pickName(x.item)) === k));
+    const pic = el('div', { class: 'lookbig' });
+    if (look.render) largePicture(look.render, pic, look.name + ', outside', () => openPicture(look.render, look.name)); else pic.appendChild(el('div', { class: 'meta' }, team ? 'No exterior render yet' : 'Picture to come'));
+    main.appendChild(pic);
+    if (look.feel) main.appendChild(el('p', null, look.feel));
+    main.appendChild(el('div', { class: 'lookprice' }, lookPrice(look) || (team ? 'No price yet' : 'Ask for the price')));
+    const total = el('p', { class: 'hint' });
+    WHERE.forEach(([key, title]) => {
+      const items = look.items.filter(i => i.where === key);
+      if (!items.length) return;
+      main.appendChild(el('h2', { class: 'section' }, title));
+      main.appendChild(el('div', { class: 'pickgrid' }, items.map(i => {
+        const cell = el('div', { class: 'pick' });
+        const draw = () => {
+          const to = v.swap[i.part] && all.looks.find(l => l.id === v.swap[i.part]), now = (to && to.items.find(x => x.part === i.part)) || i, choices = others(i);
+          cell.classList.toggle('swapped', now !== i);
+          cell.replaceChildren(...[pickTile(now), el('div', { class: 'eyebrow' }, i.label), el('div', { class: 'title' }, pickName(now)), now.brand && now.brand !== pickName(now) ? el('div', { class: 'meta' }, now.brand) : null,
+            now.link ? el('a', { href: now.link, target: '_blank', rel: 'noopener' }, 'Maker\'s page') : null,
+            choices.length ? el('select', { 'aria-label': 'Change ' + i.label, onchange: e => { const id = e.currentTarget.value; if (id) v.swap[i.part] = id; else delete v.swap[i.part]; state.typed = true; draw(); say(); } },
+              [el('option', { value: '', selected: now === i }, pickName(i) + ' (this look)')].concat(choices.map(c => el('option', { value: c.look.id, selected: c.item === now }, pickName(c.item))))) : null].filter(Boolean));
+        };
+        draw();
+        return cell;
+      })));
+    });
+    const say = () => { const n = Object.keys(v.swap).length; total.textContent = n ? n + (n === 1 ? ' change' : ' changes') + '. The price may change with it; Ballew Designs will confirm.' : ''; };
+    say();
+    if (look.items.some(i => others(i).length)) main.appendChild(el('p', { class: 'hint' }, 'Where there\'s a list under a pick, you can change it. The rest goes with the look.'));
+    main.appendChild(total);
+    if (!locked) {
+      const note = el('textarea', { rows: 3, maxlength: 600, placeholder: 'Anything you\'d like to ask or change (optional)', 'aria-label': 'Note' }), error = el('div');
+      const name = myName() ? null : el('input', { maxlength: 60, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
+      const was = all.sent;
+      [name, note, error].filter(Boolean).forEach(x => main.appendChild(x));
+      main.appendChild(el('button', { class: 'btn ' + (team ? 'secondary' : 'primary'), onclick: e => {
+        const by = myName() || (name && name.value.trim());
+        if (!by) { error.replaceChildren(el('div', { class: 'error' }, 'Please enter your name.')); name.focus(); return; }
+        if (was && was.status === 'waiting' && !confirm('This replaces the look ' + was.by + ' sent, ' + was.name + '. Send it?')) return;
+        try { localStorage.setItem(NAME_KEY, by); } catch (err) { /* private mode */ }
+        saveLooks(e.currentTarget, error, call('apiSendLook', BOOT.token, state.project.folderId, look.id, v.swap, note.value, was ? was.at : '', by), () => { toast('Sent. Ballew Designs will look it over.'); navTo('looks'); });
+      } }, team ? 'Choose this for the owners' : 'Choose this look'));
+    }
+    if (team) {
+      main.appendChild(el('button', { class: 'btn ghost', onclick: () => go({ view: 'lookedit', id: look.id }) }, 'Change this look'));
+      main.appendChild(el('button', { class: 'btn ghost', onclick: e => { const b = e.currentTarget; saveLooks(b, null, call('apiKeepLook', BOOT.token, state.project.folderId, look.id), r => { b.disabled = false; toast((r.replaced ? 'Updated in' : 'Added to') + ' your saved looks.'); }); } }, 'Save it for other houses'));
+      main.appendChild(el('button', { class: 'btn ghost danger', onclick: e => { if (confirm('Delete the look ' + look.name + ' from this house?')) saveLooks(e.currentTarget, null, call('apiDeleteLook', BOOT.token, state.project.folderId, look.id), () => navTo('looks')); } }, 'Delete this look'));
+    }
+  }
+
+  /** Reads chosen pictures and PDFs: [{ name, data }], each a JPEG at most `size` wide or high. PDF pages come in as pictures. */
+  async function readPictures(files, size, most) {
+    const out = [];
+    const jpeg = (w, h, draw) => {
+      const c = document.createElement('canvas'), k = Math.min(1, size / Math.max(w, h));
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      return Promise.resolve(draw(x, c, k)).then(() => c.toDataURL('image/jpeg', 0.85));
+    };
+    for (const file of files) {
+      const name = file.name.replace(/\.[^.]+$/, '').slice(0, 80);
+      if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+        const lib = await loadPdfReader(), task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+        const doc = await task.promise.catch(() => { throw new Error('“' + file.name + '” couldn\'t be opened as a PDF.'); });
+        try {
+          for (let n = 1; n <= doc.numPages && out.length < most; n++) {
+            const page = await doc.getPage(n), one = page.getViewport({ scale: 1 }), scale = size / Math.max(one.width, one.height), view = page.getViewport({ scale: scale });
+            out.push({ name: doc.numPages > 1 ? name + ' ' + n : name, data: await jpeg(view.width, view.height, (x, c) => page.render({ canvasContext: x, viewport: view }).promise) });
+          }
+        } finally { task.destroy(); }
+      } else {
+        const url = URL.createObjectURL(file), img = new Image();
+        try {
+          await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('“' + file.name + '” couldn\'t be opened. Use a JPG, PNG or PDF.')); img.src = url; });
+          out.push({ name: name, data: await jpeg(img.naturalWidth, img.naturalHeight, (x, c) => x.drawImage(img, 0, 0, c.width, c.height)) });
+        } finally { URL.revokeObjectURL(url); }
+      }
+      if (out.length >= most) break;
+    }
+    return out;
+  }
+  /** Saves a picture to the project and answers its file name. */
+  function keepPicture(data) {
+    const project = state.project;
+    return call('apiAddIdeaPhoto', BOOT.token, project.folderId, { data: data.split(',')[1] }).then(saved => {
+      state.photoCache[saved.name] = data;
+      if (state.project === project) keepThumb(saved.name, data);
+      return saved.name;
+    });
+  }
+  function pictureButton(text, accept, several, got) {
+    const input = el('input', { type: 'file', accept: accept, multiple: several, style: 'display:none', 'aria-label': text });
+    const button = el('button', { class: 'btn ghost', type: 'button', onclick: () => input.click() }, text);
+    input.addEventListener('change', () => {
+      const files = Array.from(input.files || []);
+      input.value = '';
+      if (!files.length) return;
+      button.disabled = true;
+      button.textContent = 'Adding…';
+      Promise.resolve().then(() => got(files, t => { button.textContent = t; })).catch(err => toast(errorText(err))).then(() => { button.disabled = false; button.textContent = text; });
+    });
+    return el('span', null, button, input);
+  }
+
+  /** Team: a look's name, price, render and picks. */
+  function renderLookEdit(main, v) {
+    const all = looks(), was = v.id ? all.looks.find(l => l.id === v.id) : null;
+    if (v.id && !was) { back(); return; }
+    setHeader(was ? 'Change ' + was.name : 'New look', 'Looks');
+    const d = v.draft = v.draft || JSON.parse(JSON.stringify(was || { name: '', feel: '', price: '', render: '', items: [] })), stamp = v.stamp = v.stamp || (was && was.stamp) || '';
+    const text = (label, key, on, more) => el('label', null, label, el('input', Object.assign({ type: 'text', value: on[key] == null ? '' : String(on[key]), oninput: e => { on[key] = e.currentTarget.value; state.typed = true; } }, more)));
+    const pic = el('div', { class: 'lookbig' }), showPic = () => { pic.replaceChildren(); if (d.render) largePicture(d.render, pic, 'Exterior render'); else pic.appendChild(el('div', { class: 'meta' }, 'No exterior render yet')); };
+    showPic();
+    main.appendChild(text('Name', 'name', d, { maxlength: 80, placeholder: 'Harbor Navy' }));
+    main.appendChild(text('In a sentence', 'feel', d, { maxlength: 300, placeholder: 'Navy siding, white trim and a warm wood entry.' }));
+    main.appendChild(text('Price', 'price', d, { inputmode: 'decimal', placeholder: 'Leave empty until you have one' }));
+    main.appendChild(pic);
+    main.appendChild(pictureButton('Choose the exterior render', 'image/*,.pdf', false, files => readPictures(files, 2000, 1).then(p => p[0] && keepPicture(p[0].data)).then(n => { if (n) { d.render = n; state.typed = true; showPic(); } })));
+    const list = el('div', { class: 'lookitems' });
+    const draw = open => list.replaceChildren(...d.items.map((i, n) => {
+      const box = el('details', { class: 'card lookitem', open: open === i }), head = el('summary'), tile = el('span');
+      const top = () => { tile.replaceChildren(pickTile(i)); head.replaceChildren(tile, el('span', { class: 'grow' }, el('strong', null, i.label || 'New pick'), ' ', el('span', { class: 'meta' }, pickName(i)))); };
+      top();
+      const move = by => { const to = n + by; if (to < 0 || to >= d.items.length) return; d.items.splice(n, 1); d.items.splice(to, 0, i); state.typed = true; draw(i); };
+      box.append(head, el('div', { class: 'lookfields', oninput: top },
+        text('What it\'s for', 'label', i, { maxlength: 80, placeholder: 'Roof' }),
+        el('label', null, 'Where', el('select', { onchange: e => { i.where = e.currentTarget.value; state.typed = true; } }, WHERE.map(([k, t]) => el('option', { value: k, selected: i.where === k }, t)))),
+        text('Brand', 'brand', i, { maxlength: 120 }), text('Product', 'product', i, { maxlength: 200 }), text('Color or finish', 'finish', i, { maxlength: 120 }), text('Link', 'link', i, { type: 'url', placeholder: 'https://' }),
+        el('label', null, 'Color to show', el('input', { type: 'color', value: i.color || '#cccccc', oninput: e => { i.color = e.currentTarget.value; state.typed = true; } })),
+        el('div', { class: 'row' }, pictureButton('Picture', 'image/*', false, files => readPictures(files, 900, 1).then(p => p[0] && keepPicture(p[0].data)).then(name => { if (name) { i.image = name; state.typed = true; top(); } })),
+          el('button', { class: 'btn ghost', type: 'button', onclick: () => move(-1), 'aria-label': 'Move up' }, '↑'), el('button', { class: 'btn ghost', type: 'button', onclick: () => move(1), 'aria-label': 'Move down' }, '↓'),
+          el('button', { class: 'btn ghost danger', type: 'button', onclick: () => { d.items.splice(n, 1); state.typed = true; draw(); } }, 'Take out'))));
+      return box;
+    }));
+    draw();
+    main.appendChild(el('h2', { class: 'section' }, 'Picks'));
+    main.appendChild(el('p', { class: 'hint' }, 'Use the same words in “What it\'s for” in every look. That\'s how the page knows the roof in one look can stand in for the roof in another.'));
+    main.appendChild(list);
+    main.appendChild(el('button', { class: 'btn secondary', type: 'button', onclick: () => { const i = { label: '', where: d.items.length ? d.items[d.items.length - 1].where : 'outside', brand: '', product: '', finish: '', link: '', image: '', color: '' }; d.items.push(i); state.typed = true; draw(i); } }, 'Add a pick'));
+    const error = el('div');
+    main.appendChild(error);
+    main.appendChild(el('button', { class: 'btn primary', onclick: e => {
+      if (d.items.some(i => !partOf(i.label))) { error.replaceChildren(el('div', { class: 'error' }, 'Say what each pick is for.')); return; }
+      saveLooks(e.currentTarget, error, call('apiSaveLook', BOOT.token, state.project.folderId, d, stamp), () => { toast('Saved.'); navTo('looks'); });
+    } }, 'Save the look'));
+  }
+
+  /** Team: for each part, the items of the house it fills, and whether the owners may change it. Once for all the looks. */
+  function renderLookParts(main) {
+    const all = looks(), parts = [];
+    setHeader('What owners can change, and where picks go', 'Looks');
+    all.looks.forEach(l => l.items.forEach(i => { const p = parts.find(x => x.part === i.part); if (p) p.looks.push(l.name); else parts.push({ part: i.part, label: i.label, where: i.where, looks: [l.name] }); }));
+    main.appendChild(el('p', { class: 'hint' }, 'Set once for the house. When you approve a look, each pick goes to the items you choose here. An owner can swap a part only for the same part in another look.'));
+    const items = allRooms().flatMap(r => (r.selections || []).filter(s => !followsHouse(s)).map(s => ({ kind: 'keys', ids: s.keys || [], text: s.label, group: roomTitle(r.name) })))
+      .concat(specs().filter(l => l.key && !(l.house && (state.project.house || []).some(h => h.id === l.house))).map(l => ({ kind: 'lines', ids: [l.key], text: (l.system ? l.system + ': ' : '') + l.shown, group: 'Exterior & construction' })));
+    const groups = items.map(i => i.group).filter((g, i, a) => a.indexOf(g) === i);
+    parts.forEach(p => {
+      const set = Object.assign({ open: false, keys: [], lines: [] }, all.parts[p.part]), chosen = i => i.ids.length && i.ids.every(k => (set[i.kind] || []).includes(k)), alone = p.looks.length < 2;
+      const row = el('div', { class: 'card lookpart' }), save = (next, control) => saveLooks(control, null, call('apiLookPart', BOOT.token, state.project.folderId, p.label, next).catch(err => { render(); throw err; }), () => { const y = window.scrollY; render(); window.scrollTo(0, y); });
+      row.append(el('div', { class: 'title' }, p.label), el('div', { class: 'meta' }, 'In ' + p.looks.join(', ')),
+        el('div', { class: 'row' }, items.filter(chosen).map(i => el('span', { class: 'chip' }, i.group + ' · ' + i.text + ' ', el('button', { class: 'btn ghost linkbtn', type: 'button', 'aria-label': 'Take off ' + i.text, onclick: e => save(Object.assign({}, set, { [i.kind]: set[i.kind].filter(k => !i.ids.includes(k)) }), e.currentTarget) }, '×')))),
+        el('select', { 'aria-label': 'Where ' + p.label + ' goes', onchange: e => { const i = items[Number(e.currentTarget.value)]; if (i) save(Object.assign({}, set, { [i.kind]: (set[i.kind] || []).concat(i.ids) }), e.currentTarget); } },
+          el('option', { value: '' }, items.some(chosen) ? 'Also goes to…' : 'Goes to…'), groups.map(g => el('optgroup', { label: g }, items.map((i, n) => (i.group === g && !chosen(i) ? el('option', { value: String(n) }, i.text) : null)).filter(Boolean)))),
+        el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: set.open, disabled: alone && !set.open, onchange: e => save(Object.assign({}, set, { open: e.currentTarget.checked }), e.currentTarget) }), alone ? ' Owners can change it (needs the same part in another look)' : ' Owners can change it'));
+      main.appendChild(row);
+    });
+  }
+
+  function renderLookBook(main) {
+    setHeader('My saved looks', 'Looks');
+    const box = el('div', null, el('p', { class: 'hint' }, 'Getting your looks…'));
+    main.appendChild(box);
+    call('apiLookBook', BOOT.token).then(list => box.replaceChildren(...(list.length ? [el('p', { class: 'hint' }, 'Bringing one in makes a copy for this house. It comes without a price or a render.')] : [el('p', { class: 'hint' }, 'None yet. Open a look on any house and choose “Save it for other houses”.')])
+      .concat(list.map(l => el('button', { class: 'card', onclick: e => saveLooks(e.currentTarget, null, call('apiUseLook', BOOT.token, state.project.folderId, l.id), () => { toast(l.name + ' is on this house now.'); navTo('looks'); }) },
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, l.name), el('div', { class: 'meta' }, [l.from, l.picks + ' picks', l.feel].filter(Boolean).join(' · '))), el('span', { class: 'chip' }, 'Bring in'))))))
+      .catch(err => box.replaceChildren(retryBox(errorText(err))));
+  }
+
+  // ───────────── design options (schematic design) ─────────────
+  // Ideas to look through before the design is settled: pictures or PDF pages, a note and a rough budget each. Owners see the ones shared
+  // with them, mark a favorite and pin comments on the pictures. One is picked to carry on with; the others stay, with their dates.
+
+  function concepts() { return looking() ? null : (state.project && state.project.concepts) || null; }
+  function saveConcepts(button, error, promise, done) {
+    const project = state.project;
+    saveLooks(button, error, promise.then(r => { project.concepts = r.concepts; return r; }), done);
+  }
+  const mineIs = f => f.mine || (!state.me && !!myName() && f.by === myName());
+
+  function conceptsCard() {
+    const all = concepts(), team = state.role === 'team';
+    if (!all || (!team && !all.options.length)) return null;
+    const p = all.picked && all.options.find(o => o.id === all.picked.id), n = all.options.length;
+    return el('button', { class: 'card', onclick: () => go({ view: 'concepts' }) }, cardIcon('compare'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Design options'),
+      el('div', { class: 'meta' }, p ? 'Going with ' + p.name + (n > 1 ? '. ' + (n - 1) + ' more kept' : '') : n ? n + (n === 1 ? ' idea' : ' ideas') + ' to look through' : 'Ideas to look through during schematic design')), el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderConcepts(main) {
+    const all = concepts(), team = state.role === 'team';
+    if (!all) { back(); return; }
+    setHeader('Design options', projectTitle());
+    main.appendChild(el('p', { class: 'hint' }, team ? 'Each idea with its plans, pictures and a rough budget. Owners see one once you share it.' : 'Look through the ideas, mark your favorite and leave comments on the pictures.'));
+    if (all.options.length > 1) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptduo', a: all.options[0].id, b: all.options[1].id }) }, icon('compare'), 'See two side by side'));
+    main.appendChild(el('div', { class: 'lookgrid' }, all.options.map(o => {
+      const pic = el('div', { class: 'lookrender' }), picked = all.picked && all.picked.id === o.id;
+      if (o.pics.length) largePicture(o.pics[0].image, pic, o.name); else pic.appendChild(el('div', { class: 'meta' }, 'No pictures yet'));
+      return el('button', { class: 'lookcard' + (picked ? ' chosen' : ''), onclick: () => go({ view: 'concept', id: o.id }) }, pic, el('div', { class: 'looktext' },
+        el('div', { class: 'title' }, o.name), o.budget ? el('div', { class: 'lookprice' }, o.budget) : null, el('div', { class: 'meta' }, friendlyDate(o.at) + (o.says.length ? ' · ' + o.says.length + (o.says.length === 1 ? ' comment' : ' comments') : '')),
+        picked ? el('span', { class: 'chip approved' }, 'Going with this one') : null, o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null));
+    })));
+    if (team) main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an option'));
+  }
+
+  /** One option: its pictures with the comments pinned on them. */
+  function renderConcept(main, v) {
+    const all = concepts(), o = all && all.options.find(x => x.id === v.id), team = state.role === 'team', folderId = state.project.folderId;
+    if (!o) { back(); return; }
+    setHeader(o.name, 'Design options');
+    const again = () => { const y = window.scrollY; render(); window.scrollTo(0, y); }, picked = all.picked && all.picked.id === o.id;
+    if (all.options.length > 1) main.appendChild(el('div', { class: 'seg', role: 'tablist' }, all.options.map(x => el('button', { class: x === o ? 'on' : '', role: 'tab', 'aria-selected': String(x === o), onclick: () => { Object.assign(v, { id: x.id, at: null }); again(); } }, x.name))));
+    if (picked) main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, 'Going with this one'), el('div', { class: 'meta' }, 'Picked ' + friendlyDate(all.picked.at) + ' by ' + all.picked.by)));
+    v.pic = Math.min(v.pic || 0, Math.max(0, o.pics.length - 1));
+    const pic = o.pics[v.pic], numbered = o.says.filter(s => o.pics.some(p => p.id === s.pic));
+    if (o.pics.length > 1) main.appendChild(el('div', { class: 'seg' }, o.pics.map((p, n) => el('button', { class: n === v.pic ? 'on' : '', onclick: () => { v.pic = n; v.at = null; again(); } }, p.name || 'Picture ' + (n + 1)))));
+    if (pic) {
+      const holder = el('div', { class: 'planwrap' }), stage = el('div', { class: 'planstage' });
+      const zoom = z => { v.zoom = Math.max(1, Math.min(6, z)); stage.style.width = v.zoom * 100 + '%'; holder.classList.toggle('zoomed', v.zoom > 1); };
+      main.appendChild(el('div', { class: 'planctl' }, el('button', { class: 'btn ghost', onclick: () => zoom((v.zoom || 1) / 1.5), 'aria-label': 'Smaller' }, '−'), el('button', { class: 'btn ghost', onclick: () => zoom((v.zoom || 1) * 1.5), 'aria-label': 'Larger' }, '+'), el('span', { class: 'hint' }, 'Tap the picture to pin a comment.')));
+      holder.appendChild(el('div', { class: 'center' }, loadingLogo(), 'Loading the picture…'));
+      main.appendChild(holder);
+      sentPhoto(pic.image).then(src => {
+        const img = el('img', { class: 'plan', src: src, alt: o.name + (pic.name ? ', ' + pic.name : '') });
+        img.addEventListener('click', e => { const r = img.getBoundingClientRect(); v.at = { pic: pic.id, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; again(); setTimeout(() => { const t = document.querySelector('.conceptsay textarea'); if (t) t.focus({ preventScroll: true }); }, 60); });
+        stage.appendChild(img);
+        numbered.forEach((s, n) => { if (s.pic === pic.id) stage.appendChild(el('button', { class: 'pin', type: 'button', style: 'left:' + s.x * 100 + '%;top:' + s.y * 100 + '%', 'aria-label': 'Comment ' + (n + 1), onclick: () => { const c = document.getElementById('say-' + s.id); if (c) c.scrollIntoView({ block: 'center' }); } }, el('span', null, String(n + 1)))); });
+        if (v.at && v.at.pic === pic.id) stage.appendChild(el('div', { class: 'pin new', style: 'left:' + v.at.x * 100 + '%;top:' + v.at.y * 100 + '%' }, el('span', null, '+')));
+        zoom(v.zoom || 1);
+        holder.replaceChildren(stage);
+      }).catch(err => holder.replaceChildren(retryBox(errorText(err))));
+    }
+    if (o.budget) main.appendChild(el('div', { class: 'lookprice' }, 'Rough budget: ' + o.budget));
+    if (o.note) main.appendChild(el('p', { class: 'pre' }, o.note));
+
+    const error = el('div'), name = myName() ? null : el('input', { maxlength: 60, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
+    const who = () => { const by = myName() || (name && name.value.trim()) || ''; if (by) { try { localStorage.setItem(NAME_KEY, by); } catch (err) { /* private mode */ } } else { error.replaceChildren(el('div', { class: 'error' }, 'Please enter your name.')); name.focus(); } return by; };
+    const mine = o.favorites.some(mineIs), others = o.favorites.filter(f => !mineIs(f)).map(f => f.by);
+    main.appendChild(el('button', { class: 'btn ' + (mine ? 'secondary' : 'primary'), 'aria-pressed': String(mine), onclick: e => { const b = e.currentTarget, by = who(); if (by) saveConcepts(b, error, call('apiFavoriteConcept', BOOT.token, folderId, o.id, !mine, by), again); } }, mine ? '★ Your favorite' : '☆ Mark as my favorite'));
+    if (others.length) main.appendChild(el('p', { class: 'hint' }, 'Also the favorite of ' + others.join(', ') + '.'));
+
+    const words = el('textarea', { rows: 3, maxlength: 1500, placeholder: v.at ? 'What about this spot?' : 'Write a comment', 'aria-label': 'Comment', value: v.words || '', oninput: e => { v.words = e.currentTarget.value; } });
+    main.appendChild(el('h2', { class: 'section' }, 'Comments'));
+    main.appendChild(el('div', { class: 'list' }, o.says.map(s => { const n = numbered.indexOf(s) + 1; return el('div', { class: 'comment' + (s.role === 'team' ? ' team' : ''), id: 'say-' + s.id },
+      el('div', { class: 'meta' }, n ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.pic = o.pics.findIndex(p => p.id === s.pic); v.at = null; render(); window.scrollTo(0, 0); } }, 'Pin ' + n) : null, n ? ' · ' : '', el('strong', null, s.by), s.role === 'team' ? ' · Ballew Designs' : '', ' · ' + friendlyDate(s.at),
+        team || (s.mine && s.role !== 'team') ? el('button', { class: 'btn ghost linkbtn del', type: 'button', 'aria-label': 'Delete this comment', onclick: e => { if (confirm('Delete this comment?')) saveConcepts(e.currentTarget, error, call('apiUnsayConcept', BOOT.token, folderId, o.id, s.id), again); } }, '×') : null),
+      el('div', { class: 'pre' }, s.text)); })));
+    main.appendChild(el('div', { class: 'conceptsay' }, v.at ? el('p', { class: 'hint' }, 'Pinned where you tapped. ', el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.at = null; again(); } }, 'Don\'t pin it')) : null, name, words, error,
+      el('button', { class: 'btn secondary', onclick: e => { const b = e.currentTarget, by = who(); if (by) saveConcepts(b, error, call('apiSayConcept', BOOT.token, folderId, o.id, v.at, words.value, by), () => { v.at = null; v.words = ''; again(); }); } }, 'Send')));
+    if (!team) return;
+    main.appendChild(el('h2', { class: 'section' }, 'For your team'));
+    main.appendChild(el('button', { class: 'btn secondary', onclick: e => saveConcepts(e.currentTarget, error, call('apiShareConcept', BOOT.token, folderId, o.id, !o.shared), () => { toast(o.shared ? 'The owners don\'t see it any more.' : 'The owners can see it now.'); again(); }) }, o.shared ? 'Stop sharing it with the owners' : 'Share it with the owners'));
+    main.appendChild(el('button', { class: 'btn secondary', onclick: e => { if (confirm(picked ? 'Take off “Going with this one”?' : 'Go with ' + o.name + ' for design development? The other options stay here.')) saveConcepts(e.currentTarget, error, call('apiPickConcept', BOOT.token, folderId, picked ? '' : o.id, myName()), again); } }, picked ? 'Not going with this one after all' : 'Go with this one'));
+    main.appendChild(el('button', { class: 'btn ghost', onclick: () => go({ view: 'conceptedit', id: o.id }) }, 'Change this option'));
+    main.appendChild(el('button', { class: 'btn ghost danger', onclick: e => { if (confirm('Delete ' + o.name + ' with its comments?')) saveConcepts(e.currentTarget, error, call('apiDeleteConcept', BOOT.token, folderId, o.id), () => navTo('concepts')); } }, 'Delete this option'));
+  }
+
+  /** Two options beside each other. */
+  function renderConceptDuo(main, v) {
+    const all = concepts();
+    if (!all || all.options.length < 2) { back(); return; }
+    setHeader('Side by side', 'Design options');
+    main.appendChild(el('div', { class: 'duo' }, ['a', 'b'].map(side => {
+      const o = all.options.find(x => x.id === v[side]) || all.options[side === 'a' ? 0 : 1], n = Math.min(v[side + 'n'] || 0, Math.max(0, o.pics.length - 1)), pic = el('div', { class: 'duopic' });
+      if (o.pics[n]) largePicture(o.pics[n].image, pic, o.name, () => openPicture(o.pics[n].image, o.name)); else pic.appendChild(el('div', { class: 'meta' }, 'No pictures yet'));
+      const set = change => { Object.assign(v, change); const y = window.scrollY; render(); window.scrollTo(0, y); };
+      return el('section', null, el('select', { 'aria-label': 'Option', onchange: e => set({ [side]: e.currentTarget.value, [side + 'n']: 0 }) }, all.options.map(x => el('option', { value: x.id, selected: x === o }, x.name))),
+        o.pics.length > 1 ? el('select', { 'aria-label': 'Picture', onchange: e => set({ [side + 'n']: Number(e.currentTarget.value) }) }, o.pics.map((p, k) => el('option', { value: String(k), selected: k === n }, p.name || 'Picture ' + (k + 1)))) : null,
+        pic, o.budget ? el('div', { class: 'lookprice' }, o.budget) : null, o.favorites.length ? el('div', { class: 'meta' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, o.note ? el('p', { class: 'pre' }, o.note) : null,
+        el('button', { class: 'btn ghost', onclick: () => go({ view: 'concept', id: o.id }) }, 'Open it'));
+    })));
+  }
+
+  function renderConceptEdit(main, v) {
+    const all = concepts(), was = v.id ? all.options.find(o => o.id === v.id) : null;
+    if (v.id && !was) { back(); return; }
+    setHeader(was ? 'Change ' + was.name : 'New design option', 'Design options');
+    const d = v.draft = v.draft || JSON.parse(JSON.stringify({ id: was ? was.id : '', name: was ? was.name : '', note: was ? was.note : '', budget: was ? was.budget : '', pics: was ? was.pics : [] })), stamp = v.stamp = v.stamp || (was && was.stamp) || '';
+    const typed = (key, tag, more) => el(tag, Object.assign({ value: d[key], oninput: e => { d[key] = e.currentTarget.value; state.typed = true; } }, more));
+    main.appendChild(el('label', null, 'Name', typed('name', 'input', { maxlength: 80, placeholder: 'Option A: kitchen at the back' })));
+    main.appendChild(el('label', null, 'What\'s different about it', typed('note', 'textarea', { rows: 4, maxlength: 1500 })));
+    main.appendChild(el('label', null, 'Rough budget', typed('budget', 'input', { maxlength: 60, placeholder: '$450,000 to $500,000' })));
+    const list = el('div', { class: 'conceptpics' });
+    const draw = () => list.replaceChildren(...d.pics.map((p, n) => {
+      const t = el('div');
+      const cell = el('div', { class: 'conceptpic' }, t, el('input', { value: p.name, maxlength: 80, 'aria-label': 'Picture name', oninput: e => { p.name = e.currentTarget.value; state.typed = true; } }),
+        el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Move earlier', onclick: () => { if (n) { d.pics.splice(n, 1); d.pics.splice(n - 1, 0, p); state.typed = true; draw(); } } }, '←'),
+          el('button', { class: 'btn ghost danger', type: 'button', onclick: () => { d.pics.splice(n, 1); state.typed = true; draw(); } }, 'Take out')));
+      loadThumb(p.image, t, 'readypic');
+      return cell;
+    }));
+    draw();
+    main.appendChild(el('h2', { class: 'section' }, 'Plans and pictures'));
+    main.appendChild(el('p', { class: 'hint' }, 'JPG, PNG or PDF. Each page of a PDF comes in as a picture. The first one is on the card.'));
+    main.appendChild(list);
+    main.appendChild(pictureButton('Add plans or pictures', 'image/*,.pdf,application/pdf', true, async (files, say) => {
+      const got = await readPictures(files, 2200, 24 - d.pics.length);
+      if (!got.length) throw new Error('An option can have 24 pictures at most.');
+      for (let n = 0; n < got.length; n++) {
+        say('Saving ' + (n + 1) + ' of ' + got.length + '…');
+        const image = await keepPicture(got[n].data);
+        d.pics.push({ id: 'P' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), name: got[n].name, image: image });
+        state.typed = true;
+        draw();
+      }
+    }));
+    const error = el('div');
+    main.appendChild(error);
+    main.appendChild(el('button', { class: 'btn primary', onclick: e => saveConcepts(e.currentTarget, error, call('apiSaveConcept', BOOT.token, state.project.folderId, d, stamp, myName()), () => { toast('Saved.' + (was ? '' : ' Share it with the owners when it\'s ready.')); navTo('concepts'); }) }, 'Save the option'));
   }
 
   // ───────────── mood boards ─────────────
@@ -12140,7 +12600,7 @@ function bdSendToSelections(base, token, toApp) {
   // ───────────── what each link shows (team) ─────────────
 
   const FEATURES = {   // [key, name, what it is]; the keys are Code.gs's FEATURE_KEYS
-    owner: [['designs', 'Room designs', 'Closets, kitchens and baths you\'ve opened for design. “Can design” beside each owner still decides who can change them.'],
+    owner: [['concepts', 'Design options', 'The ideas you\'ve shared with them, with favorites and comments.'], ['designs', 'Room designs', 'Closets, kitchens and baths you\'ve opened for design. “Can design” beside each owner still decides who can change them.'],
       ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
@@ -12210,6 +12670,13 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
         team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],
+      !looking() && (team || !!(p.looks && p.looks.looks.length)) && ['Choose your look', team ? ['For a house offered with a few finished looks. Tap Choose your look on the Overview, then Add a look: a name, the exterior render, a price and its picks.',
+        '“Bring in one of my saved looks” copies one you kept from another house. It comes without a price or a render.', '“What owners can change, and where picks go” says which items each pick fills, and which parts the owners may swap. A swap can only be to the same part in another look.',
+        'Turn on “Offer looks” when they\'re ready. Until then only your team sees them.', 'When the owners send one, approve it or send it back. An approved look comes in with Get Updates in Revit, and the builder\'s list follows.']
+        : ['Tap Choose your look on the Overview, and open each one to see everything in it.', 'Where there\'s a list under a pick, you can change it. The rest goes with the look.', 'Tap “Choose this look” to send it. Ballew Designs looks it over and confirms the price.']],
+      !looking() && (team || !!(p.concepts && p.concepts.options.length)) && ['Design options', team ? ['Tap Design options on the Overview, then Add an option: a name, what\'s different, a rough budget, and its plans and pictures. Each page of a PDF comes in as a picture.',
+        'Owners see an option once you tap “Share it with the owners”.', '“Go with this one” marks the one you\'re carrying on with. The others stay, with their dates and comments.']
+        : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
       has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
       has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
       has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
@@ -12491,6 +12958,7 @@ function bdSendToSelections(base, token, toApp) {
     schedule: ['schedule change', 'schedule changes', 'Changed the schedule'], estimate: ['estimate change', 'estimate changes', 'Changed the builder\'s estimate'],
     vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
     asked: ['plan question or reply', 'plan questions and replies', 'Wrote on the plans'], settled: ['plan question settled', 'plan questions settled', 'Settled a plan question'],
+    looked: ['look chosen', 'looks chosen', 'Chose the look'], lookset: ['change to the looks', 'changes to the looks', 'Looks:'], concept: ['design option', 'design options', 'Design option:'], favored: ['favorite', 'favorites', 'Marked as favorite'],
     told: ['message emailed', 'messages emailed', 'Emailed'],
     features: ['change to what links show', 'changes to what links show', 'Changed what links show'],
     plans: ['look at the plan set', 'looks at the plan set', 'Opened the plan set'],
