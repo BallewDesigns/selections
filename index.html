@@ -922,7 +922,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-138700187d.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d3bd2006d1.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -8030,6 +8030,13 @@ function bdSendToSelections(base, token, toApp) {
     /** Uppers like the units below. One over a unit with no room left has no width to copy, so it's left to fill. */
     const matched = i => R.uppersFromBases(set().walls[i], set().infos[i]).map(u => Object.assign(u, { width: u.width >= 0.5 ? u.width : null }));
 
+    /** One mirror and one light for two sinks side by side, or one for each: [mirrors, lights], null where there's no choice. Asked under a sink's mirror and with the whole room. */
+    function overSinks() {
+      const st = set().walls[0], sinks = !room.vanity ? 0 : Math.max(...set().walls.map(x => x.units.reduce((t, u) => t + (u.above === A.mirror ? (R.isDouble(u) ? 2 : 1) : 0), 0)));   // on one wall
+      return [sinks > 1 && st.mirrorStyle !== 3 ? b.label('Mirrors over two sinks', b.choose(['One over each sink', 'One large mirror'], st.oneMirror ? 1 : 0, i => all('oneMirror', i === 1))) : null,
+        sinks > 1 && (st.lightStyle === 1 || st.lightStyle === 2) ? b.label('Lights over two sinks', b.choose(['One over each sink', 'One in the middle'], st.oneLight ? 1 : 0, i => all('oneLight', i === 1))) : null];
+    }
+
     // ---- the row of buttons
     function tools() {
       const s = row(), up = upperRow(), i = Math.max(0, Math.min(k.sel, s.length - 1)), T = b.tool;
@@ -8094,6 +8101,7 @@ function bdSendToSelections(base, token, toApp) {
         u.kind === K.vanity && R.onlyVanities(st) ? grid(b.label('On this wall', b.choose(['Centered', 'At the left', 'At the right'], st.align, i => { st.align = i; }))) : null,
         above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = 2; u.above = above[i].id; })),
           now && !cabinet && u.kind !== K.fridge && !free && (now.layouts || []).length ? b.label(now.name, b.choose(now.layouts, Math.min(u.upperLayout, now.layouts.length) - 1, i => { u.upperLayout = i + 1; })) : null) : null,
+        u.above === A.mirror && !st.separateUppers && overSinks().some(Boolean) ? grid(...overSinks()) : null,
         cabinet && !free ? uppersPictured(u.upperLayout, i => { u.upperLayout = i; }) : null,
         st.separateUppers && !free && over.length > 1 && u.kind !== K.fridge ? hint('What hangs above is set under Uppers.') : null];
     }
@@ -8210,7 +8218,7 @@ function bdSendToSelections(base, token, toApp) {
     const profiles = (group, now) => { const list = (C.profiles || []).filter(p => p.group === group).map(p => p.name); return list.length ? list : names(C.profiles).length ? names(C.profiles) : [now]; };
     function whole() {
       const st = set().walls[0], pick = (text, list, at, to) => ((list || []).length ? b.label(text, b.choose(list, at, to)) : null), counters = set().walls.length && !(room.builtin && set().walls[0].room === 'mudroom' && !b.lays().some(l => l.counters.length));
-      const sinks = room.vanity ? Math.max(...set().walls.map(x => x.units.reduce((t, u) => t + (u.above === A.mirror ? (R.isDouble(u) ? 2 : 1) : 0), 0))) : 0;   // on one wall
+      const shared = overSinks();
       const lights = (C.fixtures || []).concat(st.fixture && !(C.fixtures || []).includes(st.fixture) ? [st.fixture] : []);   // one no longer offered stays
       const seats = room.builtin && room.kinds.includes(K.bench);   // a pantry has nothing to sit on or pull out
       const inches = v => fmt(v), details = el('details', { class: 'ddetails', open: k.details, ontoggle: e => { k.details = e.target.open; } }, el('summary', null, 'How it\'s built'),
@@ -8228,9 +8236,9 @@ function bdSendToSelections(base, token, toApp) {
           room.vanity ? b.label('It stands', b.choose(['On the floor', 'Hung on the wall'], st.float > 0.01 ? 1 : 0, i => all('float', i ? 12 : 0))) : null,
           room.vanity && st.float > 0.01 ? b.label('Up from the floor', b.length('float', st.float, 1, Math.min(24, st.baseHeight - 12), x => all('float', x))) : null,
           room.vanity ? pick('Mirrors', C.mirrors, st.mirrorStyle - 1, i => all('mirrorStyle', i + 1)) : null,
-          sinks > 1 && st.mirrorStyle !== 3 ? b.label('Over two sinks', b.choose(['A mirror over each', 'One large mirror'], st.oneMirror ? 1 : 0, i => all('oneMirror', i === 1))) : null,
+          shared[0],
           room.vanity ? pick('Lights', C.lights, st.lightStyle, i => all('lightStyle', i)) : null,
-          sinks > 1 && (st.lightStyle === 1 || st.lightStyle === 2) ? b.label('Lights over two sinks', b.choose(['One over each', 'One in the middle'], st.oneLight ? 1 : 0, i => all('oneLight', i === 1))) : null,
+          shared[1],
           room.vanity && st.lightStyle && lights.length ? b.label('Light fixture', b.choose(['Not chosen yet'].concat(lights), st.fixture ? lights.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? lights[i - 1] : ''))) : null,
           room.vanity ? pick('Towels', C.towels, st.towel, i => all('towel', i)) : null, room.vanity && st.towel ? b.label('Towels go', b.choose(['At the left end', 'At the right end'], st.towelRight ? 1 : 0, i => all('towelRight', i === 1))) : null),
         seats ? b.check('Show boards, racks and rods pulled out', st.showOpen, on => all('showOpen', on)) : null,
@@ -12749,7 +12757,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it.',
         (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
-        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you move it, and mirrors and lights go above.',
+        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you move it, and mirrors and lights go above. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
         team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],

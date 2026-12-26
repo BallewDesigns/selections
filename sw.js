@@ -1,10 +1,10 @@
 /*
- * Ballew Studio app — offline start and updates. Built v1-138700187d.
+ * Ballew Studio app — offline start and updates. Built v1-d3bd2006d1.
  * Keeps the app's own files (the page, icons, manifest) so it opens instantly and without signal.
  * Project data and pictures come from the Google script and are never cached here (the page keeps
  * pictures itself). A new build is a new sw.js, which the page offers as "A new version is ready".
  */
-const CACHE = 'bd-selections-v1-138700187d';
+const CACHE = 'bd-selections-v1-d3bd2006d1';
 const SHELL = [
   './',
   'manifest.webmanifest',
