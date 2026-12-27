@@ -543,6 +543,7 @@
   @media (min-width: 900px) { .designsheet { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: start; } }
   .dtools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
   .dtools .btn { width: auto; margin: 0; padding: 9px 14px; font-size: 14px; }
+  .dbox[hidden] { display: none; }
   .dbox { display: block; margin: 0 0 12px; cursor: default; }
   .dtips { font-size: 14px; color: #7a5a14; background: #fbf3de; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
   .ddetails { margin-top: 12px; } .ddetails summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
@@ -936,7 +937,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6c1276983e.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-2f8661a126.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -2113,7 +2114,7 @@ const BDRules = (() => {
     const TOILET_SIDE = 15;
     /** Where vanities this wide start when centered: on the wall, or in the longest clear stretch when that would crowd a toilet. */
     function middle(info, start, end, w) {
-      const mid = start + (end - start - w) / 2, taken = info.toilets.map(t => [t.u - TOILET_SIDE, t.u + TOILET_SIDE]).sort((a, b) => a[0] - b[0]);
+      const mid = start + (end - start - w) / 2, taken = (info.toilets || []).map(t => [t.u - TOILET_SIDE, t.u + TOILET_SIDE]).sort((a, b) => a[0] - b[0]);
       if (!taken.some(t => t[0] < mid + w - 0.01 && t[1] > mid + 0.01)) return mid;
       let best = 0, res = mid, from = start;
       taken.concat([[end, end]]).forEach(([a, b]) => {
@@ -2131,7 +2132,7 @@ const BDRules = (() => {
     }
     /** The room each toilet on the wall has to its sides. */
     function toilets(st, info, lay) {
-      info.toilets.forEach(t => {
+      (info.toilets || []).forEach(t => {   // none on the small pictures of the choices
         let l = -1e9, r = 1e9, wl = '', wr = '', on = null;
         const left = (u, w) => { if (u > l + 0.01) { l = u; wl = w; } }, right = (u, w) => { if (u < r - 0.01) { r = u; wr = w; } };
         t.tight = false;
