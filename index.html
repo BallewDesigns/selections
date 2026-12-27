@@ -448,6 +448,8 @@
   .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .pinno { flex: none; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: #e4572e; color: #fff; font: 700 13px/26px var(--sans); text-align: center; }
   .pinno.done { background: #8a857c; }
+  .esym.asked::after { content: ''; position: absolute; top: -28%; right: -28%; width: 52%; height: 52%; min-width: 8px; min-height: 8px; box-sizing: border-box; border: 1.5px solid #fff; border-radius: 50%; background: #e4572e; } .esym.asked.dim { opacity: .7; }
+  .etalk { scroll-margin: 70px 0 16px; } .etalk .seg { margin-bottom: 8px; } .eabout .askbtns:not(:empty) { margin-top: 6px; } .eabout .askbtns .btn { padding: 6px 12px; }
   .planstage .pin { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .planstage .pin span { min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; background: #e4572e; color: #fff; font: 700 13px/22px var(--sans); text-align: center; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
   .planstage .pin.done span { background: #8a857c; opacity: .75; }
@@ -937,7 +939,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-2f8661a126.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d43605473d.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -4263,19 +4265,85 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** A floor's plan with its outlets, switches and lights. Tap one to see what it is, and what a switch turns on. */
+  // Questions about a device: between the team and the owners, or the team and the builder. Each side gets only its own.
+
+  function deviceAsks() { return (state.project && state.project.electrical && state.project.elecask) || []; }
+  function mayAskDevice() { return !!(state.project && state.project.elecask && (state.project.electrical || {}).asks); }
+  function asksForMe() { return deviceAsks().filter(q => !q.done && lastSaid(q).role !== (state.role === 'team' ? 'team' : state.role)); }
+  /** Where the device is now, with its floor; null when it's no longer in the plans. */
+  function askedDevice(q) {
+    for (const f of (state.project.electrical || {}).floors || []) { const d = f.devices.find(x => x.id === q.device.id); if (d) return { d: d, level: f.level }; }
+    return null;
+  }
+  function askPlace(q) {
+    const at = askedDevice(q), room = at ? at.d.room : q.device.room;
+    return { level: at ? at.level : q.device.level, room: room, what: at ? electricalTitle(at.d) : q.device.what, gone: !at };
+  }
+  function askSide(q) { return state.role === 'team' ? (q.for === 'owner' ? 'Owners' : 'Builder') : ''; }
+  function askCard(q, open) {
+    const p = askPlace(q);
+    return el('button', { class: 'card', type: 'button', onclick: open }, el('div', { class: 'grow' }, el('div', { class: 'title clamp' }, q.says[0].text),
+      el('div', { class: 'meta' }, [p.what + (p.room ? ', ' + roomTitle(p.room) : ''), askSide(q), q.says[0].by + ', ' + friendlyDate(q.says[0].at), p.gone ? 'no longer in the plans' : ''].filter(Boolean).join(' · '))), pinChip(q), el('span', { class: 'chev' }, '›'));
+  }
+  /** On the overview while something's waiting: straight to it. */
+  function askBand() {
+    const mine = asksForMe();
+    if (!mine.length) return null;
+    const n = mine.length, q = mine[0], p = askPlace(q), team = state.role === 'team';
+    return el('button', { class: 'card askcard', type: 'button', onclick: () => go({ view: 'electrical', level: electricalFor(p.level) ? p.level : ((state.project.electrical || {}).floors || [{}])[0].level, ask: q.id, pick: q.device.id }) }, cardIcon('bolt'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, n + (n === 1 ? ' electrical question ' : ' electrical questions ') + (team ? (n === 1 ? 'needs a reply' : 'need a reply') : 'to look at')),
+        el('div', { class: 'meta clamp' }, p.what + (p.room ? ', ' + roomTitle(p.room) : '') + ': ' + lastSaid(q).text)), el('span', { class: 'chev' }, '›'));
+  }
+
   function renderElectrical(main, v) {
     const floor = electricalFor(v.level), all = floor ? floor.devices : [];
     setHeader('Electrical', v.room ? roomTitle(v.room) + ', ' + v.level : v.level);
     if (!all.length) { main.appendChild(el('div', { class: 'center' }, 'Nothing electrical is drawn on this floor yet.')); return; }
     const floors = ((state.project.electrical || {}).floors || []).filter(f => electricalFor(f.level));
     if (floors.length > 1 && !v.room) main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, floors.map(f => el('button', { class: f === floor ? 'on' : '', role: 'tab', 'aria-selected': String(f === floor),
-      onclick: () => { v.level = f.level; v.pick = ''; render(); } }, f.level))));
+      onclick: () => { if (!leaveAsk()) return; v.level = f.level; v.pick = ''; v.ask = ''; render(); } }, f.level))));
     const hidden = v.hide = v.hide || [];
     const about = el('div', { class: 'eabout', role: 'status', 'aria-live': 'polite' });
     const controls = el('div', { class: 'planctl' }), key = el('div', { class: 'ekey' });
     const holder = el('div', { class: 'planwrap electrical' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the plan…'));
-    main.append(key, about, controls, holder);
+    const talk = el('div', { class: 'etalk' }), asked = el('div');
+    main.append(key, about, controls, holder, talk);
     main.appendChild(el('p', { class: 'hint' }, 'Everything is where it\'s drawn in the model. Lights show as drawn, not as picked. ' + (looking() ? 'Follow the plan set and the code where they differ.' : state.role === 'team' ? 'Make changes in Revit, then run Ballew Studio Sync.' : 'Ask Ballew Designs if something should move.')));
+
+    main.appendChild(asked);
+
+    // ---- questions: v.ask is the one that's open, or 'new' for writing one about the picked device
+    const about1 = d => deviceAsks().filter(q => q.device.id === d.id), mine = () => deviceAsks().filter(q => { const p = askPlace(q); return v.room ? p.room === v.room : p.level === v.level; });
+    function leaveAsk() { if (state.typed && !confirm('Leave what you\'ve written without sending it?')) return false; state.typed = false; return true; }
+    const again = () => { drawAsked(); drawTalk(); mark(); };
+    function openAsk(id, device) {
+      v.ask = id;
+      if (device !== undefined) v.pick = device;
+      again();
+      talk.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function drawTalk() {
+      const close = () => { if (leaveAsk()) { v.ask = ''; drawTalk(); } }, q = deviceAsks().find(x => x.id === v.ask), d = all.find(x => x.id === v.pick);
+      if (q) {
+        const p = askPlace(q);
+        talk.replaceChildren(pinThread(q, again, close, ON_DEVICE, el('div', { class: 'grow' }, p.what + (p.room ? ', ' + roomTitle(p.room) : ''),
+          el('div', { class: 'meta' }, [askSide(q) && 'With the ' + askSide(q).toLowerCase(), p.gone ? 'It\'s no longer in the plans.' : ''].filter(Boolean).join(' · ')))));
+      } else if (v.ask === 'new' && d && mayAskDevice()) {
+        const where = { device: d.id, to: state.role === 'team' ? v.askTo || 'owner' : '' };
+        const to = state.role !== 'team' ? null : el('div', { class: 'seg' }, [['owner', 'To the owners'], ['builder', 'To the builder']].map(([k, t]) => el('button', { type: 'button', class: where.to === k ? 'on' : '', 'aria-pressed': String(where.to === k),
+          onclick: e => { where.to = v.askTo = k; [...e.currentTarget.parentNode.children].forEach(b => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); } }, t)));
+        talk.replaceChildren(el('section', { class: 'comments thread' }, el('div', { class: 'threadhead' }, el('div', { class: 'grow' }, electricalTitle(d) + (d.room ? ', ' + roomTitle(d.room) : ''))), to,
+          askForm(where, 'e.g. Can this move left?', 'Send', list => { v.ask = list[list.length - 1].id; again(); }, close, ON_DEVICE)));
+        const box = talk.querySelector('textarea');
+        if (box) box.focus({ preventScroll: true });
+      } else talk.replaceChildren();
+    }
+    function drawAsked() {
+      const list = mine(), wait = asksForMe(), open = list.filter(q => !q.done).sort((a, b) => wait.includes(b) - wait.includes(a)), settled = list.filter(q => q.done).reverse();
+      const card = q => askCard(q, () => { if (leaveAsk()) openAsk(q.id, askedDevice(q) ? q.device.id : ''); });
+      asked.replaceChildren(...(list.length ? [el('h2', { class: 'section' }, 'Questions'), open.length ? el('div', { class: 'sheetlist' }, open.map(card)) : el('p', { class: 'hint' }, 'Nothing open.'),
+        settled.length ? el('details', { class: 'decided' }, el('summary', null, 'Settled (' + settled.length + ')'), el('div', { class: 'sheetlist' }, settled.map(card))) : ''] : []));
+    }
 
     let marks = [], fit = () => {};
     const shown = d => !hidden.includes(electricalGroup(d.kind));
@@ -4297,22 +4365,25 @@ function bdSendToSelections(base, token, toApp) {
       marks.forEach(m => {
         const id = m.dataset.id, x = all.find(q => q.id === id);
         m.hidden = !shown(x);
+        m.classList.toggle('asked', about1(x).some(q => !q.done));
         m.classList.toggle('on', !!d && id === d.id);
         m.classList.toggle('lit', lit.has(id));
         m.classList.toggle('dim', lit.size > 0 && !lit.has(id) && id !== d.id);
         m.setAttribute('aria-pressed', String(!!d && id === d.id));
       });
-      if (!d) { about.replaceChildren(el('span', { class: 'meta' }, 'Tap a symbol to see what it is. Tap a switch to see what it turns on.')); return; }
+      if (!d) { about.replaceChildren(el('span', { class: 'meta' }, 'Tap a symbol to see what it is' + (mayAskDevice() ? ' or ask about it' : '') + '. Tap a switch to see what it turns on.')); return; }
       const where = [d.room ? roomTitle(d.room) : 'Outside or not in a room', d.height == null ? '' : (Math.floor(d.height) + (d.height % 1 ? ' 1/2' : '')) + '" high, to the center', d.old ? 'Existing' : ''].filter(Boolean).join(' · ');
       const places = by.map(s => (s.room && s.room !== d.room ? 'in ' + roomTitle(s.room) : 'in this room'));
       about.replaceChildren(el('div', { class: 'title' }, electricalTitle(d)), el('div', { class: 'meta' }, where),
         d.for ? el('div', null, 'For: ' + d.for) : '',
         d.kind === 'switch' ? el('div', null, (d.on || []).some(g => g.what) ? 'Turns on: ' + d.on.map(g => (g.what || 'not set') + (/[34]-Way/i.test(g.way) ? ' (more than one switch)' : '')).join(', ') : 'What it turns on isn\'t set yet.') : '',
-        by.length ? el('div', null, 'Turned on by ' + by.length + (by.length === 1 ? ' switch ' : ' switches ') + Array.from(new Set(places)).join(' and ')) : '');
+        by.length ? el('div', null, 'Turned on by ' + by.length + (by.length === 1 ? ' switch ' : ' switches ') + Array.from(new Set(places)).join(' and ')) : '',
+        el('div', { class: 'askbtns' }, about1(d).filter(q => !q.done).map(q => el('button', { class: 'btn secondary', type: 'button', onclick: () => { if (leaveAsk()) openAsk(q.id); } }, state.role === 'team' ? (q.for === 'owner' ? 'Question with the owners' : 'Question with the builder') : 'See the question')),
+          mayAskDevice() ? el('button', { class: 'btn ghost', type: 'button', onclick: () => { if (leaveAsk()) openAsk('new'); } }, 'Ask about this') : null));
     };
-    const pick = d => { v.pick = v.pick === d.id ? '' : d.id; mark(); };
+    const pick = d => { if (v.ask && !leaveAsk()) return; v.ask = ''; v.pick = v.pick === d.id ? '' : d.id; drawTalk(); mark(); };
     drawKey();
-    mark();
+    again();
 
     loadPicture('apiPlan', planFor(v.level)).then(src => {
       if (current() !== v || !holder.isConnected) return;
@@ -4339,7 +4410,7 @@ function bdSendToSelections(base, token, toApp) {
         const r = stage.getBoundingClientRect();
         const near = all.filter(shown).map(d => ({ d: d, off: Math.hypot(r.left + d.at[0] * r.width - e.clientX, r.top + d.at[1] * r.height - e.clientY) })).sort((a, b) => a.off - b.off)[0];
         if (near && near.off <= 24) pick(near.d);
-        else if (v.pick) { v.pick = ''; mark(); }
+        else if (v.pick && (!v.ask || leaveAsk())) { v.pick = v.ask = ''; drawTalk(); mark(); }
       });
       controls.replaceChildren(
         el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.6, ...centre()) }, '−'),
@@ -4659,7 +4730,8 @@ function bdSendToSelections(base, token, toApp) {
   function openOn(index) { return pins().filter(p => p.at === index && !p.done).length; }
   function pinPlace(p) { return [p.number, p.name].filter(Boolean).join(' ') + (p.at < 0 ? ' (' + p.issue + ', not in this set)' : ''); }
   function pinChip(p) {
-    return p.done ? el('span', { class: 'chip done' }, 'Settled') : lastSaid(p).role === 'builder'
+    if (p.device && !p.done && p.says.every(m => m.role === 'team')) return state.role === 'team' ? el('span', { class: 'chip needs' }, 'Waiting for them') : el('span', { class: 'chip pending' }, 'For you');   // one Ballew Designs asked
+    return p.done ? el('span', { class: 'chip done' }, 'Settled') : lastSaid(p).role !== 'team'
       ? el('span', { class: 'chip pending' }, state.role === 'team' ? 'Needs a reply' : 'Waiting for a reply') : el('span', { class: 'chip needs' }, 'Answered');
   }
 
@@ -4748,8 +4820,12 @@ function bdSendToSelections(base, token, toApp) {
     finally { planTold = null; button.disabled = false; tell(was); }
   }
 
-  /** A box to write in, with a photo. where: { id } or { stamp, sheet, x, y }, read when it's sent. sent(all the questions). */
-  function askForm(where, hint, button, sent, cancel) {
+  // Where each kind of question is kept: what to call, and where the project has them
+  const ON_PLANS = { ask: 'apiPlanAsk', done: 'apiPlanDone', del: 'apiPlanDelete', key: 'planPins' }, ON_DEVICE = { ask: 'apiDeviceAsk', done: 'apiDeviceDone', del: 'apiDeviceDelete', key: 'elecask' };
+
+  /** A box to write in, with a photo. where: { id }, { stamp, sheet, x, y } or { device, to }, read when it's sent. sent(all the questions). */
+  function askForm(where, hint, button, sent, cancel, kind) {
+    const on = kind || ON_PLANS;
     const text = el('textarea', { rows: 2, maxlength: 2000, placeholder: hint, 'aria-label': hint }), known = myName();
     const name = el('input', { type: 'text', value: known, maxlength: 60, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
     const error = el('div'), look = el('div', { class: 'asklook' }), send = el('button', { class: 'btn primary', type: 'submit' }, button);
@@ -4771,8 +4847,8 @@ function bdSendToSelections(base, token, toApp) {
       send.textContent = 'Sending…';
       error.replaceChildren();
       const project = state.project;
-      call('apiPlanAsk', BOOT.token, project.folderId, where, text.value, photo ? photo.dataUrl.split(',')[1] : '', name.value.trim()).then(all => {
-        project.planPins = all;
+      call(on.ask, BOOT.token, project.folderId, where, text.value, photo ? photo.dataUrl.split(',')[1] : '', name.value.trim()).then(all => {
+        project[on.key] = all;
         state.typed = false;
         sent(all);
       }).catch(failed);
@@ -4780,15 +4856,15 @@ function bdSendToSelections(base, token, toApp) {
       el('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, 'Add a photo'), cancel ? el('button', { class: 'btn ghost', type: 'button', onclick: cancel }, 'Cancel') : null), file);
   }
 
-  /** One question with its replies. changed(): it was replied to, settled or deleted. */
-  function pinThread(p, changed, close) {
-    const error = el('div'), folderId = state.project.folderId;
+  /** One question with its replies. changed(): it was replied to, settled or deleted. head: what goes at the top, in place of its number and sheet. */
+  function pinThread(p, changed, close, kind, head) {
+    const on = kind || ON_PLANS, error = el('div'), folderId = state.project.folderId;
     const act = (button, promise) => {
       button.disabled = true;
-      promise.then(all => { state.project.planPins = all; state.typed = false; changed(); }).catch(err => { button.disabled = false; error.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
+      promise.then(all => { state.project[on.key] = all; state.typed = false; changed(); }).catch(err => { button.disabled = false; error.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
     };
     const said = (m, i) => {
-      const mine = state.role === 'team' || (m.role === 'builder' && i === p.says.length - 1 && (!state.me || m.by === state.me.name));
+      const mine = state.role === 'team' || (m.role === state.role && i === p.says.length - 1 && (!state.me || m.by === state.me.name));
       const picture = m.photo ? el('button', { class: 'saidpic', type: 'button', 'aria-label': 'Open the photo' }, 'Loading the photo…') : null;
       if (picture) picCall('apiPhoto', BOOT.token, folderId, m.photo).then(src => {
         if (!src) { picture.textContent = 'The photo isn\'t here yet.'; return; }
@@ -4797,18 +4873,18 @@ function bdSendToSelections(base, token, toApp) {
         picture.onclick = big;
       }).catch(() => { picture.textContent = 'The photo didn\'t load.'; });
       return el('div', { class: 'comment' + (m.role === 'team' ? ' team' : '') },
-        el('div', { class: 'meta' }, el('strong', null, m.by), m.role === 'team' ? ' · Ballew Designs' : ' · Builder', ' · ' + friendlyDate(m.at),
+        el('div', { class: 'meta' }, el('strong', null, m.by), m.role === 'team' ? ' · Ballew Designs' : m.role === 'owner' ? ' · Owner' : ' · Builder', ' · ' + friendlyDate(m.at),
           mine ? el('button', { class: 'btn ghost linkbtn del', type: 'button', 'aria-label': 'Delete this message', onclick: e => {
-            if (confirm(p.says.length === 1 ? 'Delete this question?' : 'Delete this message?')) act(e.currentTarget, call('apiPlanDelete', BOOT.token, folderId, p.id, m.id));
+            if (confirm(p.says.length === 1 ? 'Delete this question?' : 'Delete this message?')) act(e.currentTarget, call(on.del, BOOT.token, folderId, p.id, m.id));
           } }, '×') : null),
         el('div', { class: 'pre' }, m.text), picture);
     };
     return el('section', { class: 'comments thread' },
-      el('div', { class: 'threadhead' }, el('span', { class: 'pinno' + (p.done ? ' done' : '') }, p.n), el('div', { class: 'grow' }, pinPlace(p)), pinChip(p),
+      el('div', { class: 'threadhead' }, head || [el('span', { class: 'pinno' + (p.done ? ' done' : '') }, p.n), el('div', { class: 'grow' }, pinPlace(p))], pinChip(p),
         close ? el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Close', onclick: close }, '×') : null),
       el('div', { class: 'list' }, p.says.map(said)), error,
-      askForm({ id: p.id }, p.done && looking() ? 'Not settled? Reply to open it again' : 'Reply', 'Send', changed),
-      state.role === 'team' ? el('button', { class: 'btn secondary', type: 'button', onclick: e => act(e.currentTarget, call('apiPlanDone', BOOT.token, folderId, p.id, !p.done)) }, p.done ? 'Open it again' : 'Mark as settled') : null);
+      askForm({ id: p.id }, p.done && state.role !== 'team' ? 'Not settled? Reply to open it again' : 'Reply', 'Send', changed, null, on),
+      state.role === 'team' ? el('button', { class: 'btn secondary', type: 'button', onclick: e => act(e.currentTarget, call(on.done, BOOT.token, folderId, p.id, !p.done)) }, p.done ? 'Open it again' : 'Mark as settled') : null);
   }
 
   /** A question whose sheet isn't in the current set. */
@@ -5714,7 +5790,8 @@ function bdSendToSelections(base, token, toApp) {
         el('div', null, looking() ? 'You\'re looking at the builder\'s link for this project.' : 'You\'re looking at the owners\' link for this project.'),
         el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: () => location.reload() }, '‹ Back to all projects')));
     }
-    const plans = planBand();
+    const plans = planBand(), waiting = askBand();
+    if (waiting && !state.capture) main.appendChild(waiting);
     if (plans && looking()) main.appendChild(plans);   // what a builder comes for: before the picture
     main.appendChild(coverCard());
     if (state.capture) { roomList(main); return; }   // the browser button's small window: straight to the rooms
@@ -12943,11 +13020,12 @@ function bdSendToSelections(base, token, toApp) {
 
   const FEATURES = {   // [key, name, what it is]; the keys are Code.gs's FEATURE_KEYS
     owner: [['concepts', 'Design options', 'The ideas you\'ve shared with them, with favorites and comments.'], ['designs', 'Room designs', 'Closets, kitchens and baths you\'ve opened for design. “Can design” beside each owner still decides who can change them.'],
-      ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'], ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
+      ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'], ['elecask', 'Questions on the electrical plan', 'Asking about an outlet, a switch or a light. The builder doesn\'t see these.'], ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
       ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
     builder: [['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'], ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'],
+      ['elecask', 'Questions on the electrical plan', 'Asking about an outlet, a switch or a light. The owners don\'t see these.'],
       ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
       ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
   };
@@ -13021,7 +13099,9 @@ function bdSendToSelections(base, token, toApp) {
         'Owners see an option once you tap “Share it with the owners”.', '“Go with this one” marks the one you\'re carrying on with. The others stay, with their dates and comments.']
         : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
       has('electrical', !!p.electrical) && ['Electrical plan', ['Tap Electrical above the rooms for a whole floor, or open a room and tap its Electrical picture.', 'Tap a symbol to see what it is, how high it is and what it\'s for. Tap a switch to light up what it turns on.',
-        'Tap a name in the key, such as Outlets, to hide or show them. Gray ones are existing.', team ? 'It\'s sent each time you run Ballew Studio Sync. Make changes in Revit.' : 'It\'s only for looking. Ask Ballew Designs if something should move.']],
+        'Tap a name in the key, such as Outlets, to hide or show them. Gray ones are existing.', mayAskDevice() && (team ? 'To ask about a device, tap it, then “Ask about this”, and choose the owners or the builder. Neither sees the other\'s questions. Mark one as settled when it\'s done.' : 'Want something moved or changed? Tap it, then “Ask about this”. Add a photo if it helps. Ballew Designs replies here.'),
+        mayAskDevice() && 'An orange dot marks a device with an open question. The questions are listed under the plan.',
+        team ? 'It\'s sent each time you run Ballew Studio Sync. Make changes in Revit.' : 'Nothing moves until Ballew Designs changes the plans.'].filter(Boolean)],
       has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
       has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
       has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
@@ -13302,7 +13382,7 @@ function bdSendToSelections(base, token, toApp) {
     spec: ['exterior line changed', 'exterior lines changed', 'Changed the line'], board: ['mood board', 'mood boards', 'Arranged the mood board'],
     schedule: ['schedule change', 'schedule changes', 'Changed the schedule'], estimate: ['estimate change', 'estimate changes', 'Changed the builder\'s estimate'],
     vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
-    asked: ['plan question or reply', 'plan questions and replies', 'Wrote on the plans'], settled: ['plan question settled', 'plan questions settled', 'Settled a plan question'],
+    asked: ['plan question or reply', 'plan questions and replies', 'Wrote on the plans'], devasked: ['electrical question or reply', 'electrical questions and replies', 'Wrote on the electrical plan'], devsettled: ['electrical question settled', 'electrical questions settled', 'Settled an electrical question'], settled: ['plan question settled', 'plan questions settled', 'Settled a plan question'],
     looked: ['look chosen', 'looks chosen', 'Chose the look'], lookset: ['change to the looks', 'changes to the looks', 'Looks:'], concept: ['design option', 'design options', 'Design option:'], favored: ['favorite', 'favorites', 'Marked as favorite'],
     told: ['message emailed', 'messages emailed', 'Emailed'],
     features: ['change to what links show', 'changes to what links show', 'Changed what links show'],
@@ -13311,7 +13391,7 @@ function bdSendToSelections(base, token, toApp) {
   };
   const ROLE_NAME = { team: 'Team', owner: 'Owner', builder: 'Builder' };
 
-  function doneText(e) { return (DONE[e.a] || [0, 0, e.a])[2] + (e.x ? (e.a === 'commented' || e.a === 'asked' ? ': “' + e.x + '”' : ' ' + e.x) : '') + (e.m ? ' · ' + e.m.replace(/^\d+[A-Z]?\s+/, '') : ''); }
+  function doneText(e) { return (DONE[e.a] || [0, 0, e.a])[2] + (e.x ? (e.a === 'commented' || e.a === 'asked' || e.a === 'devasked' ? ': “' + e.x + '”' : ' ' + e.x) : '') + (e.m ? ' · ' + e.m.replace(/^\d+[A-Z]?\s+/, '') : ''); }
   function doneCounts(events) {
     const n = {};
     events.forEach(e => { if (e.a !== 'visit') n[e.a] = (n[e.a] || 0) + 1; });
