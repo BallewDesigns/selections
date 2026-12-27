@@ -511,6 +511,20 @@
     background: #e4572e; border: 3px solid #fff; box-shadow: 0 0 0 2px #e4572e, 0 2px 6px rgba(0,0,0,.35);
     color: #fff; font: 700 11px/16px system-ui, sans-serif; text-align: center; pointer-events: none; animation: spotpulse 1.4s ease-in-out 3; }
   @keyframes spotpulse { 50% { box-shadow: 0 0 0 8px rgba(228,87,46,.35), 0 2px 6px rgba(0,0,0,.35); } }
+  /* electrical plan */
+  .esym { position: absolute; display: block; width: var(--esym, 16px); height: var(--esym, 16px); margin: calc(var(--esym, 16px) / -2) 0 0 calc(var(--esym, 16px) / -2); padding: 0; border: 0; background: none; border-radius: 50%; color: #1261a0; cursor: pointer; }
+  .esym[hidden] { display: none; } .esym svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .esym svg * { fill: none; stroke: currentColor; stroke-width: 1.8; } .esym svg .ring { fill: #fff; } .esym svg text { fill: currentColor; stroke: none; font-family: var(--sans); }
+  .esym.switch { color: #6741d9; } .esym.light { color: #a85b00; } .esym.fan { color: #1d7a55; } .esym.detector { color: #c92a2a; } .esym.old { color: #85817a; }
+  .esym.dim { opacity: .3; } .esym.on { z-index: 3; box-shadow: 0 0 0 3px #fff, 0 0 0 6px currentColor; } .esym.lit { z-index: 2; box-shadow: 0 0 0 5px rgba(255,196,0,.75); }
+  .esym.lit svg .ring { fill: #ffe58a; } .esym.still { position: static; margin: 0; --esym: 20px; flex: none; }
+  .planwrap.electrical .planstage .plan, .planwrap.electrical.zoomed .planstage .plan { cursor: default; opacity: .6; }
+  .ekey { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ekind { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font: 600 14px/1.2 var(--sans); color: inherit; cursor: pointer; }
+  .ekind[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+  .eabout { box-sizing: border-box; min-height: 88px; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); line-height: 1.4; } .eabout .title { font-weight: 700; }
+  .elevcard.electrical { width: 230px; } .elevcard.electrical .elevname { white-space: normal; } .elevcard.electrical .elevpic { position: relative; overflow: hidden; height: 150px; background: #fff; }
+  .estage { position: absolute; --esym: 15px; } .estage img { display: block; width: 100%; height: 100%; object-fit: fill; opacity: .55; }
   /* interior elevations strip */
   .elevhead { font: 600 11px/1.4 var(--sans); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin: 14px 2px 8px; }
   .elevhead .n { margin-left: 6px; font-weight: 600; opacity: .7; }
@@ -922,7 +936,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-7143aa0cc2.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6c1276983e.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3272,6 +3286,7 @@ function bdSendToSelections(base, token, toApp) {
 
   // Line icons (24 × 24, drawn in the text color around them).
   const ICONS = {
+    bolt: 'M13 3L5.5 13.5H11.5L10.5 21L18.5 10.5H12.5Z',
     crop: 'M7 3v14h14M3 7h14v14',
     drop: 'M12 3.5c3.6 4.3 5.8 7.4 5.8 10.3a5.8 5.8 0 0 1-11.6 0c0-2.9 2.2-6 5.8-10.3z',
     file: 'M6.5 3.5h7.5l4.5 4.5v12.5h-12zM14 3.5V8h4.5M12.5 17.5v-6M9.8 14l2.7-2.7 2.7 2.7',
@@ -3967,6 +3982,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'planpin': return renderPlanPin(main, v);
       case 'install': return renderInstall(main);
       case 'plan': return renderPlan(main, v);
+      case 'electrical': return renderElectrical(main, v);
       case 'planset': return renderPlanSet(main, v);
       case 'sheet': return renderSheet(main, v);
       case 'elev': return renderElevation(main, v);
@@ -4171,6 +4187,168 @@ function bdSendToSelections(base, token, toApp) {
       if (current() !== v || !holder.isConnected) return;
       if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No plan picture for this floor yet.')); return; }
       show(src);
+    }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The plan didn't load. " + errorText(err))); });
+  }
+
+  // ───────────── electrical ─────────────
+
+  /** What's on the electrical plan: [key, one, several, the kinds in it]. */
+  const ELECTRICAL = [['outlet', 'outlet', 'outlets', ['outlet']], ['switch', 'switch', 'switches', ['switch']],
+    ['light', 'light', 'lights', ['can', 'flush', 'pendant', 'chandelier', 'wall', 'light']], ['fan', 'fan', 'fans', ['fan', 'exhaust']], ['detector', 'smoke detector', 'smoke detectors', ['detector']]];
+  function electricalGroup(kind) { return (ELECTRICAL.find(g => g[3].includes(kind)) || ELECTRICAL[2])[0]; }
+
+  /** A floor's outlets, switches and lights from Ballew Studio Sync, or null. */
+  function electricalFor(level) {
+    const f = planFor(level) && ((state.project.electrical || {}).floors || []).find(x => x.level === level);
+    return f || null;
+  }
+  function electricalIn(room) { const f = room.level && electricalFor(room.level); return f ? f.devices.filter(d => d.room === room.name) : []; }
+
+  function electricalCounts(devices) {
+    return ELECTRICAL.map(([key, one, many]) => { const n = devices.filter(d => electricalGroup(d.kind) === key).length; return n ? n + ' ' + (n === 1 ? one : many) : ''; }).filter(Boolean).join(' · ');
+  }
+
+  /** A device's symbol, as on an electrical plan. */
+  function electricalSymbol(d) {
+    const svg = svgEl('svg', { viewBox: '-12 -12 24 24', 'aria-hidden': 'true', focusable: 'false' });
+    const add = (tag, attrs, text) => svg.appendChild(svgEl(tag, attrs, text));
+    const ring = r => add('circle', { cx: 0, cy: 0, r: r, class: 'ring' });
+    const letters = t => add('text', { x: 0, y: t.length > 1 ? 3.4 : 4.3, 'text-anchor': 'middle', 'font-size': t.length > 1 ? 9 : 12, 'font-weight': 700 }, t);
+    if (d.kind === 'outlet') { ring(8); add('path', { d: /240V/.test(d.what) ? 'M-3.5 -11V11M0 -11V11M3.5 -11V11' : 'M-2.5 -11V11M2.5 -11V11' }); }
+    else if (d.kind === 'switch') { ring(10); letters((d.on || []).length > 1 ? 'S' + d.on.length : 'S'); }
+    else if (d.kind === 'can') { ring(9); add('circle', { cx: 0, cy: 0, r: 4.5 }); }
+    else if (d.kind === 'fan') { ring(3); add('path', { d: 'M0 -3C-5 -11 5 -11 0 -3M0 3C5 11 -5 11 0 3M-3 0C-11 5 -11 -5 -3 0M3 0C11 -5 11 5 3 0' }); }
+    else if (d.kind === 'wall') { add('path', { d: 'M-9 5A9 9 0 0 1 9 5Z', class: 'ring' }); add('path', { d: 'M0 5V9M-9 9H9' }); }
+    else if (d.kind === 'flush' || d.kind === 'light') { ring(6); add('path', { d: 'M0 -11V11M-11 0H11' }); }
+    else { ring(10); letters({ exhaust: 'EF', pendant: 'P', chandelier: 'CH', detector: 'SD' }[d.kind] || 'L'); }
+    return svg;
+  }
+
+  /** The devices over a plan picture, in its stage. */
+  function electricalMarks(devices, pick) {
+    return devices.map(d => el(pick ? 'button' : 'span', Object.assign({ class: 'esym ' + electricalGroup(d.kind) + (d.old ? ' old' : ''), style: 'left:' + (d.at[0] * 100) + '%;top:' + (d.at[1] * 100) + '%' },
+      pick ? { type: 'button', 'data-id': d.id, 'aria-label': electricalTitle(d) + (d.room ? ' in ' + roomTitle(d.room) : ''), onclick: e => { e.stopPropagation(); pick(d); } } : {}), electricalSymbol(d)));
+  }
+  function electricalTitle(d) {
+    if (d.kind === 'switch' && (d.on || []).length > 1) return d.on.length + ' switches together';
+    return d.what + (d.gfci && !/GFCI/.test(d.what) ? ', GFCI protected' : '');
+  }
+
+  /** The rectangle around a room on its plan, a little bigger, as fractions; the devices' own if it has no outline. */
+  function electricalBox(level, room, devices) {
+    const o = outlinesFor(level)[room] || devices.flatMap(d => d.at), xs = o.filter((n, i) => i % 2 === 0), ys = o.filter((n, i) => i % 2);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return { x: x, y: y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+
+  /** A room's part of the electrical plan, small, for the room's page. */
+  function electricalPicture(room) {
+    const devices = electricalIn(room), pic = el('div', { class: 'elevpic' });
+    const load = () => {
+      pic.replaceChildren(el('div', { class: 'spinner' }));
+      loadPicture('apiPlan', planFor(room.level)).then(src => {
+        if (!src) { pic.replaceChildren(el('span', { class: 'meta' }, 'No picture')); return; }
+        const img = el('img', { src: src, alt: '' }), stage = el('div', { class: 'estage' }, img, electricalMarks(devices));
+        img.addEventListener('load', () => {
+          const b = electricalBox(room.level, room.name, devices), W = pic.clientWidth || 150, H = pic.clientHeight || 110, tall = img.naturalHeight / img.naturalWidth;
+          const w = Math.min(0.86 * W / Math.max(b.w, 0.02), 0.86 * H / Math.max(b.h * tall, 0.02));
+          stage.style.cssText = 'width:' + w + 'px;height:' + w * tall + 'px;left:' + (W / 2 - (b.x + b.w / 2) * w) + 'px;top:' + (H / 2 - (b.y + b.h / 2) * w * tall) + 'px';
+        }, { once: true });
+        pic.replaceChildren(stage);
+      }).catch(() => pic.replaceChildren(el('span', { class: 'meta retry', onclick: ev => { ev.stopPropagation(); load(); } }, "↻ Didn't load — tap to retry")));
+    };
+    load();
+    return el('button', { class: 'elevcard electrical', onclick: () => go({ view: 'electrical', level: room.level, room: room.name }) }, pic, el('div', { class: 'elevname' }, electricalCounts(devices)));
+  }
+
+  /** A floor's plan with its outlets, switches and lights. Tap one to see what it is, and what a switch turns on. */
+  function renderElectrical(main, v) {
+    const floor = electricalFor(v.level), all = floor ? floor.devices : [];
+    setHeader('Electrical', v.room ? roomTitle(v.room) + ', ' + v.level : v.level);
+    if (!all.length) { main.appendChild(el('div', { class: 'center' }, 'Nothing electrical is drawn on this floor yet.')); return; }
+    const floors = ((state.project.electrical || {}).floors || []).filter(f => electricalFor(f.level));
+    if (floors.length > 1 && !v.room) main.appendChild(el('div', { class: 'seg floors', role: 'tablist' }, floors.map(f => el('button', { class: f === floor ? 'on' : '', role: 'tab', 'aria-selected': String(f === floor),
+      onclick: () => { v.level = f.level; v.pick = ''; render(); } }, f.level))));
+    const hidden = v.hide = v.hide || [];
+    const about = el('div', { class: 'eabout', role: 'status', 'aria-live': 'polite' });
+    const controls = el('div', { class: 'planctl' }), key = el('div', { class: 'ekey' });
+    const holder = el('div', { class: 'planwrap electrical' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the plan…'));
+    main.append(key, about, controls, holder);
+    main.appendChild(el('p', { class: 'hint' }, 'Everything is where it\'s drawn in the model. Lights show as drawn, not as picked. ' + (looking() ? 'Follow the plan set and the code where they differ.' : state.role === 'team' ? 'Make changes in Revit, then run Ballew Studio Sync.' : 'Ask Ballew Designs if something should move.')));
+
+    let marks = [], fit = () => {};
+    const shown = d => !hidden.includes(electricalGroup(d.kind));
+    const within = v.room ? all.filter(d => d.room === v.room) : all;
+    const drawKey = () => key.replaceChildren(...ELECTRICAL.map(([name, one, many, kinds]) => {
+      const list = within.filter(d => kinds.includes(d.kind)), old = list.filter(d => d.old).length;
+      if (!all.some(d => kinds.includes(d.kind))) return null;
+      const on = !hidden.includes(name);
+      return el('button', { class: 'ekind ' + name, type: 'button', 'aria-pressed': String(on), title: on ? 'Tap to hide them' : 'Tap to show them', onclick: () => { if (on) hidden.push(name); else hidden.splice(hidden.indexOf(name), 1); drawKey(); mark(); } },
+        el('span', { class: 'esym still ' + name }, electricalSymbol({ kind: kinds[0], what: '' })), list.length + ' ' + (list.length === 1 ? one : many) + (old ? ' (' + old + ' existing)' : ''));
+    }).filter(Boolean));
+
+    const mark = () => {
+      const d = all.find(x => x.id === v.pick && shown(x));
+      const lit = new Set();
+      if (d && d.kind === 'switch') (d.on || []).forEach(g => g.lights.forEach(id => lit.add(id)));
+      const by = d && d.kind !== 'switch' ? all.filter(s => (s.on || []).some(g => g.lights.includes(d.id))) : [];
+      by.forEach(s => lit.add(s.id));
+      marks.forEach(m => {
+        const id = m.dataset.id, x = all.find(q => q.id === id);
+        m.hidden = !shown(x);
+        m.classList.toggle('on', !!d && id === d.id);
+        m.classList.toggle('lit', lit.has(id));
+        m.classList.toggle('dim', lit.size > 0 && !lit.has(id) && id !== d.id);
+        m.setAttribute('aria-pressed', String(!!d && id === d.id));
+      });
+      if (!d) { about.replaceChildren(el('span', { class: 'meta' }, 'Tap a symbol to see what it is. Tap a switch to see what it turns on.')); return; }
+      const where = [d.room ? roomTitle(d.room) : 'Outside or not in a room', d.height == null ? '' : (Math.floor(d.height) + (d.height % 1 ? ' 1/2' : '')) + '" high, to the center', d.old ? 'Existing' : ''].filter(Boolean).join(' · ');
+      const places = by.map(s => (s.room && s.room !== d.room ? 'in ' + roomTitle(s.room) : 'in this room'));
+      about.replaceChildren(el('div', { class: 'title' }, electricalTitle(d)), el('div', { class: 'meta' }, where),
+        d.for ? el('div', null, 'For: ' + d.for) : '',
+        d.kind === 'switch' ? el('div', null, (d.on || []).some(g => g.what) ? 'Turns on: ' + d.on.map(g => (g.what || 'not set') + (/[34]-Way/i.test(g.way) ? ' (more than one switch)' : '')).join(', ') : 'What it turns on isn\'t set yet.') : '',
+        by.length ? el('div', null, 'Turned on by ' + by.length + (by.length === 1 ? ' switch ' : ' switches ') + Array.from(new Set(places)).join(' and ')) : '');
+    };
+    const pick = d => { v.pick = v.pick === d.id ? '' : d.id; mark(); };
+    drawKey();
+    mark();
+
+    loadPicture('apiPlan', planFor(v.level)).then(src => {
+      if (current() !== v || !holder.isConnected) return;
+      if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No plan picture for this floor yet.')); return; }
+      const img = el('img', { class: 'plan', src: src, alt: 'Electrical plan of ' + v.level });
+      marks = electricalMarks(all, pick);
+      const stage = el('div', { class: 'planstage' }, img, marks);
+      let zoom = 1;
+      const setZoom = (z, fx, fy) => {
+        zoom = Math.max(1, Math.min(12, z));
+        stage.style.width = (zoom * 100) + '%';
+        holder.classList.toggle('zoomed', zoom > 1);
+        // about as big as on a plan, between what can be seen and what stays out of the way
+        stage.style.setProperty('--esym', Math.max(11, Math.min(30, holder.clientWidth * zoom / (floor.feet || 60) * 1.1)) + 'px');
+        requestAnimationFrame(() => { holder.scrollLeft = fx * stage.offsetWidth - holder.clientWidth / 2; holder.scrollTop = fy * stage.offsetHeight - holder.clientHeight / 2; });
+      };
+      const centre = () => [(holder.scrollLeft + holder.clientWidth / 2) / stage.offsetWidth, (holder.scrollTop + holder.clientHeight / 2) / stage.offsetHeight];
+      fit = () => {
+        const b = electricalBox(v.level, v.room, within), tall = img.naturalHeight / img.naturalWidth || 0.6, w = holder.clientWidth, h = Math.max(240, window.innerHeight - 260);
+        setZoom(Math.min(0.85 / Math.max(b.w, 0.01), 0.85 * h / Math.max(b.h * w * tall, 1)), b.x + b.w / 2, b.y + b.h / 2);
+      };
+      // The nearest symbol to the tap: they're small, and close together in a row of lights.
+      stage.addEventListener('click', e => {
+        const r = stage.getBoundingClientRect();
+        const near = all.filter(shown).map(d => ({ d: d, off: Math.hypot(r.left + d.at[0] * r.width - e.clientX, r.top + d.at[1] * r.height - e.clientY) })).sort((a, b) => a.off - b.off)[0];
+        if (near && near.off <= 24) pick(near.d);
+        else if (v.pick) { v.pick = ''; mark(); }
+      });
+      controls.replaceChildren(
+        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.6, ...centre()) }, '−'),
+        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Zoom in', onclick: () => setZoom(zoom * 1.6, ...centre()) }, '+'),
+        el('button', { class: 'btn ghost', type: 'button', onclick: () => setZoom(1, 0.5, 0.5) }, 'Whole floor'),
+        v.room ? el('button', { class: 'btn ghost', type: 'button', onclick: () => fit() }, roomTitle(v.room)) : '');
+      holder.replaceChildren(stage);
+      mark();
+      const start = () => { if (v.room) fit(); else setZoom(1, 0.5, 0.5); };
+      if (img.complete && img.naturalWidth) start(); else img.addEventListener('load', start, { once: true });
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The plan didn't load. " + errorText(err))); });
   }
 
@@ -5649,6 +5827,7 @@ function bdSendToSelections(base, token, toApp) {
     head.appendChild(el('span', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + (floors.length > 1 ? ' on this floor' : '') + ' · ' +
       (c.toPick ? c.toPick + ' still open' : 'all decided')));
     if (planFor(shown.name)) head.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, icon('map'), 'Floor plan'));
+    if (electricalFor(shown.name)) head.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'electrical', level: shown.name }) }, icon('bolt'), 'Electrical'));
     main.appendChild(el('div', { class: 'list cols' }, shown.rooms.map(room => roomCard(room.name, roomTitle(room.name), room.selections || [], newItemsPending(room.name).length, ''))));
   }
 
@@ -7832,6 +8011,7 @@ function bdSendToSelections(base, token, toApp) {
       }
       const views = whereViews({ level: room.level, room: room.name }).filter(x => x.fn === 'apiView3d');
       if (views.length) strip('3D views', views.map(x => picture(x.fn, x.file, x.label, x.alt, () => go({ view: 'plan', level: room.level, room: room.name, show: x.key }))));
+      if (electricalIn(room).length) strip('Electrical', [electricalPicture(room)]);
       const elevs = room.elevations || [];
       if (elevs.length) strip('Elevations', elevs.map((e, n) => picture('apiElevation', e.file, e.name, e.name, () => go({ view: 'elev', room: room.name, index: n }))));
     }
@@ -12762,11 +12942,11 @@ function bdSendToSelections(base, token, toApp) {
 
   const FEATURES = {   // [key, name, what it is]; the keys are Code.gs's FEATURE_KEYS
     owner: [['concepts', 'Design options', 'The ideas you\'ve shared with them, with favorites and comments.'], ['designs', 'Room designs', 'Closets, kitchens and baths you\'ve opened for design. “Can design” beside each owner still decides who can change them.'],
-      ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
+      ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'], ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
       ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
-    builder: [['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'],
+    builder: [['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'], ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'],
       ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
       ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
   };
@@ -12839,6 +13019,8 @@ function bdSendToSelections(base, token, toApp) {
       !looking() && (team || !!(p.concepts && p.concepts.options.length)) && ['Design options', team ? ['Tap Design options on the Overview, then Add an option: a name, what\'s different, a rough budget, and its plans and pictures. Each page of a PDF comes in as a picture.',
         'Owners see an option once you tap “Share it with the owners”.', '“Go with this one” marks the one you\'re carrying on with. The others stay, with their dates and comments.']
         : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
+      has('electrical', !!p.electrical) && ['Electrical plan', ['Tap Electrical above the rooms for a whole floor, or open a room and tap its Electrical picture.', 'Tap a symbol to see what it is, how high it is and what it\'s for. Tap a switch to light up what it turns on.',
+        'Tap a name in the key, such as Outlets, to hide or show them. Gray ones are existing.', team ? 'It\'s sent each time you run Ballew Studio Sync. Make changes in Revit.' : 'It\'s only for looking. Ask Ballew Designs if something should move.']],
       has('specs', !!(p.specs || []).length) && ['Exterior and construction', [looking() ? 'Sizes and quantities come from the model. Check them before you order.' : 'Siding, windows, roofing and the structure, with what\'s been chosen.', !looking() && may('comments') && 'Open a line to ask about it.'].filter(Boolean)],
       has('lumber', !!p.lumber) && !owner && ['Lumber', ['An estimate from the model by size and length. Check it against your own takeoff before ordering.']],
       has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
