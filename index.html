@@ -922,7 +922,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d3bd2006d1.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-7143aa0cc2.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1321,7 +1321,7 @@ const BDRules = (() => {
     const PLAIN_FAUCET = 'Generic', NO_FAUCET = 'None', FAUCET_BACK = 9.75, VANITY_FAUCET_BACK = 8.6, APRON_FRONT = 10;
     /** A vanity sink that stands on the counter; products say so in their name. */
     const isVessel = u => (u.product ? /Vessel/.test(u.product) : clamp(u.style, 1, 3) > 1);
-    const unit = o => Object.assign({ kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET }, o);
+    const unit = o => Object.assign({ at: null, kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET }, o);
     const MADE = {
       [K.sink]: { width: 36, faucet: PLAIN_FAUCET }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
       [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
@@ -1467,7 +1467,7 @@ const BDRules = (() => {
       if (bare(0, sl)) sl = null;
       if (bare(n - 1, sr)) sr = null;
       let start = xL + wide(sl), end = xR - wide(sr);
-      const space = end - start, set = units.map(unitWidth), fixed = sum(set.filter(w => w != null)), autos = set.filter(w => w == null).length;
+      const space = end - start, set = units.map(unitWidth), spots = vans && st.align === 3, fixed = sum(set.filter((w, i) => w != null && (!spots || units[i].kind === K.vanity))), autos = set.filter(w => w == null).length;
       let wa = 0, leftover = space - fixed, extra = 0, shiftR = 0, runFiller = 0;
       if (autos) {
         wa = (space - fixed) / autos;
@@ -1475,7 +1475,7 @@ const BDRules = (() => {
         leftover = space - fixed - wa * autos;
       }
       if (vans && leftover > 0) {
-        start += leftover * (st.align === 1 ? 0 : st.align === 2 ? 1 : 0.5);
+        start = st.align === 1 || st.align === 3 ? start : st.align === 2 ? start + leftover : middle(info, start, end, fixed);
         leftover = 0;
       } else if (leftover > 0 && n > 0 && units[n - 1].kind === K.vanity && !sr && st.cornerR.type === 0) leftover = 0;   // the wall past the last vanity stays open
       // a vanity (or a built-in with every width set) shorter than its wall stops short with an open right end
@@ -1503,10 +1503,14 @@ const BDRules = (() => {
       const slotL = sl && push(Object.assign(sl, { u0: xL, u1: xL + sl.width }));
       let x = start;
       units.forEach((u, i) => {
-        const w = set[i] == null ? wa + (i === lastAuto ? extra : 0) : set[i];
+        const w = spots && u.kind === K.open ? 0 : set[i] == null ? wa + (i === lastAuto ? extra : 0) : set[i];
+        if (spots && u.at != null) x = Math.max(xL, Math.min(u.at, xR - w));
         push({ what: 'Unit', unit: i, u0: x, u1: x + w, width: w });
         x += w;
       });
+      if (spots) slots.forEach((b, i) => slots.slice(0, i).forEach(a => {
+        if (Math.min(a.u1, b.u1) - Math.max(a.u0, b.u0) > 0.05) lay.errors.push('Unit ' + (b.unit + 1) + ' overlaps unit ' + (a.unit + 1) + '. Move one of them.');
+      }));
       const slotF = runFiller > 0 ? push({ what: 'WallFiller', width: runFiller, side: 'R', u0: x, u1: x + runFiller }) : null;
       const slotR = sr && push(Object.assign(sr, { u0: xR - shiftR - sr.width, u1: xR - shiftR }));
       Object.assign(lay, { auto: wa, leftover: leftover, xL: xL, xR: xR });
@@ -1644,6 +1648,7 @@ const BDRules = (() => {
       valetPlace(st, info, lay);
       microwaveNotes(st, lay);
       openings(info, lay);   // once every piece is in
+      toilets(st, info, lay);
       check(st, info, lay);
       return lay;
     }
@@ -1855,6 +1860,7 @@ const BDRules = (() => {
       const flush = () => { if (g.length) mirrorPlaces(st, g, lay.places); pairs = pairs || g.length > 1; g = []; };
       lay.slots.filter(s => s.what === 'Unit').forEach(s => {
         const u = st.units[s.unit];
+        if (st.align === 3 && g.length && Math.abs(s.u0 - g[g.length - 1].s.u1) > 6.01) flush();   // they stand apart: not neighbours
         if (hasMirror(u)) g.push(...mirrorSpots(st, u, s));
         else if (u.above !== A.none || isTall(u.kind)) flush();
       });
@@ -2083,6 +2089,56 @@ const BDRules = (() => {
     // ---------------------------------------------------------------- doors and windows behind something
     const PIECES = { hood: 'the hood', whood: 'the hood', mirror: 'a mirror', light: 'a light', towel: 'the towel holder', valet: 'the valet rod' };
     const ACCESSORIES = { shelf: 'open shelves', rack: 'drying rack', rod: 'drip-dry rod', cubbies: 'cubbies', hooks: 'hooks' };
+    /** What a piece is called in a warning. */
+    function pieceName(p) {
+      const at = p.slot && p.slot.what === 'Unit' ? p.slot.unit + 1 : 0;
+      return p.fam === 'counter' ? 'the countertop' : at ? 'unit ' + at : 'the ' + (p.fam === 'endp' ? 'end panel' : p.fam);
+    }
+
+    /** From a toilet's center to a wall, cabinet or other fixture on each side, as the code asks (30" in all). */
+    const TOILET_SIDE = 15;
+    /** Where vanities this wide start when centered: on the wall, or in the longest clear stretch when that would crowd a toilet. */
+    function middle(info, start, end, w) {
+      const mid = start + (end - start - w) / 2, taken = info.toilets.map(t => [t.u - TOILET_SIDE, t.u + TOILET_SIDE]).sort((a, b) => a[0] - b[0]);
+      if (!taken.some(t => t[0] < mid + w - 0.01 && t[1] > mid + 0.01)) return mid;
+      let best = 0, res = mid, from = start;
+      taken.concat([[end, end]]).forEach(([a, b]) => {
+        const len = Math.min(a, end) - from;
+        if (len >= w - 0.01 && len > best + 0.01) { best = len; res = from + (len - w) / 2; }
+        from = Math.max(from, b);
+      });
+      return res;
+    }
+    /** Complete vanities at their own distances from now on, starting where they stand. */
+    function toSpots(st, lay) {
+      lay.slots.forEach(s => { if (s.what === 'Unit') st.units[s.unit].at = r16(s.u0); });
+      st.units = st.units.filter(u => u.kind !== K.open);
+      st.align = 3;
+    }
+    /** The room each toilet on the wall has to its sides. */
+    function toilets(st, info, lay) {
+      info.toilets.forEach(t => {
+        let l = -1e9, r = 1e9, wl = '', wr = '', on = null;
+        const left = (u, w) => { if (u > l + 0.01) { l = u; wl = w; } }, right = (u, w) => { if (u < r - 0.01) { r = u; wr = w; } };
+        t.tight = false;
+        if (info.sideL) left(0, 'the side wall');
+        if (info.sideR) right(st.length, 'the side wall');
+        lay.places.forEach(p => {
+          if (p.upper || turned(p) || p.v > 6 || p.z >= 30 || ['sink', 'vsink', 'faucet', 'cooktop', 'trim'].includes(p.fam)) return;
+          const [u0, u1] = span(p);
+          if (u1 <= t.u + 0.01) left(u1, pieceName(p));
+          else if (u0 >= t.u - 0.01) right(u0, pieceName(p));
+          else if (on === null) on = pieceName(p);
+        });
+        if (on !== null) { t.tight = true; lay.warnings.push('The toilet is where ' + on + ' stands.'); return; }
+        [[t.u - l, wl], [r - t.u, wr]].forEach(([gap, what]) => {
+          if (gap >= TOILET_SIDE - 0.05) return;
+          t.tight = true;
+          lay.warnings.push('The toilet has ' + fmt(r16(gap)) + ' from its center to ' + what + '. The code asks for 15" on each side (30" in all).');
+        });
+      });
+    }
+
     function openings(info, lay) {
       const say = w => { if (!lay.warnings.includes(w)) lay.warnings.push(w); };
       info.openings.forEach(o => lay.places.forEach(p => {
@@ -2316,7 +2372,7 @@ const BDRules = (() => {
 
     // ---- adding and taking out peninsulas and islands
     const chain = set => set.walls.filter(w => w.run !== 2).length;
-    const newInfo = o => Object.assign({ sideL: false, sideR: false, touchL: false, touchR: false, touchFillerL: false, touchFillerR: false, openings: [], frame: [0, 0, 1, 0, 0, 1], jointL: null, jointR: null }, o);
+    const newInfo = o => Object.assign({ sideL: false, sideR: false, touchL: false, touchR: false, touchFillerL: false, touchFillerR: false, openings: [], toilets: [], frame: [0, 0, 1, 0, 0, 1], jointL: null, jointR: null }, o);
     const twoBases = () => [newUnit(K.base), newUnit(K.base)];
     /** Which ends of the walls a peninsula can join: [left, right]. */
     function peninsulaEnds(set) {
@@ -2394,7 +2450,7 @@ const BDRules = (() => {
       const most = free ? 0 : cur.length;
       st.gapL = inRange(o.gapL, cur.gapL, 0, most);
       st.gapR = inRange(o.gapR, cur.gapR, 0, most);
-      st.align = whole(o.align, cur.align, 0, 2);
+      st.align = whole(o.align, cur.align, 0, 3);
       if (free) st.length = inRange(o.length, cur.length, 12, 400);
       st.back = int(o.back, 2, 1, 3);
       st.overhang = inRange(o.overhang, 12, 0, 30);
@@ -2410,7 +2466,7 @@ const BDRules = (() => {
       st.units = list(o.units).filter(isObject).slice(0, 40).filter(u => T.kinds.includes(int(u.kind, -1, 0, KINDS.length - 1))).map(u => {
         const kind = Math.round(u.kind), m = newUnit(kind), of = list(C.kinds).find(x => isObject(x) && x.id === kind);
         return {
-          kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : kind === K.vanity ? VANITY_WIDTHS.length : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
+          at: num(u.at, null, 0, 400), kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : kind === K.vanity ? VANITY_WIDTHS.length : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
           bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: int(u.above, m.above, 0, 10), upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
           product: choices ? offered(u.product, of && of.products) : text(u.product) || null,
           faucet: !choices ? text(u.faucet) || (T.vanity && kind === K.sink ? PLAIN_FAUCET : NO_FAUCET) : kind === K.sink ? faucet(u.faucet) : NO_FAUCET
@@ -2448,6 +2504,7 @@ const BDRules = (() => {
       const infos = walls.map(w => newInfo({
         sideL: !!w.sideLeft, sideR: !!w.sideRight, touchL: !!w.touchLeft, touchFillerL: w.touchLeft === 2, touchR: !!w.touchRight, touchFillerR: w.touchRight === 2,
         frame: list(w.frame).length === 6 ? w.frame.slice() : [0, 0, 1, 0, 0, 1],
+        toilets: list(w.toilets).filter(isObject).map(t => ({ u: t.at, w: t.width, d: t.depth })),
         openings: list(w.openings).map(o => ({ name: text(o.name), door: !!o.door, u0: o.from, u1: o.to, z0: o.bottom, z1: o.top }))
       }));
       // the room as it is in the model
@@ -2500,7 +2557,7 @@ const BDRules = (() => {
         runs: set.walls.map(st => {
           const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin)).concat('length', 'gapL', 'gapR', 'separateUppers', type(st).vanity ? 'align' : []));
           if (type(st).vanity) o.vanityFaucets = true;   // its sinks say which faucet they have
-          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet']));
+          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet', 'at']));
           o.uppers = st.uppers.map(u => pick(u, ['kind', 'width', 'layout', 'depth']));
           if (isFree(st)) Object.assign(o, pick(st, ['run', 'back', 'overhang', 'waterfall', 'offset']), st.spot ? { spot: st.spot.slice() } : {});
           ['cornerL', 'cornerR'].forEach(k => { o[k] = pick(st[k], ['type', 'width', 'legB', 'blind', 'upper', 'upperWidth', 'upperLegB']); });
@@ -2510,7 +2567,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -2760,6 +2817,13 @@ const BDDraw = (() => {
       box(a, q.z0, b, q.z1, q.door ? DOOR : SKY, FRAME);
       if (!q.door) { line((a + b) / 2, q.z0, (a + b) / 2, q.z1, FRAME); line(a, (q.z0 + q.z1) / 2, b, (q.z0 + q.z1) / 2, FRAME); }
       word(q.door ? 'door' : 'window', a, b, q.z1 - s.fs, FRAME);
+    });
+
+    (info.toilets || []).forEach(t => {   // and the room the code gives it
+      const c = t.tight ? '#be2323' : FRAME, part = (half, z0, z1) => box(t.u - half, z0, t.u + half, z1, '#fff', c);
+      part(5, 0, 13); part(7.25, 13, 16.5); part(t.w / 2, 16.5, 30);
+      [-R.TOILET_SIDE, R.TOILET_SIDE].forEach(q => line(t.u + q, 0, t.u + q, 36, c, 1.2, true));
+      if (!o.small) s.text('30" for the toilet', t.u, -36 - s.fs * 0.4, { fill: c });
     });
 
     const hook = (u, z) => { line(u, z + 2, u, z - 2, ink); line(u, z - 2, u + 1.5, z - 1, ink); };
@@ -3021,6 +3085,12 @@ const BDDraw = (() => {
     });
     set.walls.forEach((st, i) => {
       const P = place(i), L = st.length;
+      (set.infos[i].toilets || []).forEach(t => {
+        const c = t.tight ? '#be2323' : FRAME, m = (8.5 + t.d) / 2, half = (t.d - 8.5) / 2;
+        poly(P, box(t.u - t.w / 2, t.u + t.w / 2, 0.5, 8.5), '#fff', c);
+        poly(P, Array.from({ length: 24 }, (_, k) => [t.u + 7 * Math.cos(k * Math.PI / 12), m + half * Math.sin(k * Math.PI / 12)]), '#fff', c);
+        poly(P, box(t.u - R.TOILET_SIDE, t.u + R.TOILET_SIDE, 0, t.d), 'none', c, { 'stroke-dasharray': '4 3' });
+      });
       set.infos[i].openings.forEach(q => {
         const a = Math.max(q.u0, -6), b = Math.min(q.u1, L + 6);
         if (b - a < 1) return;
@@ -8043,7 +8113,7 @@ function bdSendToSelections(base, token, toApp) {
       const add = () => (up ? { kind: UP.cabinet, width: null, layout: 2, depth: null } : R.newUnit(K.base));
       return [
         T(up ? 'Add an upper' : 'Add a unit', () => change(() => { s.splice(s.length ? i + 1 : 0, 0, add()); k.sel = s.length > 1 ? i + 1 : 0; }), s.length >= 40),
-        T('Copy', () => change(() => { s.splice(i + 1, 0, Object.assign({}, s[i])); k.sel = i + 1; }), !s.length || s.length >= 40),
+        T('Copy', () => change(() => { s.splice(i + 1, 0, Object.assign({}, s[i], up ? {} : { at: null })); k.sel = i + 1; }), !s.length || s.length >= 40),
         T('Remove', () => change(() => { s.splice(i, 1); }), !s.length),
         T('‹ Move', () => change(() => { s.splice(i - 1, 0, s.splice(i, 1)[0]); k.sel = i - 1; }), i < 1),
         T('Move ›', () => change(() => { s.splice(i + 1, 0, s.splice(i, 1)[0]); k.sel = i + 1; }), i >= s.length - 1),
@@ -8098,7 +8168,8 @@ function bdSendToSelections(base, token, toApp) {
         }) : null,
         layouts && wide < 23.99 && wide > 0 ? hint('Under 24" wide, double doors are built as one door.') : null,
         u.kind === K.vanity ? hint('One piece, with its own finish, top, sink and faucet. It needs no fillers at the ends.') : null,
-        u.kind === K.vanity && R.onlyVanities(st) ? grid(b.label('On this wall', b.choose(['Centered', 'At the left', 'At the right'], st.align, i => { st.align = i; }))) : null,
+        u.kind === K.vanity && R.onlyVanities(st) ? grid(b.label('On this wall', b.choose(['Centered', 'At the left', 'At the right', 'At a set distance'], st.align, i => { if (i === 3) { R.toSpots(st, lay()); k.sel = st.units.indexOf(u); } else st.align = i; })),
+          b.label('From the left end of the wall', b.length('at' + b.w() + '.' + at, slot ? slot.u0 : 0, 0, Math.max(st.length - wide, 0), x => { if (st.align !== 3) { R.toSpots(st, lay()); k.sel = st.units.indexOf(u); } u.at = x; }))) : null,
         above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = 2; u.above = above[i].id; })),
           now && !cabinet && u.kind !== K.fridge && !free && (now.layouts || []).length ? b.label(now.name, b.choose(now.layouts, Math.min(u.upperLayout, now.layouts.length) - 1, i => { u.upperLayout = i + 1; })) : null) : null,
         u.above === A.mirror && !st.separateUppers && overSinks().some(Boolean) ? grid(...overSinks()) : null,
@@ -12757,7 +12828,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it.',
         (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
-        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you move it, and mirrors and lights go above. For two sinks, choose one large mirror or one light under Above it.',
+        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
         team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],
