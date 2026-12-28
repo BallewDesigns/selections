@@ -907,6 +907,8 @@
   .lookcard { display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; padding: 0; cursor: pointer; max-width: 520px; }
   .lookcard:hover { border-color: var(--edge); } .lookcard.chosen { border: 2px solid var(--done); }
   .lookrender, .lookbig, .duopic { display: flex; align-items: center; justify-content: center; background: var(--fill); overflow: hidden; }
+  .lookrender.sheet { background: #fff; border-bottom: 1px solid var(--line); } .lookrender.sheet img { object-fit: contain; }
+  .stagecard { cursor: default; flex-wrap: wrap; margin: 14px 0; } .stagecard .btn { margin: 0; width: auto; }
   .lookrender { height: 190px; } .lookrender img { width: 100%; height: 190px; object-fit: cover; display: block; }
   .lookbig { min-height: 180px; border-radius: var(--radius); margin-bottom: 10px; } .lookbig img { max-width: 100%; max-height: 62vh; display: block; }
   .lookstrip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; background: #fff; } .lookstrip .pickpic { height: 46px; border-radius: 0; border: 0; }
@@ -939,7 +941,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-d43605473d.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f979a80cf0.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3918,10 +3920,11 @@ function bdSendToSelections(base, token, toApp) {
   // The project's main screens, always one tap apart.
   const NAV_VIEWS = /^(rooms|looks|concepts|planset|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
+    if (earlyOnly()) return null;   // the designs are the whole page
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
     if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
     if (looks() && looks().looks.length) items.push(['looks', state.role === 'team' ? 'Looks' : 'Your look']);
-    if (concepts() && concepts().options.length) items.push(['concepts', 'Design options']);
+    if (concepts() && concepts().options.length) items.push(['concepts', conceptsTitle()]);
     if (moodRooms().length) items.push(['moods', 'Mood boards']);
     if (!looking() && may('schedule')) items.push(['schedule', 'Schedule']);
     if (specs().length) items.push(['specs', 'Exterior & construction']);
@@ -3936,6 +3939,7 @@ function bdSendToSelections(base, token, toApp) {
     const at = state.stack.map(x => x.view).lastIndexOf('rooms');
     state.stack = state.stack.slice(0, at + 1);
     state.filter = 'all';
+    if (view === 'concepts' && earlyOnly()) view = 'rooms';
     if (view === 'rooms') { render(); window.scrollTo(0, 0); } else go({ view: view });
   }
 
@@ -3993,7 +3997,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'design': return renderDesign(main, v);
       case 'designedit': return renderDesignEdit(main, v);
       case 'walk': return renderWalk(main, v);
-      case 'walksetup': return renderWalkSetup(main);
+      case 'walksetup': return renderWalkSetup(main, v);
       case 'schedule': return renderSchedule(main, v);
       case 'phase': return renderPhase(main, v);
       case 'leads': return renderLeads(main);
@@ -4558,6 +4562,15 @@ function bdSendToSelections(base, token, toApp) {
     return mine.bytes;
   }
 
+  /** A design's drawings as they were printed. */
+  function conceptPdf(o) {
+    return Promise.all(Array.from({ length: o.pdf.parts }, (x, n) => picCall('apiVersionPdf', BOOT.token, state.project.folderId, o.id, o.pdf.stamp, n))).then(parts => {
+      const raw = parts.map(p => atob(p || '')).join('');
+      if (raw.length !== o.pdf.bytes) throw new Error('They\'re still being uploaded. Try again in a few minutes.');
+      return Uint8Array.from(raw, c => c.charCodeAt(0));
+    });
+  }
+
   function planDoc(older) {
     return planBytes(older).then(bytes => {
       const mine = planFiles[older ? 'before' : 'now'];
@@ -4679,23 +4692,29 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Saves the PDF: a phone's own Share sheet (Files, Mail, Print), else a download. */
   function savePlanSet(button) {
-    const s = planSet(), text = button.textContent;
-    button.disabled = true;
     planTold = n => { button.textContent = 'Getting it… ' + n + '%'; };
-    planBytes().then(bytes => {
-      const file = new File([bytes], s.file, { type: 'application/pdf' });
+    saveFile(button, planBytes(), planSet().file, 'The plan set didn\'t download. ');
+  }
+
+  /** Saves a PDF once it has arrived; on a phone, through the share sheet. */
+  function saveFile(button, arriving, name, sorry) {
+    const text = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Getting it…';
+    arriving.then(bytes => {
+      const file = new File([bytes], name, { type: 'application/pdf' });
       if (isPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
         return navigator.share({ files: [file] }).catch(err => {
           if (err.name === 'NotAllowedError') toast('It\'s ready. Tap the button once more to save it.');   // the tap was too long ago
           else if (err.name !== 'AbortError') throw err;
         });
       }
-      const url = URL.createObjectURL(file), a = el('a', { href: url, download: s.file });
+      const url = URL.createObjectURL(file), a = el('a', { href: url, download: name });
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-    }).catch(err => toast('The plan set didn\'t download. ' + errorText(err)))
+    }).catch(err => toast(sorry + errorText(err)))
       .then(() => { planTold = null; button.disabled = false; button.textContent = text; });
   }
 
@@ -5488,11 +5507,17 @@ function bdSendToSelections(base, token, toApp) {
       el('span', { class: 'chev' }, '›'));
   }
 
+  /** The model to open: a design's own, or the project's. */
+  function walkOf(v) {
+    const o = v.concept ? ((concepts() || {}).options || []).find(x => x.id === v.concept) : null;
+    return v.concept ? { url: (o && o.walk) || '', name: o ? o.name : '' } : { url: state.project.walkthrough || '', name: '' };
+  }
+
   /** The Enscape model in a frame. It's a big download, so it waits for a tap. */
   function renderWalk(main, v) {
-    const url = state.project.walkthrough;
+    const of = walkOf(v), url = of.url;
     if (!url) { back(); return; }
-    setHeader('3D walk-through', projectTitle(), state.role === 'team' ? [el('button', { onclick: () => go({ view: 'walksetup' }) }, 'Change link')] : []);
+    setHeader(of.name ? of.name + ' in 3D' : '3D walk-through', projectTitle(), state.role === 'team' ? [el('button', { onclick: () => go({ view: 'walksetup', concept: v.concept }) }, 'Change link')] : []);
     const start = el('div', { class: 'center' },
       el('p', null, 'This is a large download (often 50–100 MB). Wi‑Fi is best, and a computer is easiest to move around with.'),
       el('button', { class: 'btn primary', onclick: () => {
@@ -5508,20 +5533,21 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Team: paste, change or remove the project's Enscape link. */
-  function renderWalkSetup(main) {
+  function renderWalkSetup(main, v) {
     if (state.role !== 'team') { back(); return; }
-    const now = state.project.walkthrough || '';
-    setHeader('3D walk-through', projectTitle());
+    const of = walkOf(v), now = of.url;
+    setHeader('3D walk-through', of.name || projectTitle());
+    if (of.name) main.appendChild(el('p', null, 'This one is only for ' + of.name + '. Each design has its own link.'));
     main.appendChild(el('p', { class: 'hint' }, 'In Enscape, upload a web standalone to Chaos Cloud, set sharing to “Anyone can view”, and paste its link here. ' +
-      'To update it later, replace the upload in Enscape: the link stays the same.'));
+      (of.name ? 'Upload each design as a file of its own, so they don\'t replace each other.' : 'To update it later, replace the upload in Enscape: the link stays the same.')));
     const input = el('input', { type: 'url', id: 'walkUrl', value: now, placeholder: 'https://cloud.chaos.com/collaboration/file/…' });
     main.appendChild(fieldRow('Enscape link', input));
     main.appendChild(el('p', { class: 'hint' }, 'Everyone with this project\'s Ballew Studio link can open it, and anyone they pass it on to can see the house without signing in.'));
     const save = (url, button) => {
       button.disabled = true;
       const project = state.project;
-      call('apiSetWalkthrough', BOOT.token, project.folderId, url, myName()).then(r => {
-        project.walkthrough = r.url;
+      (v.concept ? call('apiVersionWalk', BOOT.token, project.folderId, v.concept, url, myName()) : call('apiSetWalkthrough', BOOT.token, project.folderId, url, myName())).then(r => {
+        if (v.concept) project.concepts = r.concepts; else project.walkthrough = r.url;
         toast(r.url ? 'Walk-through saved.' : 'Walk-through taken off.');
         // Back to where it was opened from (not to a walk-through that's gone).
         state.stack.pop();
@@ -5759,8 +5785,8 @@ function bdSendToSelections(base, token, toApp) {
       el('button', { class: 'card', onclick: () => openProject(p.folderId) },
         el('div', { class: 'grow' },
           el('div', { class: 'title' }, displayName(p.name), jobNumber(p.name) ? el('span', { class: 'jobno' }, jobNumber(p.name)) : null),
-          el('div', { class: 'meta' }, 'Synced ' + friendlyDate(p.updated))),
-        p.openCount ? el('span', { class: 'count', title: 'Still to pick' }, p.openCount) : el('span', { class: 'chip approved' }, 'All picked'),
+          el('div', { class: 'meta' }, 'Synced ' + friendlyDate(p.updated) + (p.designs ? ' · ' + p.designs + (p.designs === 1 ? ' design' : ' designs') : ''))),
+        p.early ? el('span', { class: 'chip' }, 'Early design') : p.openCount ? el('span', { class: 'count', title: 'Still to pick' }, p.openCount) : el('span', { class: 'chip approved' }, 'All picked'),
         el('span', { class: 'chev' }, '›')))));
     if (!state.capture && canInstallApp()) main.appendChild(appCard());
     if (!state.capture && !isPhone()) main.appendChild(installCard());
@@ -5781,15 +5807,56 @@ function bdSendToSelections(base, token, toApp) {
 
   function toPickText() { return looking() ? ' not picked yet' : ' to pick'; }
 
-  function renderRooms(main) {
-    const project = state.project;
-    setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')]
-      : []);
+  /** You're looking at someone else's link: says so, with the way back. */
+  function visitingBanner(main) {
     if (state.role !== 'team' && (window.bdLook || BOOT.visiting)) {
       main.appendChild(el('div', { class: 'banner visiting' },
         el('div', null, looking() ? 'You\'re looking at the builder\'s link for this project.' : 'You\'re looking at the owners\' link for this project.'),
         el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: () => location.reload() }, '‹ Back to all projects')));
     }
+  }
+
+  /** The house before design development: its designs, side by side, and nothing else. */
+  function renderEarly(main) {
+    const all = concepts(), team = state.role === 'team';
+    setHeader(projectTitle(), 'Designs', team ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')] : []);
+    visitingBanner(main);
+    const pic = el('div', { class: 'coverpic' }), cover = (state.project.pictures || {})[COVER];
+    if (cover) loadPicture('apiCover', COVER).then(src => { if (src) pic.replaceChildren(el('img', { src: src, alt: 'Picture of the house' })); else pic.remove(); }).catch(() => pic.remove());
+    main.appendChild(el('section', { class: 'cover', 'aria-label': projectTitle() }, cover || team ? el('div', { class: 'covertop' }, cover ? pic : el('div', { class: 'coverpic drawn' }, drawnHouse()), team ? changeCoverButton() : null) : null,
+      el('div', { class: 'coverbody' }, el('h1', { class: 'covername' }, projectTitle()), el('p', { class: 'hint' }, team ? 'The designs so far, one for each Revit file you sync. Owners see one once you share it.'
+        : !all ? 'The design is still being worked out. Selections, plans and quantities open here when Ballew Designs starts design development.'
+        : all.options.length ? 'The designs for your house so far. Open each one, mark your favorite, and leave comments on the drawings.' : 'Your first design will show here when Ballew Designs shares it with you.'))));
+    if (team) main.appendChild(stageCard());
+    if (all) conceptGrid(main, all);
+    if (team) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an idea with your own pictures'));
+    if (!team && canInstallApp()) main.appendChild(appCard());
+    if (!team) main.appendChild(whoseLink());
+  }
+
+  /** Team: whether owners have only the designs or the full page, and the switch. */
+  function stageCard() {
+    const now = state.project.stage || {}, project = state.project;
+    const set = on => e => {
+      if (!confirm(on ? 'Turn on Design Development for ' + projectTitle() + '? Owners and builders get the full page: rooms, selections and plans. The designs stay, to look back at.' : 'Go back to showing only the designs? Owners and builders won\'t see the selections until you turn Design Development on again.')) return;
+      const b = e.currentTarget;
+      b.disabled = true;
+      call('apiSetStage', BOOT.token, project.folderId, on).then(() => readProject(project.folderId)).then(({ value }) => { if (state.project !== project) return; setProject(value); toast(on ? 'Design Development is on.' : 'Owners see only the designs now.'); navTo('rooms'); })
+        .catch(err => { b.disabled = false; toast(errorText(err)); });
+    };
+    if (!now.early) return el('button', { class: 'btn ghost', type: 'button', onclick: set(false) }, 'Go back to showing only the designs');
+    return el('div', { class: 'card stagecard' }, cardIcon('compare'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Early design: owners see only the designs you share'),
+      el('div', { class: 'meta' }, now.full ? 'Your full sync is in and only your team sees it. Turn this on when you\'re ready for selections.' : 'When you get to design development, run Ballew Studio Sync from that file. Then turn it on here.')),
+      now.full ? el('button', { class: 'btn primary', type: 'button', onclick: set(true) }, 'Turn on Design Development') : null);
+  }
+
+  function renderRooms(main) {
+    if (earlyOnly()) { renderEarly(main); return; }
+    const project = state.project;
+    setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')]
+      : []);
+    visitingBanner(main);
+    if (early() && !state.capture) main.appendChild(stageCard());
     const plans = planBand(), waiting = askBand();
     if (waiting && !state.capture) main.appendChild(waiting);
     if (plans && looking()) main.appendChild(plans);   // what a builder comes for: before the picture
@@ -6421,38 +6488,51 @@ function bdSendToSelections(base, token, toApp) {
     const project = state.project;
     saveLooks(button, error, promise.then(r => { project.concepts = r.concepts; return r; }), done);
   }
+  /** Before design development. earlyOnly: this link has nothing but the designs (the team gets the full page once there's a full sync). */
+  function early() { return !!(state.project && state.project.stage && state.project.stage.early); }
+  function earlyOnly() { return early() && !(state.role === 'team' && state.project.stage.full); }
+  function conceptsTitle() { const all = concepts(); return early() ? 'Designs' : all && all.locked && all.options.every(o => o.version) ? 'Earlier designs' : 'Design options'; }
   const mineIs = f => f.mine || (!state.me && !!myName() && f.by === myName());
 
   function conceptsCard() {
     const all = concepts(), team = state.role === 'team';
     if (!all || (!team && !all.options.length)) return null;
     const p = all.picked && all.options.find(o => o.id === all.picked.id), n = all.options.length;
-    return el('button', { class: 'card', onclick: () => go({ view: 'concepts' }) }, cardIcon('compare'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Design options'),
-      el('div', { class: 'meta' }, p ? 'Going with ' + p.name + (n > 1 ? '. ' + (n - 1) + ' more kept' : '') : n ? n + (n === 1 ? ' idea' : ' ideas') + ' to look through' : 'Ideas to look through during schematic design')), el('span', { class: 'chev' }, '›'));
+    return el('button', { class: 'card', onclick: () => go({ view: 'concepts' }) }, cardIcon('compare'), el('div', { class: 'grow' }, el('div', { class: 'title' }, conceptsTitle()),
+      el('div', { class: 'meta' }, p ? 'Going with ' + p.name + (n > 1 ? '. ' + (n - 1) + ' more kept' : '') : all.locked && n ? n + (n === 1 ? ' design' : ' designs') + ' to look back at' : n ? n + (n === 1 ? ' idea' : ' ideas') + ' to look through' : 'Ideas to look through during schematic design')), el('span', { class: 'chev' }, '›'));
   }
 
   function renderConcepts(main) {
     const all = concepts(), team = state.role === 'team';
     if (!all) { back(); return; }
-    setHeader('Design options', projectTitle());
-    main.appendChild(el('p', { class: 'hint' }, team ? 'Each idea with its plans, pictures and a rough budget. Owners see one once you share it.' : 'Look through the ideas, mark your favorite and leave comments on the pictures.'));
+    setHeader(conceptsTitle(), projectTitle());
+    main.appendChild(el('p', { class: 'hint' }, team ? 'Each idea with its plans, pictures and a rough budget. Owners see one once you share it.' : all.locked ? 'The designs that came before the one being built.' : 'Look through the ideas, mark your favorite and leave comments on the pictures.'));
+    conceptGrid(main, all);
+    if (team) main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an option'));
+    if (team && state.project.stage && !early()) main.appendChild(stageCard());
+  }
+
+  /** A card for each design, and the way to see two beside each other. */
+  function conceptGrid(main, all) {
+    const team = state.role === 'team', newest = all.options.filter(o => o.version).length > 1 ? all.options.find(o => o.version) : null;
     if (all.options.length > 1) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptduo', a: all.options[0].id, b: all.options[1].id }) }, icon('compare'), 'See two side by side'));
     main.appendChild(el('div', { class: 'lookgrid' }, all.options.map(o => {
-      const pic = el('div', { class: 'lookrender' }), picked = all.picked && all.picked.id === o.id;
+      const pic = el('div', { class: 'lookrender' + (o.version ? ' sheet' : '') }), picked = all.picked && all.picked.id === o.id;
       if (o.pics.length) largePicture(o.pics[0].image, pic, o.name); else pic.appendChild(el('div', { class: 'meta' }, 'No pictures yet'));
       return el('button', { class: 'lookcard' + (picked ? ' chosen' : ''), onclick: () => go({ view: 'concept', id: o.id }) }, pic, el('div', { class: 'looktext' },
         el('div', { class: 'title' }, o.name), o.budget ? el('div', { class: 'lookprice' }, o.budget) : null, el('div', { class: 'meta' }, friendlyDate(o.at) + (o.says.length ? ' · ' + o.says.length + (o.says.length === 1 ? ' comment' : ' comments') : '')),
-        picked ? el('span', { class: 'chip approved' }, 'Going with this one') : null, o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null));
+        picked ? el('span', { class: 'chip approved' }, 'Going with this one') : null, o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, o === newest && !picked ? el('span', { class: 'chip' }, 'Latest') : null, o.walk ? el('span', { class: 'chip' }, '3D') : null, team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null));
     })));
-    if (team) main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an option'));
   }
 
   /** One option: its pictures with the comments pinned on them. */
   function renderConcept(main, v) {
-    const all = concepts(), o = all && all.options.find(x => x.id === v.id), team = state.role === 'team', folderId = state.project.folderId;
+    const all = concepts(), o = all && all.options.find(x => x.id === v.id), team = state.role === 'team', folderId = state.project.folderId, closed = !!(o && o.version && all.locked);   // closed: to look back at
     if (!o) { back(); return; }
-    setHeader(o.name, 'Design options');
+    setHeader(o.name, conceptsTitle());
     const again = () => { const y = window.scrollY; render(); window.scrollTo(0, y); }, picked = all.picked && all.picked.id === o.id;
+    const shareIt = e => saveConcepts(e.currentTarget, null, call('apiShareConcept', BOOT.token, folderId, o.id, !o.shared), () => { toast(o.shared ? 'The owners don\'t see it any more.' : 'The owners can see it now.'); again(); });
+    if (team && !o.shared) main.appendChild(el('div', { class: 'banner' }, 'Only your team sees this one. ', el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: shareIt }, 'Share it with the owners')));
     if (all.options.length > 1) main.appendChild(el('div', { class: 'seg', role: 'tablist' }, all.options.map(x => el('button', { class: x === o ? 'on' : '', role: 'tab', 'aria-selected': String(x === o), onclick: () => { Object.assign(v, { id: x.id, at: null }); again(); } }, x.name))));
     if (picked) main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, 'Going with this one'), el('div', { class: 'meta' }, 'Picked ' + friendlyDate(all.picked.at) + ' by ' + all.picked.by)));
     v.pic = Math.min(v.pic || 0, Math.max(0, o.pics.length - 1));
@@ -6461,12 +6541,12 @@ function bdSendToSelections(base, token, toApp) {
     if (pic) {
       const holder = el('div', { class: 'planwrap' }), stage = el('div', { class: 'planstage' });
       const zoom = z => { v.zoom = Math.max(1, Math.min(6, z)); stage.style.width = v.zoom * 100 + '%'; holder.classList.toggle('zoomed', v.zoom > 1); };
-      main.appendChild(el('div', { class: 'planctl' }, el('button', { class: 'btn ghost', onclick: () => zoom((v.zoom || 1) / 1.5), 'aria-label': 'Smaller' }, '−'), el('button', { class: 'btn ghost', onclick: () => zoom((v.zoom || 1) * 1.5), 'aria-label': 'Larger' }, '+'), el('span', { class: 'hint' }, 'Tap the picture to pin a comment.')));
+      main.appendChild(el('div', { class: 'planctl' }, el('button', { class: 'btn ghost', onclick: () => zoom((v.zoom || 1) / 1.5), 'aria-label': 'Smaller' }, '−'), el('button', { class: 'btn ghost', onclick: () => zoom((v.zoom || 1) * 1.5), 'aria-label': 'Larger' }, '+'), closed ? null : el('span', { class: 'hint' }, 'Tap the picture to pin a comment.')));
       holder.appendChild(el('div', { class: 'center' }, loadingLogo(), 'Loading the picture…'));
       main.appendChild(holder);
       sentPhoto(pic.image).then(src => {
         const img = el('img', { class: 'plan', src: src, alt: o.name + (pic.name ? ', ' + pic.name : '') });
-        img.addEventListener('click', e => { const r = img.getBoundingClientRect(); v.at = { pic: pic.id, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; again(); setTimeout(() => { const t = document.querySelector('.conceptsay textarea'); if (t) t.focus({ preventScroll: true }); }, 60); });
+        if (!closed) img.addEventListener('click', e => { const r = img.getBoundingClientRect(); v.at = { pic: pic.id, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; again(); setTimeout(() => { const t = document.querySelector('.conceptsay textarea'); if (t) t.focus({ preventScroll: true }); }, 60); });
         stage.appendChild(img);
         numbered.forEach((s, n) => { if (s.pic === pic.id) stage.appendChild(el('button', { class: 'pin', type: 'button', style: 'left:' + s.x * 100 + '%;top:' + s.y * 100 + '%', 'aria-label': 'Comment ' + (n + 1), onclick: () => { const c = document.getElementById('say-' + s.id); if (c) c.scrollIntoView({ block: 'center' }); } }, el('span', null, String(n + 1)))); });
         if (v.at && v.at.pic === pic.id) stage.appendChild(el('div', { class: 'pin new', style: 'left:' + v.at.x * 100 + '%;top:' + v.at.y * 100 + '%' }, el('span', null, '+')));
@@ -6476,25 +6556,34 @@ function bdSendToSelections(base, token, toApp) {
     }
     if (o.budget) main.appendChild(el('div', { class: 'lookprice' }, 'Rough budget: ' + o.budget));
     if (o.note) main.appendChild(el('p', { class: 'pre' }, o.note));
+    if (o.version) main.appendChild(el('p', { class: 'hint' }, 'Saved ' + friendlyDate(o.at) + '.'));
+    if (o.walk || o.pdf) main.appendChild(el('div', { class: 'row' }, o.walk ? el('button', { class: 'btn secondary', onclick: () => go({ view: 'walk', concept: o.id }) }, icon('cube'), 'Walk through ' + o.name + ' in 3D') : null,
+      o.pdf ? el('button', { class: 'btn ghost', onclick: e => saveFile(e.currentTarget, conceptPdf(o), o.pdf.file, 'The drawings didn\'t download. ') }, 'Download the drawings (' + megabytes(o.pdf.bytes) + ')') : null));
 
     const error = el('div'), name = myName() ? null : el('input', { maxlength: 60, autocomplete: 'name', placeholder: 'Your name', 'aria-label': 'Your name' });
     const who = () => { const by = myName() || (name && name.value.trim()) || ''; if (by) { try { localStorage.setItem(NAME_KEY, by); } catch (err) { /* private mode */ } } else { error.replaceChildren(el('div', { class: 'error' }, 'Please enter your name.')); name.focus(); } return by; };
     const mine = o.favorites.some(mineIs), others = o.favorites.filter(f => !mineIs(f)).map(f => f.by);
-    main.appendChild(el('button', { class: 'btn ' + (mine ? 'secondary' : 'primary'), 'aria-pressed': String(mine), onclick: e => { const b = e.currentTarget, by = who(); if (by) saveConcepts(b, error, call('apiFavoriteConcept', BOOT.token, folderId, o.id, !mine, by), again); } }, mine ? '★ Your favorite' : '☆ Mark as my favorite'));
+    if (!closed) main.appendChild(el('button', { class: 'btn ' + (mine ? 'secondary' : 'primary'), 'aria-pressed': String(mine), onclick: e => { const b = e.currentTarget, by = who(); if (by) saveConcepts(b, error, call('apiFavoriteConcept', BOOT.token, folderId, o.id, !mine, by), again); } }, mine ? '★ Your favorite' : '☆ Mark as my favorite'));
     if (others.length) main.appendChild(el('p', { class: 'hint' }, 'Also the favorite of ' + others.join(', ') + '.'));
 
     const words = el('textarea', { rows: 3, maxlength: 1500, placeholder: v.at ? 'What about this spot?' : 'Write a comment', 'aria-label': 'Comment', value: v.words || '', oninput: e => { v.words = e.currentTarget.value; } });
-    main.appendChild(el('h2', { class: 'section' }, 'Comments'));
+    if (!closed || o.says.length) main.appendChild(el('h2', { class: 'section' }, 'Comments'));
     main.appendChild(el('div', { class: 'list' }, o.says.map(s => { const n = numbered.indexOf(s) + 1; return el('div', { class: 'comment' + (s.role === 'team' ? ' team' : ''), id: 'say-' + s.id },
       el('div', { class: 'meta' }, n ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.pic = o.pics.findIndex(p => p.id === s.pic); v.at = null; render(); window.scrollTo(0, 0); } }, 'Pin ' + n) : null, n ? ' · ' : '', el('strong', null, s.by), s.role === 'team' ? ' · Ballew Designs' : '', ' · ' + friendlyDate(s.at),
-        team || (s.mine && s.role !== 'team') ? el('button', { class: 'btn ghost linkbtn del', type: 'button', 'aria-label': 'Delete this comment', onclick: e => { if (confirm('Delete this comment?')) saveConcepts(e.currentTarget, error, call('apiUnsayConcept', BOOT.token, folderId, o.id, s.id), again); } }, '×') : null),
+        !closed && (team || (s.mine && s.role !== 'team')) ? el('button', { class: 'btn ghost linkbtn del', type: 'button', 'aria-label': 'Delete this comment', onclick: e => { if (confirm('Delete this comment?')) saveConcepts(e.currentTarget, error, call('apiUnsayConcept', BOOT.token, folderId, o.id, s.id), again); } }, '×') : null),
       el('div', { class: 'pre' }, s.text)); })));
-    main.appendChild(el('div', { class: 'conceptsay' }, v.at ? el('p', { class: 'hint' }, 'Pinned where you tapped. ', el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.at = null; again(); } }, 'Don\'t pin it')) : null, name, words, error,
+    if (closed) main.appendChild(error);
+    else main.appendChild(el('div', { class: 'conceptsay' }, v.at ? el('p', { class: 'hint' }, 'Pinned where you tapped. ', el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { v.at = null; again(); } }, 'Don\'t pin it')) : null, name, words, error,
       el('button', { class: 'btn secondary', onclick: e => { const b = e.currentTarget, by = who(); if (by) saveConcepts(b, error, call('apiSayConcept', BOOT.token, folderId, o.id, v.at, words.value, by), () => { v.at = null; v.words = ''; again(); }); } }, 'Send')));
     if (!team) return;
     main.appendChild(el('h2', { class: 'section' }, 'For your team'));
-    main.appendChild(el('button', { class: 'btn secondary', onclick: e => saveConcepts(e.currentTarget, error, call('apiShareConcept', BOOT.token, folderId, o.id, !o.shared), () => { toast(o.shared ? 'The owners don\'t see it any more.' : 'The owners can see it now.'); again(); }) }, o.shared ? 'Stop sharing it with the owners' : 'Share it with the owners'));
+    if (o.shared) main.appendChild(el('button', { class: 'btn secondary', onclick: shareIt }, 'Stop sharing it with the owners'));
     main.appendChild(el('button', { class: 'btn secondary', onclick: e => { if (confirm(picked ? 'Take off “Going with this one”?' : 'Go with ' + o.name + ' for design development? The other options stay here.')) saveConcepts(e.currentTarget, error, call('apiPickConcept', BOOT.token, folderId, picked ? '' : o.id, myName()), again); } }, picked ? 'Not going with this one after all' : 'Go with this one'));
+    if (o.version) {
+      main.appendChild(el('button', { class: 'btn ghost', onclick: () => go({ view: 'walksetup', concept: o.id }) }, o.walk ? 'Change its 3D link' : 'Add its 3D walk-through (Enscape)'));
+      main.appendChild(el('p', { class: 'hint' }, 'Its name, note and drawings come from Revit. Open that file and run Ballew Studio Sync to change them.'));
+      return;
+    }
     main.appendChild(el('button', { class: 'btn ghost', onclick: () => go({ view: 'conceptedit', id: o.id }) }, 'Change this option'));
     main.appendChild(el('button', { class: 'btn ghost danger', onclick: e => { if (confirm('Delete ' + o.name + ' with its comments?')) saveConcepts(e.currentTarget, error, call('apiDeleteConcept', BOOT.token, folderId, o.id), () => navTo('concepts')); } }, 'Delete this option'));
   }
@@ -6503,7 +6592,7 @@ function bdSendToSelections(base, token, toApp) {
   function renderConceptDuo(main, v) {
     const all = concepts();
     if (!all || all.options.length < 2) { back(); return; }
-    setHeader('Side by side', 'Design options');
+    setHeader('Side by side', conceptsTitle());
     main.appendChild(el('div', { class: 'duo' }, ['a', 'b'].map(side => {
       const o = all.options.find(x => x.id === v[side]) || all.options[side === 'a' ? 0 : 1], n = Math.min(v[side + 'n'] || 0, Math.max(0, o.pics.length - 1)), pic = el('div', { class: 'duopic' });
       if (o.pics[n]) largePicture(o.pics[n].image, pic, o.name, () => openPicture(o.pics[n].image, o.name)); else pic.appendChild(el('div', { class: 'meta' }, 'No pictures yet'));
@@ -6511,7 +6600,7 @@ function bdSendToSelections(base, token, toApp) {
       return el('section', null, el('select', { 'aria-label': 'Option', onchange: e => set({ [side]: e.currentTarget.value, [side + 'n']: 0 }) }, all.options.map(x => el('option', { value: x.id, selected: x === o }, x.name))),
         o.pics.length > 1 ? el('select', { 'aria-label': 'Picture', onchange: e => set({ [side + 'n']: Number(e.currentTarget.value) }) }, o.pics.map((p, k) => el('option', { value: String(k), selected: k === n }, p.name || 'Picture ' + (k + 1)))) : null,
         pic, o.budget ? el('div', { class: 'lookprice' }, o.budget) : null, o.favorites.length ? el('div', { class: 'meta' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, o.note ? el('p', { class: 'pre' }, o.note) : null,
-        el('button', { class: 'btn ghost', onclick: () => go({ view: 'concept', id: o.id }) }, 'Open it'));
+        el('button', { class: 'btn ghost', onclick: () => go({ view: 'concept', id: o.id }) }, 'Open it'), o.walk ? el('button', { class: 'btn ghost', onclick: () => go({ view: 'walk', concept: o.id }) }, icon('cube'), 'Walk through in 3D') : null);
     })));
   }
 
@@ -7032,9 +7121,15 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** The full picture of a photo sent earlier (a file name in Photos), as a data URL. */
+  const ofVersion = name => /^V[A-Za-z0-9]{6,12}~/.test(name || '');   // a sheet of an early design
+  /** One of the project's pictures. A design's sheets are kept on the device: a new sync gives them new names. */
+  function getPhoto(name) {
+    const ask = () => picCall('apiPhoto', BOOT.token, state.project.folderId, name);
+    return !ofVersion(name) ? ask() : picStore.get('pic:' + name).then(hit => hit || ask().then(src => { if (src) picStore.put('pic:' + name, src); return src; }));
+  }
   function sentPhoto(name) {
     if (state.photoCache[name]) return Promise.resolve(state.photoCache[name]);
-    return picCall('apiPhoto', BOOT.token, state.project.folderId, name).then(src => { if (!src) throw new Error('The picture didn\'t load. Try again.'); state.photoCache[name] = src; return src; });
+    return getPhoto(name).then(src => { if (!src) throw new Error('The picture didn\'t load. Try again.'); state.photoCache[name] = src; return src; });
   }
   function isSent(image) { return !!image && !/^(https?|data):/i.test(image); }
 
@@ -11031,10 +11126,10 @@ function bdSendToSelections(base, token, toApp) {
       holder.replaceChildren(img);
     };
     holder.replaceChildren(el('div', { class: 'spinner' }));
-    const small = thumbFor(image).then(r => { if (r && r.src) put(r.src, 1); }).catch(() => {});
+    const small = (ofVersion(image) ? Promise.resolve(null) : thumbFor(image)).then(r => { if (r && r.src) put(r.src, 1); }).catch(() => {});
     const full = /^https?:\/\//i.test(image) ? webPicture(image)
       : state.photoCache[image] ? Promise.resolve(state.photoCache[image])
-        : picCall('apiPhoto', BOOT.token, folderId, image).then(src => { if (src) state.photoCache[image] = src; return src; });
+        : getPhoto(image).then(src => { if (src) state.photoCache[image] = src; return src; });
     full.then(src => { if (src) put(src, 2); }).catch(() => {}).then(() => small)
       .then(() => { if (!shown) none('The picture didn\'t load'); });
   }
@@ -13064,6 +13159,13 @@ function bdSendToSelections(base, token, toApp) {
   /** The guide for this link: [heading, [steps], pictures of how it's done]. Only what's on for them. */
   function helpText() {
     const p = state.project || {}, team = state.role === 'team', owner = state.role === 'owner', has = (key, there) => team || (may(key) && there !== false);
+    const versions = !!(p.stage || {}).early || !!(p.concepts && p.concepts.options.some(o => o.version));
+    if (earlyOnly() && !team) return [
+      ['Getting started', ['Your link is your way in. There\'s no password, so keep it private.', 'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.', 'Tap Refresh at the top to get the latest.']],
+      owner ? ['Looking at the designs', ['Each card is one design for your house. Open it to see its floor plans and elevations, and use + and − to zoom.', '“See two side by side” compares them. Use the lists at the top to change the design or the sheet.',
+        'If a design has a 3D model, tap “Walk through” to move around in it. It\'s a large download, so Wi‑Fi is best.', 'Tap a drawing to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.', 'Selections open here once the design is settled.']]
+        : ['What\'s here', ['Nothing yet: the design is still being worked out. Plans, selections and quantities show here when design development starts.']]
+    ];
     return [
       ['Getting started', [
         'Your link is your way in. There\'s no password, so keep it private.',
@@ -13095,9 +13197,11 @@ function bdSendToSelections(base, token, toApp) {
         '“Bring in one of my saved looks” copies one you kept from another house. It comes without a price or a render.', '“What owners can change, and where picks go” says which items each pick fills, and which parts the owners may swap. A swap can only be to the same part in another look.',
         'Turn on “Offer looks” when they\'re ready. Until then only your team sees them.', 'When the owners send one, approve it or send it back. An approved look comes in with Get Updates in Revit, and the builder\'s list follows.']
         : ['Tap Choose your look on the Overview, and open each one to see everything in it.', 'Where there\'s a list under a pick, you can change it. The rest goes with the look.', 'Tap “Choose this look” to send it. Ballew Designs looks it over and confirms the price.']],
-      !looking() && (team || !!(p.concepts && p.concepts.options.length)) && ['Design options', team ? ['Tap Design options on the Overview, then Add an option: a name, what\'s different, a rough budget, and its plans and pictures. Each page of a PDF comes in as a picture.',
+      team && ['Early designs from Revit', ['Save each version as its own Revit file, such as “Client SD-1” and “Client SD-2”, and run Ballew Studio Sync in each one. They all land in the same project.', 'A new design stays hidden until you open it and tap “Share it with the owners”. Syncing it again keeps its comments and favorites.',
+        'Each design has its own 3D link. Paste it in the sync window in Revit, or open the design here and tap “Add its 3D walk-through”.', 'Owners see only the designs, and builders see nothing yet, until you turn on Design Development on the Overview. Run the full sync from your DD file first.', 'After that the shared designs stay under “Earlier designs”, to look back at.']],
+      !looking() && (team || !!(p.concepts && p.concepts.options.length)) && [versions && !team ? conceptsTitle() : 'Design options', team ? ['Tap Design options on the Overview, then Add an option: a name, what\'s different, a rough budget, and its plans and pictures. Each page of a PDF comes in as a picture.',
         'Owners see an option once you tap “Share it with the owners”.', '“Go with this one” marks the one you\'re carrying on with. The others stay, with their dates and comments.']
-        : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
+        : p.concepts && p.concepts.locked ? ['Tap ' + conceptsTitle() + ' on the Overview to look back at the designs that came before, with their drawings and comments.'] : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
       has('electrical', !!p.electrical) && ['Electrical plan', ['Tap Electrical above the rooms for a whole floor, or open a room and tap its Electrical picture.', 'Tap a symbol to see what it is, how high it is and what it\'s for. Tap a switch to light up what it turns on.',
         'Tap a name in the key, such as Outlets, to hide or show them. Gray ones are existing.', mayAskDevice() && (team ? 'To ask about a device, tap it, then “Ask about this”, and choose the owners or the builder. Neither sees the other\'s questions. Mark one as settled when it\'s done.' : 'Want something moved or changed? Tap it, then “Ask about this”. Add a photo if it helps. Ballew Designs replies here.'),
         mayAskDevice() && 'An orange dot marks a device with an open question. The questions are listed under the plan.',
