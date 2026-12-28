@@ -944,7 +944,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-20532e8dad.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5479b186e7.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3923,7 +3923,7 @@ function bdSendToSelections(base, token, toApp) {
   // The project's main screens, always one tap apart.
   const NAV_VIEWS = /^(rooms|looks|concepts|planset|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
-    if (earlyOnly()) return null;   // the designs are the whole page
+    if (earlyOnly() || (view === 'rooms' && designFirst())) return null;   // the designs are the whole page
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
     if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
     if (looks() && looks().looks.length) items.push(['looks', state.role === 'team' ? 'Looks' : 'Your look']);
@@ -5833,8 +5833,27 @@ function bdSendToSelections(base, token, toApp) {
     if (team) main.appendChild(stageCard());
     if (all) conceptGrid(main, all, true);
     if (team) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an idea with your own pictures'));
+    if (designFirst() && state.project.stage.full) main.appendChild(el('button', { class: 'btn ghost', type: 'button', onclick: () => { state.fullPage = state.project.folderId; render(); window.scrollTo(0, 0); } }, 'See the rooms and selections from the full sync on ' + friendlyDate(state.project.generatedAt)));
     if (!team && canInstallApp()) main.appendChild(appCard());
     if (!team) main.appendChild(whoseLink());
+  }
+
+  /** A version saved after the full sync this page is from: the page still shows the older design. */
+  function newerDesign() {
+    const now = state.role === 'team' && !state.capture && !early() && !(state.project.stage || {}).on ? currentDesign() : null;
+    return now && Date.parse(now.at) > (Date.parse(state.project.generatedAt) || 0) ? now : null;
+  }
+  function newerCard(now) {
+    const project = state.project, theirs = concepts().options.find(o => o.version && o.shared);
+    return el('div', { class: 'card stagecard' }, cardIcon('compare'), el('div', { class: 'grow' }, el('div', { class: 'title' }, now.name + ' is newer than this page'),
+      el('div', { class: 'meta' }, 'The rooms and plans here are from the full sync on ' + friendlyDate(project.generatedAt) + '.')),
+      el('button', { class: 'btn primary', type: 'button', onclick: e => {
+        if (!confirm('Make ' + now.name + ' the current design for ' + projectTitle() + '? This becomes an early design: owners see only the designs you share' + (theirs ? '' : ' (none yet)') + ', and builders wait until you turn on Design Development. Nothing is deleted.')) return;
+        const b = e.currentTarget;
+        b.disabled = true;
+        call('apiSetStage', BOOT.token, project.folderId, false).then(() => readProject(project.folderId)).then(({ value }) => { if (state.project !== project) return; state.fullPage = ''; setProject(value); toast(now.name + ' is the current design.'); navTo('rooms'); })
+          .catch(err => { b.disabled = false; toast(errorText(err)); });
+      } }, 'Make ' + now.name + ' the current design'));
   }
 
   /** Team: whether owners have only the designs or the full page, and the switch. */
@@ -5844,7 +5863,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!confirm(on ? 'Turn on Design Development for ' + projectTitle() + '? Owners and builders get the full page: rooms, selections and plans. The designs stay, to look back at.' : 'Go back to showing only the designs? Owners and builders won\'t see the selections until you turn Design Development on again.')) return;
       const b = e.currentTarget;
       b.disabled = true;
-      call('apiSetStage', BOOT.token, project.folderId, on).then(() => readProject(project.folderId)).then(({ value }) => { if (state.project !== project) return; setProject(value); toast(on ? 'Design Development is on.' : 'Owners see only the designs now.'); navTo('rooms'); })
+      call('apiSetStage', BOOT.token, project.folderId, on).then(() => readProject(project.folderId)).then(({ value }) => { if (state.project !== project) return; state.fullPage = ''; setProject(value); toast(on ? 'Design Development is on.' : 'Owners see only the designs now.'); navTo('rooms'); })
         .catch(err => { b.disabled = false; toast(errorText(err)); });
     };
     if (!now.early) return el('button', { class: 'btn ghost', type: 'button', onclick: set(false) }, 'Go back to showing only the designs');
@@ -5854,12 +5873,18 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   function renderRooms(main) {
-    if (earlyOnly()) { renderEarly(main); return; }
+    if (earlyOnly() || designFirst()) { renderEarly(main); return; }
     const project = state.project;
     setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')]
       : []);
     visitingBanner(main);
-    if (early() && !state.capture) main.appendChild(stageCard());
+    if (early() && !state.capture) {
+      main.appendChild(el('div', { class: 'banner' }, 'Only your team sees this page. It\'s from the full sync on ' + friendlyDate(project.generatedAt) + '. ',
+        el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { state.fullPage = ''; render(); window.scrollTo(0, 0); } }, 'Back to the current design')));
+      main.appendChild(stageCard());
+    }
+    const newer = newerDesign();
+    if (newer) main.appendChild(newerCard(newer));
     const plans = planBand(), waiting = askBand();
     if (waiting && !state.capture) main.appendChild(waiting);
     if (plans && looking()) main.appendChild(plans);   // what a builder comes for: before the picture
@@ -6493,6 +6518,8 @@ function bdSendToSelections(base, token, toApp) {
   }
   /** Before design development. earlyOnly: this link has nothing but the designs (the team gets the full page once there's a full sync). */
   function early() { return !!(state.project && state.project.stage && state.project.stage.early); }
+  /** The team's own starting screen is the current design too, with the last full sync a tap away. */
+  function designFirst() { return early() && state.role === 'team' && !state.capture && state.fullPage !== state.project.folderId; }
   function earlyOnly() { return early() && !(state.role === 'team' && state.project.stage.full); }
   function conceptsTitle() { return 'Design options'; }
   /** The newest version from Revit this link may see: the main design until Design Development. Ideas added by hand never are. */
@@ -13223,8 +13250,10 @@ function bdSendToSelections(base, token, toApp) {
         '“Bring in one of my saved looks” copies one you kept from another house. It comes without a price or a render.', '“What owners can change, and where picks go” says which items each pick fills, and which parts the owners may swap. A swap can only be to the same part in another look.',
         'Turn on “Offer looks” when they\'re ready. Until then only your team sees them.', 'When the owners send one, approve it or send it back. An approved look comes in with Get Updates in Revit, and the builder\'s list follows.']
         : ['Tap Choose your look on the Overview, and open each one to see everything in it.', 'Where there\'s a list under a pick, you can change it. The rest goes with the look.', 'Tap “Choose this look” to send it. Ballew Designs looks it over and confirms the price.']],
+      team && ['Remodels: show only the scope of work', ['In Revit, open a floor plan and draw a scope box (View tab, Scope Box) around the part being renovated. In Properties, name it “Scope of Work”. Draw more than one if you need to: “Scope of Work 2”, and so on.',
+        'Check its height in an elevation or 3D view. It has to reach the floors you\'re working on, and stay off the ones you aren\'t.', 'Run Ballew Studio Sync. The window says how many rooms are in the scope, and only what\'s inside comes to this page: rooms, items, cabinets, outlets, framing and pictures. A room counts when at least half of it is in the box.', 'Picks outside the box aren\'t lost. They stay crossed out in the workbook, and come back if you make the box bigger or rename it and sync again. The sheets you print aren\'t changed.']],
       team && ['Early designs from Revit', ['Save each version as its own Revit file, such as “Client SD-1” and “Client SD-2”, and run Ballew Studio Sync in each one. They all land in the same project.', 'A new design stays hidden until you open it and tap “Share it with the owners”. Syncing it again keeps its comments and favorites.',
-        'The highest number is always the current design, such as SD-3. SD-1 and SD-2 move under Design options, with their drawings, comments and 3D links. Owners see the newest one you\'ve shared as current.', 'Each design has its own 3D link. Paste it in the sync window in Revit, or open the design here and tap “Add its 3D walk-through”.', 'Owners see only the designs, and builders see nothing yet, until you turn on Design Development on the Overview. Run the full sync from your DD file first.', 'After that the Design Development plans are the main design, and the shared versions stay under Design options, to look back at.']],
+        'The highest number is always the current design, such as SD-3. SD-1 and SD-2 move under Design options, with their drawings, comments and 3D links. Owners see the newest one you\'ve shared as current.', 'If a project had a full sync before its first version, its starting screen stays on that sync. Tap “Make SD-3 the current design” at the top of the Overview to switch. Nothing is deleted.', 'Each design has its own 3D link. Paste it in the sync window in Revit, or open the design here and tap “Add its 3D walk-through”.', 'Owners see only the designs, and builders see nothing yet, until you turn on Design Development on the Overview. Run the full sync from your DD file first.', 'After that the Design Development plans are the main design, and the shared versions stay under Design options, to look back at.']],
       !looking() && (team || !!(p.concepts && p.concepts.options.length)) && [versions && !team ? conceptsTitle() : 'Design options', team ? ['Tap Design options on the Overview, then Add an option: a name, what\'s different, a rough budget, and its plans and pictures. Each page of a PDF comes in as a picture.',
         'Owners see an option once you tap “Share it with the owners”.', '“Go with this one” marks the one you\'re carrying on with. The others stay, with their dates and comments.']
         : p.concepts && p.concepts.locked ? ['Tap ' + conceptsTitle() + ' on the Overview to look back at the designs that came before, with their drawings and comments.'] : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
