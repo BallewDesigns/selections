@@ -945,7 +945,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-1be7fbfa42.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-965307116e.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3360,7 +3360,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -3997,7 +3997,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'planset': return renderPlanSet(main, v);
       case 'sheet': return renderSheet(main, v);
       case 'elev': return renderElevation(main, v);
-      case 'designs': return renderDesigns(main);
+      case 'designs': return renderDesigns(main, v);
       case 'design': return renderDesign(main, v);
       case 'designedit': return renderDesignEdit(main, v);
       case 'walk': return renderWalk(main, v);
@@ -6552,13 +6552,15 @@ function bdSendToSelections(base, token, toApp) {
     const team = state.role === 'team', open = () => go({ view: 'concept', id: o.id }), pic = el('button', { class: 'lookrender sheet', type: 'button', 'aria-label': 'Open ' + o.name, onclick: open });
     if (o.pics.length) largePicture(o.pics[0].image, pic, o.name); else pic.appendChild(el('div', { class: 'meta' }, 'No drawings yet'));
     const theirs = team && !o.shared ? all.options.find(x => x.version && x.shared) : null;
+    const ways = el('div', { class: 'currentgo' }, el('button', { class: 'btn primary', type: 'button', onclick: open }, 'Open the drawings'), designWays(o));
+    whenCabinets(o.id, ways, list => ways.appendChild(el('button', { class: 'btn secondary', type: 'button', onclick: () => go(list.length === 1 ? { view: 'design', id: list[0].id, of: o.id } : { view: 'designs', of: o.id }) }, 'Cabinet rooms (' + list.length + ')')));
     return el('section', { class: 'currentdesign', 'aria-label': 'Current design' }, pic, el('div', { class: 'looktext' },
       el('div', null, el('span', { class: 'chip approved' }, 'Current design'), team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null, all.picked && all.picked.id === o.id ? el('span', { class: 'chip approved' }, 'Going with this one') : null,
         o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null),
       el('h2', { class: 'currentname' }, o.name), el('div', { class: 'meta' }, 'Saved ' + friendlyDate(o.at) + (o.says.length ? ' · ' + o.says.length + (o.says.length === 1 ? ' comment' : ' comments') : '')),
       o.note ? el('p', { class: 'pre' }, o.note) : null,
       team && !o.shared ? el('p', { class: 'hint' }, theirs ? 'Owners still see ' + theirs.name + ' as the current design until you share this one.' : 'Owners don\'t see a design yet. Open this one to share it.') : null,
-      el('div', { class: 'currentgo' }, el('button', { class: 'btn primary', type: 'button', onclick: open }, 'Open the drawings'), designWays(o)),
+      ways,
       o.rooms ? roomsLine(o) : null));
   }
 
@@ -6654,6 +6656,9 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('p', { class: 'hint' }, view.plan ? r.name + ' is highlighted. Tap another room to open it.' : 'The ceiling and nearest walls are cut away so you can see in. Colors and fixtures are as drawn, not final.'));
       zoomPicture(main, view.image, r.name + (view.plan ? ' on the floor plan' : ' in 3D'), view.plan ? stage => roomShapes(stage, rooms.filter(x => x.level === r.level && x.outline.length > 5), r, x => show({ room: x.id })) : null);
     }
+    const cab = el('div');
+    main.appendChild(cab);
+    whenCabinets(o.id, cab, list => { const here = list.filter(d => d['in'] === r.id); if (here.length) cab.append(el('h2', { class: 'section' }, 'Cabinets'), el('div', { class: 'elevstrip' }, here.map(designPicture))); });
     if (rooms.length > 1) main.appendChild(el('div', { class: 'currentgo' }, rooms.length < 3 ? null : el('button', { class: 'btn ghost', type: 'button', onclick: () => show({ room: rooms[(at + rooms.length - 1) % rooms.length].id }) }, '← ' + rooms[(at + rooms.length - 1) % rooms.length].name),
       el('button', { class: 'btn ghost', type: 'button', onclick: () => show({ room: rooms[(at + 1) % rooms.length].id }) }, rooms[(at + 1) % rooms.length].name + ' →')));
   }
@@ -6690,6 +6695,11 @@ function bdSendToSelections(base, token, toApp) {
     const ways = designWays(o);
     if (ways.length) main.appendChild(el('div', { class: 'currentgo' }, ways));
     if (o.rooms) main.appendChild(roomsLine(o));
+    if (o.version) {
+      const cab = el('div');
+      main.appendChild(cab);
+      whenCabinets(o.id, cab, list => cab.append(el('h2', { class: 'section' }, 'Cabinet rooms'), el('p', { class: 'hint' }, cabinetHint(o.id)), el('div', { class: 'elevstrip' }, list.map(designPicture))));
+    }
     v.pic = Math.min(v.pic || 0, Math.max(0, o.pics.length - 1));
     const pic = o.pics[v.pic], numbered = o.says.filter(s => o.pics.some(p => p.id === s.pic));
     if (o.pics.length > 1) main.appendChild(el('div', { class: 'seg' }, o.pics.map((p, n) => el('button', { class: n === v.pic ? 'on' : '', onclick: () => { v.pic = n; v.at = null; again(); } }, p.name || 'Picture ' + (n + 1)))));
@@ -8415,8 +8425,38 @@ function bdSendToSelections(base, token, toApp) {
 
   // ---- Rooms' designs (Casework Layout in Revit; designs.json). Only rooms whose rules this page has (DesignRules.html) are shown.
 
-  function roomDesigns() {
-    const d = state.project && state.project.designs;
+  // An early design (SD-2…) has cabinet rooms of its own, read when it's first opened. Those carry of: the design option they belong to.
+  const cabinetStore = new WeakMap();
+  function cabinets(of) {
+    const project = state.project, all = cabinetStore.get(project) || {};
+    cabinetStore.set(project, all);
+    if (!all[of]) {
+      const x = all[of] = { box: undefined };
+      x.load = call('apiVersionDesigns', BOOT.token, project.folderId, of).then(b => { if (b) b.designs.forEach(d => { d.of = of; }); x.box = b || null; });
+      x.load.catch(() => { delete all[of]; });
+    }
+    return all[of];
+  }
+  function designBox(of) { return (of ? cabinets(of).box : state.project && state.project.designs) || {}; }
+  function versionName(of) { const o = concepts() && concepts().options.find(x => x.id === of); return o ? o.name : ''; }
+  /** Fills the holder once a version's cabinet rooms are in. fill(designs) is only asked when there are some. */
+  function whenCabinets(of, holder, fill) {
+    const x = cabinets(of), put = () => { const list = roomDesigns(of); if (list.length) fill(list); };
+    if (x.box !== undefined) put(); else x.load.then(() => { if (holder.isConnected) put(); }).catch(() => { /* the drawings are still there; it's asked for again next time */ });
+  }
+  /** Shows that they're loading, then draws the page again. False: they're here, or the page isn't about a version. */
+  function cabinetsLoading(main, v) {
+    if (!v.of) return false;
+    const x = cabinets(v.of);
+    if (x.box !== undefined) return false;
+    const holder = el('div', { class: 'center' }, loadingLogo(), 'Loading the cabinet rooms…');
+    main.appendChild(holder);
+    x.load.then(() => { if (holder.isConnected) render(); }).catch(err => { if (holder.isConnected) holder.replaceChildren(retryBox(errorText(err))); });
+    return true;
+  }
+
+  function roomDesigns(of) {
+    const d = designBox(of);
     return ((d && d.designs) || []).filter(x => x && x.plan && (x.room === 'closet' || (Object.prototype.hasOwnProperty.call(BDRules.kitchen.ROOMS, x.room) && ((x.walls || []).length || (x.plan.runs || []).length))) && (x.room !== 'closet' || (x.walls || []).length));
   }
 
@@ -8432,7 +8472,7 @@ function bdSendToSelections(base, token, toApp) {
   /** A design read and laid out: { set, lays, choices }, or { problem }. */
   function layOut(design, plan) {
     try {
-      const choices = (state.project.designs.choices || {})[design.room] || {};
+      const choices = (designBox(design.of).choices || {})[design.room] || {};
       const closet = design.room === 'closet', R = closet ? BDRules.closet : BDRules.kitchen;
       const set = R.open(design, closet ? (choices.finishes || []).map(f => f.name) : choices, plan);
       return { set: set, lays: R.computeSet(set), choices: choices };
@@ -8443,13 +8483,13 @@ function bdSendToSelections(base, token, toApp) {
 
   /** What someone sent for this room that's still waiting for review in Revit. */
   function waitingDesign(design) {
-    const w = ((state.project.designs || {}).waiting || []).find(q => q.design === design.id);
+    const w = (designBox(design.of).waiting || []).find(q => q.design === design.id);
     return w && !(design.declined && design.declined.sentAt === w.at) ? w : null;
   }
 
   /** Changes not sent yet, kept on this device: { from, seen, plan }. Pass a value to keep it, null to forget it. */
   function designDraft(design, value) {
-    const key = 'bdDesign:' + state.project.folderId + ':' + design.id;
+    const key = 'bdDesign:' + state.project.folderId + ':' + (design.of ? design.of + ':' : '') + design.id;   // SD-2 starts as a copy of SD-1, so the same room is in both
     try {
       if (value === undefined) { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d && d.plan ? d : null; }
       if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key);
@@ -8457,7 +8497,7 @@ function bdSendToSelections(base, token, toApp) {
     return null;
   }
 
-  function mayDesign() { return !!state.project.canDesign && !looking(); }
+  function mayDesign(of) { return !!(of ? designBox(of).change : state.project.canDesign) && !looking(); }
 
   /** The drawings of a design's room: a wall from the front, and the room from above. */
   function drawFront(design, x, w, o) {
@@ -8478,7 +8518,7 @@ function bdSendToSelections(base, token, toApp) {
   function designPicture(design) {
     const sent = waitingDesign(design), x = layOut(design, sent && sent.plan), pic = el('div', { class: 'elevpic' });
     pic.appendChild(x.problem ? el('span', { class: 'meta' }, 'No picture') : drawFront(design, x, bestWall(x), { px: 150, small: true }));
-    return el('button', { class: 'elevcard', onclick: () => go({ view: 'design', id: design.id }) }, pic, el('div', { class: 'elevname' }, (design.title || design.type) + (sent ? ' (sent)' : '')));
+    return el('button', { class: 'elevcard', onclick: () => go({ view: 'design', id: design.id, of: design.of }) }, pic, el('div', { class: 'elevname' }, (design.title || design.type) + (sent ? ' (sent)' : '')));
   }
 
   function designsCard() {
@@ -8487,16 +8527,23 @@ function bdSendToSelections(base, token, toApp) {
       el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Room designs'), el('div', { class: 'meta' }, n === 1 ? roomDesigns()[0].title : n + ' rooms, drawn to size')), el('span', { class: 'chev' }, '›'));
   }
 
-  function renderDesigns(main) {
-    setHeader('Room designs', projectTitle());
-    main.appendChild(el('div', { class: 'elevstrip outside', style: 'flex-wrap:wrap' }, roomDesigns().map(designPicture)));
+  function renderDesigns(main, v) {
+    setHeader(v.of ? 'Cabinet rooms' : 'Room designs', v.of ? versionName(v.of) : projectTitle());
+    if (cabinetsLoading(main, v)) return;
+    if (v.of) main.appendChild(el('p', { class: 'hint' }, cabinetHint(v.of)));
+    main.appendChild(el('div', { class: 'elevstrip outside', style: 'flex-wrap:wrap' }, roomDesigns(v.of).map(designPicture)));
+  }
+
+  function cabinetHint(of) {
+    return mayDesign(of) ? 'Tap a room to see it, or to try a different layout. Changes are for ' + versionName(of) + ' only.' : 'Tap a room to see each wall from the front and the room from above.';
   }
 
   /** One room's design to look at: a wall from the front, the room from above, and what each section is. */
   function renderDesign(main, v) {
-    const design = roomDesigns().find(d => d.id === v.id);
+    if (cabinetsLoading(main, v)) return;
+    const design = roomDesigns(v.of).find(d => d.id === v.id);
     if (!design) { back(); return; }
-    setHeader(design.title || design.type, [design.level, projectTitle()].filter(Boolean).join(' · '));
+    setHeader(design.title || design.type, [design.level, v.of ? versionName(v.of) : projectTitle()].filter(Boolean).join(' · '));
     const sent = waitingDesign(design), old = sent && v.old;
     let x = layOut(design, sent && !old ? sent.plan : null);
     if (sent) {
@@ -8509,8 +8556,8 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('p', { class: 'hint' }, 'The design ' + (design.declined.by || 'someone') + ' sent wasn\'t used. This is the layout in the plans.'));
     }
     if (x.problem) { main.appendChild(el('div', { class: 'error' }, x.problem)); return; }
-    if (mayDesign()) {
-      main.appendChild(el('button', { class: 'btn primary', style: 'margin:4px 0 12px', onclick: () => go({ view: 'designedit', id: design.id, wall: v.wall || 0 }) },
+    if (mayDesign(v.of)) {
+      main.appendChild(el('button', { class: 'btn primary', style: 'margin:4px 0 12px', onclick: () => go({ view: 'designedit', id: design.id, of: v.of, wall: v.wall || 0 }) },
         designDraft(design) ? 'Carry on with your changes' : 'Change this design'));
     }
     const w = Math.min(v.wall || 0, x.set.walls.length - 1), st = x.set.walls[w], lay = x.lays[w], names = x.choices.designs || [], fmt = BDRules.fmt;
@@ -8830,10 +8877,11 @@ function bdSendToSelections(base, token, toApp) {
    * the Revit tool's planner. Everything's kept on this device until it's sent, and nothing is built until it's accepted in Revit.
    */
   function renderDesignEdit(main, v) {
-    const design = roomDesigns().find(d => d.id === v.id);
-    if (!design || !mayDesign()) { back(); return; }
-    setHeader('Design ' + (design.title || design.type), [design.level, projectTitle()].filter(Boolean).join(' · '));
-    const closet = design.room === 'closet', C = closet ? BDRules.closet : BDRules.kitchen, fmt = BDRules.fmt, choices = (state.project.designs.choices || {})[design.room] || {};
+    if (cabinetsLoading(main, v)) return;
+    const design = roomDesigns(v.of).find(d => d.id === v.id);
+    if (!design || !mayDesign(v.of)) { back(); return; }
+    setHeader('Design ' + (design.title || design.type), [design.level, v.of ? versionName(v.of) : projectTitle()].filter(Boolean).join(' · '));
+    const closet = design.room === 'closet', C = closet ? BDRules.closet : BDRules.kitchen, fmt = BDRules.fmt, choices = (designBox(v.of).choices || {})[design.room] || {};
     const open = plan => C.open(design, closet ? (choices.finishes || []).map(f => f.name) : choices, plan);
     const sent = waitingDesign(design);
     const fresh = () => {
@@ -8996,10 +9044,10 @@ function bdSendToSelections(base, token, toApp) {
       if (!by) { toast('Please enter your name.'); name.focus(); return; }
       if (name) keepName(by);
       const project = state.project, words = sendButton.textContent;
+      const box = designBox(v.of);
       sendButton.disabled = true;
       sendButton.textContent = 'Sending…';
-      call('apiSendDesign', BOOT.token, project.folderId, design.id, k.from, C.save(k.set), k.seen, by, note.value.trim()).then(r => {
-        const box = project.designs;
+      call('apiSendDesign', BOOT.token, project.folderId, design.id, k.from, C.save(k.set), k.seen, by, note.value.trim(), v.of || '').then(r => {
         box.waiting = (box.waiting || []).filter(q => q.design !== design.id).concat(r);
         if (state.project === project) designDraft(design, null);
         toast('Sent for review.');
@@ -9015,7 +9063,7 @@ function bdSendToSelections(base, token, toApp) {
             : k.resumed ? 'These are your changes from before. They haven\'t been sent.' : 'You\'re starting from the design ' + sent.by + ' sent. Sending yours replaces it.',
         k.resumed ? el('div', null, el('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', onclick: () => { if (confirm('Start over? Your changes will be lost.')) { designDraft(design, null); v.work = fresh(); render(); } } }, 'Start over')) : null) : null,
       tabs, el('div', { class: 'designsheet' }, front, plan), tools, notes, section, ends, extra, whole,
-      el('div', { class: 'card dbox' }, el('div', { class: 'title' }, 'Send it'), el('div', { class: 'meta' }, state.role === 'team' ? 'It waits for you in Ballew Studio Sync. Nothing is built until you accept it there.' : 'Ballew Designs looks at it before anything changes in the plans.'),
+      el('div', { class: 'card dbox' }, el('div', { class: 'title' }, 'Send it'), el('div', { class: 'meta' }, state.role === 'team' ? 'It waits for you in Ballew Studio Sync' + (v.of ? ', in the Revit file for ' + versionName(v.of) : '') + '. Nothing is built until you accept it there.' : 'Ballew Designs looks at it before anything changes in the plans.'),
         name ? label('Your name', name) : null, label('Note', note), sendButton)
     ].filter(Boolean));
     if (newer) k.seen = sent ? sent.at : '';   // they've been told, so sending now is their choice
@@ -13316,7 +13364,7 @@ function bdSendToSelections(base, token, toApp) {
     if (earlyOnly() && !team) return [
       ['Getting started', ['Your link is your way in. There\'s no password, so keep it private.', 'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.', 'Tap Refresh at the top to get the latest.']],
       owner ? ['Looking at the designs', ['Your current design is at the top. Tap “Open the drawings” to see its floor plans and elevations, and use + and − to zoom.', 'Tap “Floor plan and rooms” to see which rooms are part of the project. Tap a room on the plan, or its picture, to see it in 3D.', '“Download the PDF” saves the drawings to your phone or computer, to keep or print.', 'Any other designs you\'ve been sent are below it, under Design options.', '“See two side by side” compares them. Use the lists at the top to change the design or the sheet.',
-        'If a design has a 3D model, tap “Walk through” to move around in it. It\'s a large download, so Wi‑Fi is best.', 'Tap a drawing to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.', 'Selections open here once the design is settled.']]
+        'If a design has a 3D model, tap “Walk through” to move around in it. It\'s a large download, so Wi‑Fi is best.', 'Tap a drawing to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.', may('designs') && ('If a design shows Cabinet rooms, tap one to see each wall from the front and the room from above.' + (p.canDesign ? ' Tap “Change this design” to try a layout, then send it. It\'s for that design only, and Ballew Designs looks at it first.' : '')), 'Selections open here once the design is settled.'].filter(Boolean)]
         : ['What\'s here', ['Nothing yet: the design is still being worked out. Plans, selections and quantities show here when design development starts.']]
     ];
     return [
@@ -13345,7 +13393,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
-        team && 'Owners can only look until you turn on “Can design” beside their name under Links.'].filter(Boolean)],
+        team && 'Owners can only look until you turn on “Can design” beside their name under Links.', team && versions && 'Early designs have cabinet rooms of their own. Open SD-1 or SD-2 and look under Cabinet rooms. A change sent there comes back only when you sync that design\'s own Revit file.'].filter(Boolean)],
       !looking() && (team || !!(p.looks && p.looks.looks.length)) && ['Choose your look', team ? ['For a house offered with a few finished looks. Tap Choose your look on the Overview, then Add a look: a name, the exterior render, a price and its picks.',
         '“Bring in one of my saved looks” copies one you kept from another house. It comes without a price or a render.', '“What owners can change, and where picks go” says which items each pick fills, and which parts the owners may swap. A swap can only be to the same part in another look.',
         'Turn on “Offer looks” when they\'re ready. Until then only your team sees them.', 'When the owners send one, approve it or send it back. An approved look comes in with Get Updates in Revit, and the builder\'s list follows.']
