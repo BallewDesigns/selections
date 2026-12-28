@@ -913,6 +913,9 @@
   .lookbig { min-height: 180px; border-radius: var(--radius); margin-bottom: 10px; } .lookbig img { max-width: 100%; max-height: 62vh; display: block; }
   .lookstrip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; background: #fff; } .lookstrip .pickpic { height: 46px; border-radius: 0; border: 0; }
   .looktext { padding: 12px 14px 14px; } .looktext .chip { margin: 6px 6px 0 0; } .lookprice { font-weight: 600; margin: 6px 0; }
+  .currentdesign { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card, #fff); margin: 14px 0; }
+  .currentdesign .lookrender { width: 100%; height: auto; min-height: 220px; padding: 0; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; } .currentdesign .lookrender img { height: auto; max-height: 62vh; }
+  .currentname { margin: 8px 0 2px; } .currentgo { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } .currentgo .btn { flex: 1 1 200px; margin: 0; }
   .pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 14px; } .pick { min-width: 0; overflow-wrap: anywhere; } .pick select { width: 100%; margin-top: 6px; }
   .pick.swapped .pickpic { outline: 3px solid var(--brand); outline-offset: 1px; }
   .pickpic { height: 110px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; } .pick .eyebrow { margin-top: 7px; }
@@ -941,7 +944,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-f979a80cf0.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-20532e8dad.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -5819,16 +5822,16 @@ function bdSendToSelections(base, token, toApp) {
   /** The house before design development: its designs, side by side, and nothing else. */
   function renderEarly(main) {
     const all = concepts(), team = state.role === 'team';
-    setHeader(projectTitle(), 'Designs', team ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')] : []);
+    setHeader(projectTitle(), 'Design', team ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')] : []);
     visitingBanner(main);
     const pic = el('div', { class: 'coverpic' }), cover = (state.project.pictures || {})[COVER];
     if (cover) loadPicture('apiCover', COVER).then(src => { if (src) pic.replaceChildren(el('img', { src: src, alt: 'Picture of the house' })); else pic.remove(); }).catch(() => pic.remove());
     main.appendChild(el('section', { class: 'cover', 'aria-label': projectTitle() }, cover || team ? el('div', { class: 'covertop' }, cover ? pic : el('div', { class: 'coverpic drawn' }, drawnHouse()), team ? changeCoverButton() : null) : null,
-      el('div', { class: 'coverbody' }, el('h1', { class: 'covername' }, projectTitle()), el('p', { class: 'hint' }, team ? 'The designs so far, one for each Revit file you sync. Owners see one once you share it.'
+      el('div', { class: 'coverbody' }, el('h1', { class: 'covername' }, projectTitle()), el('p', { class: 'hint' }, team ? 'The latest version is the main design, and the others are under Design options. Owners see one once you share it.'
         : !all ? 'The design is still being worked out. Selections, plans and quantities open here when Ballew Designs starts design development.'
-        : all.options.length ? 'The designs for your house so far. Open each one, mark your favorite, and leave comments on the drawings.' : 'Your first design will show here when Ballew Designs shares it with you.'))));
+        : all.options.length ? 'Your latest design is first. Open it to see the drawings and leave comments.' + (all.options.length > 1 ? ' The others are under Design options.' : '') : 'Your first design will show here when Ballew Designs shares it with you.'))));
     if (team) main.appendChild(stageCard());
-    if (all) conceptGrid(main, all);
+    if (all) conceptGrid(main, all, true);
     if (team) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an idea with your own pictures'));
     if (!team && canInstallApp()) main.appendChild(appCard());
     if (!team) main.appendChild(whoseLink());
@@ -6491,15 +6494,17 @@ function bdSendToSelections(base, token, toApp) {
   /** Before design development. earlyOnly: this link has nothing but the designs (the team gets the full page once there's a full sync). */
   function early() { return !!(state.project && state.project.stage && state.project.stage.early); }
   function earlyOnly() { return early() && !(state.role === 'team' && state.project.stage.full); }
-  function conceptsTitle() { const all = concepts(); return early() ? 'Designs' : all && all.locked && all.options.every(o => o.version) ? 'Earlier designs' : 'Design options'; }
+  function conceptsTitle() { return 'Design options'; }
+  /** The newest version from Revit this link may see: the main design until Design Development. Ideas added by hand never are. */
+  function currentDesign() { const all = concepts(); return (all && !all.locked && all.options.find(o => o.version)) || null; }
   const mineIs = f => f.mine || (!state.me && !!myName() && f.by === myName());
 
   function conceptsCard() {
     const all = concepts(), team = state.role === 'team';
     if (!all || (!team && !all.options.length)) return null;
-    const p = all.picked && all.options.find(o => o.id === all.picked.id), n = all.options.length;
+    const p = all.picked && all.options.find(o => o.id === all.picked.id), n = all.options.length, now = currentDesign();
     return el('button', { class: 'card', onclick: () => go({ view: 'concepts' }) }, cardIcon('compare'), el('div', { class: 'grow' }, el('div', { class: 'title' }, conceptsTitle()),
-      el('div', { class: 'meta' }, p ? 'Going with ' + p.name + (n > 1 ? '. ' + (n - 1) + ' more kept' : '') : all.locked && n ? n + (n === 1 ? ' design' : ' designs') + ' to look back at' : n ? n + (n === 1 ? ' idea' : ' ideas') + ' to look through' : 'Ideas to look through during schematic design')), el('span', { class: 'chev' }, '›'));
+      el('div', { class: 'meta' }, now ? 'Current design: ' + now.name + (n > 1 ? '. ' + (n - 1) + ' more to look back at' : '') : p ? 'Going with ' + p.name + (n > 1 ? '. ' + (n - 1) + ' more kept' : '') : all.locked && n ? n + (n === 1 ? ' design' : ' designs') + ' to look back at' : n ? n + (n === 1 ? ' idea' : ' ideas') + ' to look through' : 'Ideas to look through during schematic design')), el('span', { class: 'chev' }, '›'));
   }
 
   function renderConcepts(main) {
@@ -6507,21 +6512,39 @@ function bdSendToSelections(base, token, toApp) {
     if (!all) { back(); return; }
     setHeader(conceptsTitle(), projectTitle());
     main.appendChild(el('p', { class: 'hint' }, team ? 'Each idea with its plans, pictures and a rough budget. Owners see one once you share it.' : all.locked ? 'The designs that came before the one being built.' : 'Look through the ideas, mark your favorite and leave comments on the pictures.'));
-    conceptGrid(main, all);
+    conceptGrid(main, all, false);
     if (team) main.appendChild(el('button', { class: 'btn primary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an option'));
     if (team && state.project.stage && !early()) main.appendChild(stageCard());
   }
 
-  /** A card for each design, and the way to see two beside each other. */
-  function conceptGrid(main, all) {
-    const team = state.role === 'team', newest = all.options.filter(o => o.version).length > 1 ? all.options.find(o => o.version) : null;
-    if (all.options.length > 1) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptduo', a: all.options[0].id, b: all.options[1].id }) }, icon('compare'), 'See two side by side'));
+  /** The current design, large, with the way into its drawings and its own 3D model. */
+  function currentCard(o, all) {
+    const team = state.role === 'team', open = () => go({ view: 'concept', id: o.id }), pic = el('button', { class: 'lookrender sheet', type: 'button', 'aria-label': 'Open ' + o.name, onclick: open });
+    if (o.pics.length) largePicture(o.pics[0].image, pic, o.name); else pic.appendChild(el('div', { class: 'meta' }, 'No drawings yet'));
+    const theirs = team && !o.shared ? all.options.find(x => x.version && x.shared) : null;
+    return el('section', { class: 'currentdesign', 'aria-label': 'Current design' }, pic, el('div', { class: 'looktext' },
+      el('div', null, el('span', { class: 'chip approved' }, 'Current design'), team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null, all.picked && all.picked.id === o.id ? el('span', { class: 'chip approved' }, 'Going with this one') : null,
+        o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null),
+      el('h2', { class: 'currentname' }, o.name), el('div', { class: 'meta' }, 'Saved ' + friendlyDate(o.at) + (o.says.length ? ' · ' + o.says.length + (o.says.length === 1 ? ' comment' : ' comments') : '')),
+      o.note ? el('p', { class: 'pre' }, o.note) : null,
+      team && !o.shared ? el('p', { class: 'hint' }, theirs ? 'Owners still see ' + theirs.name + ' as the current design until you share this one.' : 'Owners don\'t see a design yet. Open this one to share it.') : null,
+      el('div', { class: 'currentgo' }, el('button', { class: 'btn primary', type: 'button', onclick: open }, 'Open the drawings'),
+        o.walk ? el('button', { class: 'btn secondary', type: 'button', onclick: () => go({ view: 'walk', concept: o.id }) }, icon('cube'), 'Walk through in 3D') : null)));
+  }
+
+  /** The current design first, then a card for each of the others, and the way to see two beside each other. heading: the page isn't called Design options already. */
+  function conceptGrid(main, every, heading) {
+    const team = state.role === 'team', now = currentDesign(), all = { picked: every.picked, options: every.options.filter(o => o !== now) };
+    if (now) main.appendChild(currentCard(now, every));
+    if (!all.options.length) return;
+    if (now || heading) main.appendChild(el('h2', { class: 'section' }, now && !heading ? 'Other designs' : 'Design options'));
+    if (every.options.length > 1) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptduo', a: every.options[0].id, b: every.options[1].id }) }, icon('compare'), 'See two side by side'));
     main.appendChild(el('div', { class: 'lookgrid' }, all.options.map(o => {
       const pic = el('div', { class: 'lookrender' + (o.version ? ' sheet' : '') }), picked = all.picked && all.picked.id === o.id;
       if (o.pics.length) largePicture(o.pics[0].image, pic, o.name); else pic.appendChild(el('div', { class: 'meta' }, 'No pictures yet'));
       return el('button', { class: 'lookcard' + (picked ? ' chosen' : ''), onclick: () => go({ view: 'concept', id: o.id }) }, pic, el('div', { class: 'looktext' },
         el('div', { class: 'title' }, o.name), o.budget ? el('div', { class: 'lookprice' }, o.budget) : null, el('div', { class: 'meta' }, friendlyDate(o.at) + (o.says.length ? ' · ' + o.says.length + (o.says.length === 1 ? ' comment' : ' comments') : '')),
-        picked ? el('span', { class: 'chip approved' }, 'Going with this one') : null, o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, o === newest && !picked ? el('span', { class: 'chip' }, 'Latest') : null, o.walk ? el('span', { class: 'chip' }, '3D') : null, team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null));
+        picked ? el('span', { class: 'chip approved' }, 'Going with this one') : null, o.favorites.length ? el('span', { class: 'chip sent' }, '★ ' + o.favorites.map(f => f.by).join(', ')) : null, o.walk ? el('span', { class: 'chip' }, '3D') : null, team && !o.shared ? el('span', { class: 'chip' }, 'Not shared') : null));
     })));
   }
 
@@ -6534,6 +6557,9 @@ function bdSendToSelections(base, token, toApp) {
     const shareIt = e => saveConcepts(e.currentTarget, null, call('apiShareConcept', BOOT.token, folderId, o.id, !o.shared), () => { toast(o.shared ? 'The owners don\'t see it any more.' : 'The owners can see it now.'); again(); });
     if (team && !o.shared) main.appendChild(el('div', { class: 'banner' }, 'Only your team sees this one. ', el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: shareIt }, 'Share it with the owners')));
     if (all.options.length > 1) main.appendChild(el('div', { class: 'seg', role: 'tablist' }, all.options.map(x => el('button', { class: x === o ? 'on' : '', role: 'tab', 'aria-selected': String(x === o), onclick: () => { Object.assign(v, { id: x.id, at: null }); again(); } }, x.name))));
+    const now = currentDesign();
+    if (now === o) main.appendChild(el('p', null, el('span', { class: 'chip approved' }, 'Current design')));
+    else if (now && o.version) main.appendChild(el('div', { class: 'banner' }, 'This is an earlier design. ', el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { Object.assign(v, { id: now.id, pic: 0, at: null }); again(); } }, 'See the current one, ' + now.name)));
     if (picked) main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, 'Going with this one'), el('div', { class: 'meta' }, 'Picked ' + friendlyDate(all.picked.at) + ' by ' + all.picked.by)));
     v.pic = Math.min(v.pic || 0, Math.max(0, o.pics.length - 1));
     const pic = o.pics[v.pic], numbered = o.says.filter(s => o.pics.some(p => p.id === s.pic));
@@ -13162,7 +13188,7 @@ function bdSendToSelections(base, token, toApp) {
     const versions = !!(p.stage || {}).early || !!(p.concepts && p.concepts.options.some(o => o.version));
     if (earlyOnly() && !team) return [
       ['Getting started', ['Your link is your way in. There\'s no password, so keep it private.', 'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.', 'Tap Refresh at the top to get the latest.']],
-      owner ? ['Looking at the designs', ['Each card is one design for your house. Open it to see its floor plans and elevations, and use + and − to zoom.', '“See two side by side” compares them. Use the lists at the top to change the design or the sheet.',
+      owner ? ['Looking at the designs', ['Your current design is at the top. Tap “Open the drawings” to see its floor plans and elevations, and use + and − to zoom.', 'Any other designs you\'ve been sent are below it, under Design options.', '“See two side by side” compares them. Use the lists at the top to change the design or the sheet.',
         'If a design has a 3D model, tap “Walk through” to move around in it. It\'s a large download, so Wi‑Fi is best.', 'Tap a drawing to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.', 'Selections open here once the design is settled.']]
         : ['What\'s here', ['Nothing yet: the design is still being worked out. Plans, selections and quantities show here when design development starts.']]
     ];
@@ -13198,7 +13224,7 @@ function bdSendToSelections(base, token, toApp) {
         'Turn on “Offer looks” when they\'re ready. Until then only your team sees them.', 'When the owners send one, approve it or send it back. An approved look comes in with Get Updates in Revit, and the builder\'s list follows.']
         : ['Tap Choose your look on the Overview, and open each one to see everything in it.', 'Where there\'s a list under a pick, you can change it. The rest goes with the look.', 'Tap “Choose this look” to send it. Ballew Designs looks it over and confirms the price.']],
       team && ['Early designs from Revit', ['Save each version as its own Revit file, such as “Client SD-1” and “Client SD-2”, and run Ballew Studio Sync in each one. They all land in the same project.', 'A new design stays hidden until you open it and tap “Share it with the owners”. Syncing it again keeps its comments and favorites.',
-        'Each design has its own 3D link. Paste it in the sync window in Revit, or open the design here and tap “Add its 3D walk-through”.', 'Owners see only the designs, and builders see nothing yet, until you turn on Design Development on the Overview. Run the full sync from your DD file first.', 'After that the shared designs stay under “Earlier designs”, to look back at.']],
+        'The highest number is always the current design, such as SD-3. SD-1 and SD-2 move under Design options, with their drawings, comments and 3D links. Owners see the newest one you\'ve shared as current.', 'Each design has its own 3D link. Paste it in the sync window in Revit, or open the design here and tap “Add its 3D walk-through”.', 'Owners see only the designs, and builders see nothing yet, until you turn on Design Development on the Overview. Run the full sync from your DD file first.', 'After that the Design Development plans are the main design, and the shared versions stay under Design options, to look back at.']],
       !looking() && (team || !!(p.concepts && p.concepts.options.length)) && [versions && !team ? conceptsTitle() : 'Design options', team ? ['Tap Design options on the Overview, then Add an option: a name, what\'s different, a rough budget, and its plans and pictures. Each page of a PDF comes in as a picture.',
         'Owners see an option once you tap “Share it with the owners”.', '“Go with this one” marks the one you\'re carrying on with. The others stay, with their dates and comments.']
         : p.concepts && p.concepts.locked ? ['Tap ' + conceptsTitle() + ' on the Overview to look back at the designs that came before, with their drawings and comments.'] : ['Tap Design options on the Overview, and open each idea to see its plans and pictures. “See two side by side” compares them.', 'Tap a picture to pin a comment to that spot, or write one below.', 'Tap “Mark as my favorite” on the one you like best. You can move it any time.']],
