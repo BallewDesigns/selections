@@ -945,7 +945,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-965307116e.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-dedc0dbe9e.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1479,7 +1479,7 @@ const BDRules = (() => {
         if (c.type === 1) return { what: 'Corner', width: c.width, side: side };
         if (c.type === 2) return { what: 'Blind', width: c.width, side: side };
         if (touch) return info['touchFiller' + side] ? { what: 'WallFiller', width: 3, side: side } : null;
-        if (info['side' + side]) return st.wallFiller > 0 ? { what: 'WallFiller', width: st.wallFiller, side: side } : null;
+        if (info['side' + side] && !(T.builtin && !joint(info, side) && st['gap' + side] > 0.5)) return st.wallFiller > 0 ? { what: 'WallFiller', width: st.wallFiller, side: side } : null;
         if (free && st.waterfall) return { what: 'EndPanel', width: TOP, side: side };
         return st.endPanels ? { what: 'EndPanel', width: PANEL, side: side } : null;
       };
@@ -2287,7 +2287,7 @@ const BDRules = (() => {
         inf.jointL = inf.jointR = null;
         if (!isFree(st)) return;
         inf.sideL = inf.sideR = inf.touchL = inf.touchR = false;
-        if (st.run === 2 && st.spot) inf.frame = st.spot.slice();
+        if (st.run === 2 && st.spot) inf.frame = (st.spot = squared(set, st.spot, st.length)).slice();
       });
       set.joints.forEach((own, i) => {
         if (W[i + 1].run === 1 && !isFree(W[i])) I[i + 1].frame = peninsulaFrame(I[i].frame, W[i], W[i + 1], true);
@@ -2372,6 +2372,19 @@ const BDRules = (() => {
       }));
       return d;
     }
+    /** An island always stands square to the kitchen's walls: its place, turned about its middle when it's out. */
+    function squared(set, f, length) {
+      const at = set.walls.findIndex(w => !isFree(w));
+      if (at < 0) return f;
+      const ax = set.infos[at].frame[2], ay = set.infos[at].frame[3];
+      let b = [ax, ay];
+      [[-ay, ax], [-ax, -ay], [ay, -ax]].forEach(q => { if (q[0] * f[2] + q[1] * f[3] > b[0] * f[2] + b[1] * f[3]) b = q; });
+      const [bx, by] = b, off = Math.atan2(Math.abs(f[2] * by - f[3] * bx), f[2] * bx + f[3] * by) * 180 / Math.PI;
+      if (off <= 0.001) return f;
+      const turn = f[2] * f[5] - f[3] * f[4] >= 0 ? 1 : -1, mx = f[0] + f[2] * length / 2, my = f[1] + f[3] * length / 2;
+      return [mx - bx * length / 2, my - by * length / 2, bx, by, -by * turn, bx * turn];
+    }
+
     function clearances(set, lays) {
       const feet = lays.map((l, i) => footprint(l, set.infos[i].frame)), gap = (xs, ys) => Math.min(...xs.map(a => Math.min(...ys.map(b => distance(a, b)))));
       lays.forEach((lay, w) => {
@@ -2831,6 +2844,8 @@ const BDDraw = (() => {
     if (info.sideR && !free && !o.bare) box(L, 0, L + 6, H + 4, s.wall, null);
     [[0, st.gapL, info.jointL, w - 1], [L - st.gapR, L, info.jointR, w + 1]].forEach(([a, b, j, other]) => {
       if (b - a <= 0.05 || free) return;
+      // open wall beside built-ins that stand away from the end
+      if (R.ROOMS[st.room].builtin && !j && !(a < 0.01 ? info.touchL : info.touchR)) return;
       box(a, 0, b, H, '#f1f0f4', null);
       if (!o.small) s.text(j && set.walls[other] ? R.runName(set, other).toLowerCase() : 'existing', (a + b) / 2, -(st.baseHeight + 1.5 + st.upperBottom) / 2 + s.fs * 0.35, { fill: GRAY, turn: b - a < s.fs * 5 });
     });
