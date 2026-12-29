@@ -945,7 +945,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-14374f56dd.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-6dbdde5655.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1365,14 +1365,15 @@ const BDRules = (() => {
       builtin: { name: 'Built-in', builtin: true, baseHeight: BASE_H, baseDepth: 18, round3: false, kinds: [0, 14, 6, 1, 16, 3, 5, 2, 4, 9, 10, 12, 7, 8] }
     };
     const type = st => ROOMS[st.room];
-    const wallsOnly = st => !!(type(st).vanity || type(st).builtin);
+    /** Peninsulas and islands are for kitchens and built-ins (a basement bar). */
+    const wallsOnly = st => !!type(st).vanity || (!!type(st).builtin && st.room !== 'builtin');
     const isFree = st => st.run !== 0;
 
     const newCorner = o => Object.assign({ type: 0, width: 36, legB: 36, blind: 27, upper: true, upperWidth: 24, upperLegB: 24 }, o);
     const newRun = room => ({
       construction: 2, doorStyle: 'Kitchen Front - Shaker', frontMaterial: 'Kitchen - White Paint', counterMaterial: 'Kitchen - White Quartz', faucetMaterial: 'Kitchen - Brushed Nickel', applianceFinish: 'Stainless, Brushed Stainless', doorPull: 1, drawerPull: 1,
       toeKick: true, upperHeight: 30, upperDepth: 12, upperBottom: 54, hoodTop: 96, splash: 1, wallFiller: 1.5, endPanels: true, round3: ROOMS[room].round3, crown: false,
-      crownProfile: 'Crown 3 1/4"', lightRail: false, lightRailProfile: 'Panel Moulding 1"', room: room, baseHeight: ROOMS[room].baseHeight, baseDepth: ROOMS[room].baseDepth,
+      crownProfile: 'Crown 3 1/4"', lightRail: false, lightRailProfile: 'Panel Moulding 1"', room: room, baseHeight: ROOMS[room].baseHeight, baseDepth: ROOMS[room].baseDepth, islandDepth: BASE_D,
       float: 0, mirrorStyle: 2, lightStyle: 1, fixture: '', towel: 0, towelRight: true, oneMirror: false, oneLight: false, seatHeight: 18, valet: 0, showOpen: false,
       length: 156, gapL: 0, gapR: 0, align: 0, units: [], separateUppers: false, uppers: [], run: 0, back: 2, overhang: 12, waterfall: false, offset: 0, spot: null,
       cornerL: newCorner(), cornerR: newCorner()
@@ -1380,8 +1381,13 @@ const BDRules = (() => {
     const VANITY = ['float', 'mirrorStyle', 'lightStyle', 'fixture', 'towel', 'towelRight', 'oneMirror', 'oneLight'], BUILTIN = ['seatHeight', 'valet', 'showOpen'];
     /** Settings of the whole room, the same on every run. */
     const WHOLE = ['construction', 'doorStyle', 'frontMaterial', 'counterMaterial', 'faucetMaterial', 'applianceFinish', 'doorPull', 'drawerPull', 'toeKick', 'upperHeight', 'upperDepth', 'upperBottom', 'hoodTop', 'splash',
-      'wallFiller', 'endPanels', 'round3', 'crown', 'crownProfile', 'lightRail', 'lightRailProfile', 'room', 'baseHeight', 'baseDepth'].concat(VANITY, BUILTIN);
-    const copyWhole = (from, to) => { if (from !== to) WHOLE.forEach(k => { to[k] = from[k]; }); };
+      'wallFiller', 'endPanels', 'round3', 'crown', 'crownProfile', 'lightRail', 'lightRailProfile', 'room', 'baseHeight', 'baseDepth', 'islandDepth'].concat(VANITY, BUILTIN);
+    /** An island among built-ins has a depth of its own; a peninsula shares a corner cabinet with its wall, so it's as deep as the wall. */
+    const ownDepth = st => st.run === 2 && st.room === 'builtin';
+    const copyWhole = (from, to) => {
+      if (from !== to) WHOLE.forEach(k => { if (k !== 'baseDepth' || !ownDepth(from)) to[k] = from[k]; });
+      if (ownDepth(to)) to.baseDepth = to.islandDepth;
+    };
     const copyRun = st => Object.assign({}, st, {
       units: st.units.map(u => Object.assign({}, u)), uppers: st.uppers.map(u => Object.assign({}, u)), spot: st.spot && st.spot.slice(),
       cornerL: Object.assign({}, st.cornerL), cornerR: Object.assign({}, st.cornerR)
@@ -1521,7 +1527,7 @@ const BDRules = (() => {
         leftover = 0;
       } else if (leftover > 0 && n > 0 && units[n - 1].kind === K.vanity && !sr && st.cornerR.type === 0) leftover = 0;   // the wall past the last vanity stays open
       // a vanity (or a built-in with every width set) shorter than its wall stops short with an open right end
-      if ((T.vanity || (T.builtin && autos === 0)) && leftover > 6 && st.cornerR.type === 0 && !joint(info, 'R')) {
+      if ((T.vanity || (T.builtin && autos === 0 && !free)) && leftover > 6 && st.cornerR.type === 0 && !joint(info, 'R')) {
         leftover += wide(sr);
         sr = st.endPanels ? { what: 'EndPanel', width: PANEL, side: 'R' } : null;
         leftover -= wide(sr);
@@ -2294,7 +2300,7 @@ const BDRules = (() => {
         if (k === K.cooler && !near(w, 15, 0.01 + 1e-12) && !near(w, 24, 0.01 + 1e-12)) warn(is + 'undercounter refrigerators are 15" or 24".');
         if (hasBookcase(st, u) && w < 12 - 0.01) err(is + 'a bookcase over it needs 12".');
         if (type(st).builtin && st.baseDepth < 24 - 0.01 && ((k === K.sink && u.product != null) || [K.cooktop, K.dishwasher, K.cooler, K.range, K.fridge].includes(k)))
-          warn(name + ' needs cabinets 24" deep; these are ' + fmt(st.baseDepth) + '. Change the cabinet depth.');
+          warn(name + ' needs cabinets 24" deep; these are ' + fmt(st.baseDepth) + '. Change the ' + (ownDepth(st) ? 'island' : 'cabinet') + ' depth.');
         if (type(st).builtin && st.baseHeight < BASE_H - 0.01 && [K.dishwasher, K.cooler, K.range].includes(k)) warn(name + ' needs a counter 36" high; this one is ' + fmt(st.baseHeight + TOP) + '.');
         if (k === K.ironing && w < 15 - 0.01) err(is + 'the cabinet is 15".');
         if (k === K.washer) {
@@ -2309,7 +2315,7 @@ const BDRules = (() => {
         if (k === K.range && ![24, 30, 36, 48, 60].some(v => near(w, v, 0.01))) warn(is + 'ranges are 24", 30", 36", 48" or 60".');
         if (k === K.fridge && (w < 24 - 0.01 || w > 48.01)) warn(is + 'refrigerators are 24" to 48".');
         const [l, r] = landing(lay, s), hi = Math.max(l, r), lo = Math.min(l, r), has = ' (has ' + fmt(l) + ' and ' + fmt(r) + ').';
-        if (k === K.sink && !wallsOnly(st) && (hi < 24 - 0.01 || lo < 18 - 0.01)) warn('Guideline: ' + name + ' wants 24" of counter on one side and 18" on the other' + has);
+        if (k === K.sink && !type(st).vanity && !type(st).builtin && (hi < 24 - 0.01 || lo < 18 - 0.01)) warn('Guideline: ' + name + ' wants 24" of counter on one side and 18" on the other' + has);
         if ((k === K.cooktop || k === K.range) && (hi < 15 - 0.01 || lo < 12 - 0.01)) warn('Guideline: ' + name + ' wants 12" of counter on one side and 15" on the other' + has);
         if (k === K.fridge && hi < 15 - 0.01) warn('Guideline: ' + name + ' wants 15" of counter beside its handle side (has ' + fmt(hi) + ').');
       });
@@ -2350,7 +2356,7 @@ const BDRules = (() => {
 
     /** Every run. The far wall at each corner starts at the corner's leg, and its uppers where the corner's upper ends. */
     function computeSet(set) {
-      const W = set.walls, I = set.infos, st0 = W[0], D = st0.baseDepth, cF = st0.construction === 1 ? 0 : PANEL;
+      const W = set.walls, I = set.infos, st0 = W[0], D = ownDepth(st0) ? st0.islandDepth : st0.baseDepth, cF = st0.construction === 1 ? 0 : PANEL;
       W.forEach((st, w) => {
         const inf = I[w];
         copyWhole(st0, st);
@@ -2396,7 +2402,7 @@ const BDRules = (() => {
         const p = W[i].run === 1 ? i : W[i + 1].run === 1 ? i + 1 : -1, k = p === i ? i + 1 : i;
         if (p < 0 || isFree(W[k])) return;
         if ((p > k ? I[k].sideR : I[k].sideL) && W[p].offset < D)
-          lays[p].warnings.push(runName(set, k) + ' ends at a side wall here, so this peninsula would stand against it. Click that wall as part of the kitchen ' +
+          lays[p].warnings.push(runName(set, k) + ' ends at a side wall here, so this peninsula would stand against it. Click that wall as part of the design ' +
             'instead (an L), or set how far in from the end of the wall the peninsula sits.');
       });
       return lays;
@@ -2491,9 +2497,15 @@ const BDRules = (() => {
       copyWhole(set.walls[0], st);
       return Object.assign(st, more);
     }
+    /** Built-ins often stop short of the end of their wall: how far in a peninsula goes to join the cabinets where they stand (36" is its corner cabinet). */
+    function openAt(wall, info, atLeft) {
+      const gap = atLeft ? wall.gapL : wall.gapR, own = wall.units.some(u => unitWidth(u) == null) ? [] : compute(wall, info).slots.filter(s => s.what === 'Unit');
+      return own.length ? r16(Math.max(0, (atLeft ? Math.min(...own.map(s => s.u0)) : wall.length - Math.max(...own.map(s => s.u1))) - 36)) : gap;
+    }
     /** Adds a peninsula 84" long at the left or right end of the walls; returns its index. */
     function addPeninsula(set, atLeft) {
       const st = freeRun(set, 1, { length: 84 }), at = atLeft ? 0 : chain(set), wall = set.walls[atLeft ? 0 : at - 1], side = atLeft ? 'L' : 'R';
+      if (type(wall).builtin) st.offset = openAt(wall, set.infos[atLeft ? 0 : at - 1], atLeft);
       set.walls.splice(at, 0, st);
       set.infos.splice(at, 0, newInfo());
       set.joints.splice(atLeft ? 0 : at - 1, 0, atLeft ? 1 : 0);
@@ -2529,7 +2541,7 @@ const BDRules = (() => {
     const names = v => list(v).map(x => (isObject(x) ? text(x.name) : text(x)));
     const offered = (value, on) => names(on).find(n => n.toLowerCase() === text(value).toLowerCase()) || null;
     const NUMBERS = {   // the least and most each setting can be
-      upperDepth: [9, 30], upperBottom: [40, 84], hoodTop: [78, 144], baseHeight: [24, 42], baseDepth: [9, 36], seatHeight: [12, 24], float: [0, 24], wallFiller: [0, 6]
+      upperDepth: [9, 30], upperBottom: [40, 84], hoodTop: [78, 144], baseHeight: [24, 42], baseDepth: [9, 36], islandDepth: [9, 36], seatHeight: [12, 24], float: [0, 24], wallFiller: [0, 6]
     };
     const WHOLES = { construction: [1, 3], doorPull: [1, PULLS], drawerPull: [1, PULLS], splash: [0, 2], mirrorStyle: [1, 3], lightStyle: [0, 3], towel: [0, 3], valet: [0, 2], upperHeight: [12, 60] };
     const SWITCHES = ['toeKick', 'endPanels', 'round3', 'crown', 'lightRail', 'showOpen', 'towelRight', 'oneMirror', 'oneLight'];
@@ -2635,7 +2647,7 @@ const BDRules = (() => {
       if (text(p.room) !== room) throw new Error('This design is for another kind of room.');
       if (!order.length || order.length !== runs.length || order.some(o => !['W', 'P', 'I'].includes(o))) throw new Error('The design is incomplete.');
       if (order.filter(o => o === 'W').length !== walls.length) throw new Error('The walls of this room have changed since this was designed.');
-      if (ROOMS[room].vanity || ROOMS[room].builtin ? order.some(o => o !== 'W') : false) throw new Error('This kind of room has no peninsulas or islands.');
+      if (wallsOnly({ room: room }) && order.some(o => o !== 'W')) throw new Error('This kind of room has no peninsulas or islands.');
       if (order.length > 10 || !/^P?W*P?I*$/.test(all) || (all.includes('P') && !all.includes('W'))) throw new Error('This design\'s walls, peninsulas and islands can\'t be built in this order.');
       const pens = order.filter(o => o === 'P').length, res = { walls: [], infos: [], joints: [], obstacles: list(design.obstacles) };
       order.forEach((k, i) => {
@@ -2665,7 +2677,7 @@ const BDRules = (() => {
       return {
         format: FORMAT, room: set.walls[0].room, order: set.walls.map(w => 'WPI'[w.run]), joints: set.joints.slice(),
         runs: set.walls.map(st => {
-          const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin)).concat('length', 'gapL', 'gapR', 'separateUppers', type(st).vanity ? 'align' : []));
+          const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin) && (k !== 'islandDepth' || st.room === 'builtin')).concat('length', 'gapL', 'gapR', 'separateUppers', type(st).vanity ? 'align' : []));
           if (type(st).vanity) o.vanityFaucets = true;   // its sinks say which faucet they have
           o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet', 'at', 'hoodProduct']));
           o.uppers = st.uppers.map(u => pick(u, ['kind', 'width', 'layout', 'depth', 'product']));
@@ -8941,9 +8953,9 @@ function bdSendToSelections(base, token, toApp) {
     }
     /** Where a new island fits, [spot, length]: in front of the longest wall it can, working side to the wall, with a 42" aisle. Null if there's no room. */
     function islandSpot() {
-      const S = set(), D = S.walls[0].baseDepth + 1, walls = S.walls.map((x, i) => i).filter(i => !R.isFree(S.walls[i])).sort((x, y) => S.walls[y].length - S.walls[x].length);
+      const S = set(), D = S.walls[0].baseDepth + 1, own = (room.builtin ? S.walls[0].islandDepth : S.walls[0].baseDepth) + 1, walls = S.walls.map((x, i) => i).filter(i => !R.isFree(S.walls[i])).sort((x, y) => S.walls[y].length - S.walls[x].length);
       for (const long of [84, 72, 60, 48]) for (const i of walls) for (const along of [0, -24, 24, -48, 48]) {
-        const f = S.infos[i].frame, u = (S.walls[i].length + long) / 2 + along, v = 2 * D + 42, spot = [f[0] + f[2] * u + f[4] * v, f[1] + f[3] * u + f[5] * v, -f[2], -f[3], -f[4], -f[5]];
+        const f = S.infos[i].frame, u = (S.walls[i].length + long) / 2 + along, v = D + own + 42, spot = [f[0] + f[2] * u + f[4] * v, f[1] + f[3] * u + f[5] * v, -f[2], -f[3], -f[4], -f[5]];
         const at = R.addIsland(S, spot, long), fits = !R.computeSet(S)[at].errors.length;
         R.removeRun(S, at);
         if (fits) return [spot, long];
@@ -8952,7 +8964,7 @@ function bdSendToSelections(base, token, toApp) {
     }
     function more() {
       const S = set(), at = R.peninsulaEnds(S), n = S.joints.length, walls = S.walls.some(x => !R.isFree(x));
-      if (room.vanity || room.builtin || C.islands === false || !walls) return null;
+      if (R.wallsOnly(S.walls[0]) || C.islands === false || !walls) return null;
       const pen = left => change(() => b.toRun(R.addPeninsula(S, left)));
       return [title('Peninsulas and islands'), el('div', { class: 'dtools', style: 'margin:10px 0 0' },
         at[0] ? b.tool('Add a peninsula at the left end of ' + lower(nameOf(0)), () => pen(true)) : null, at[1] ? b.tool('Add a peninsula at the right end of ' + lower(nameOf(n)), () => pen(false)) : null,
@@ -8981,7 +8993,8 @@ function bdSendToSelections(base, token, toApp) {
           b.label('Upper cabinets', valued([30, 36, 42], st.upperHeight, v => inches(v) + ' tall', v => all('upperHeight', v))), b.label('Upper depth', valued([12, 15, 24], st.upperDepth, inches, v => all('upperDepth', v))),
           room.kinds.includes(K.range) ? b.label('Hood goes up to', b.length('hood', st.hoodTop, 78, 144, x => all('hoodTop', x))) : null,
           counters ? pick('Backsplash', C.splashes, st.splash, i => all('splash', i)) : null,
-          room.builtin ? b.label('Cabinet depth', valued([12, 15, 18, 21, 24], st.baseDepth, inches, v => all('baseDepth', v))) : null,
+          room.builtin && st.run !== 2 ? b.label('Cabinet depth', valued([12, 15, 18, 21, 24], st.baseDepth, inches, v => all('baseDepth', v))) : null,
+          room.builtin && set().walls.some(x => x.run === 2) ? b.label('Island depth', valued([18, 21, 24], st.islandDepth, inches, v => all('islandDepth', v))) : null,
           seats ? b.label('Seat height', b.length('seat', st.seatHeight, 12, 24, x => all('seatHeight', x))) : null,
           seats ? pick('Valet rod', C.valets, st.valet, i => all('valet', i)) : null,
           st.room === 'builtin' ? b.label('Counter height', valued([28.5, 30.5, 32.5, 34.5], st.baseHeight, v => inches(v + 1.5), v => all('baseHeight', v))) : null,
@@ -13523,6 +13536,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
         (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A built-in can be a wet bar, bookcase, desk or entertainment center. Above a base cabinet, pick a bookcase that stands on the counter, or a TV. Units side by side set to a TV share one, centered over them.',
+        (team || p.canDesign) && 'For a basement bar, add an island or a peninsula to a built-in. It can have seating or a raised bar at the back, and a sink or an undercounter refrigerator. An island has its own depth, so the wall behind it can stay shallow.',
         (team || p.canDesign) && 'When a room has more than one design, such as a kitchen and a wet bar in one open room, each has its own name after the room\'s. The name is set in Revit.',
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
