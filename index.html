@@ -133,6 +133,9 @@
   .planband { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0 0 24px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--brand); border-radius: 14px; }
   .planband .grow { flex: 1 1 240px; } .planband h2 { margin: 0 0 2px; font-size: 20px; }
   .planband .meta { color: var(--muted); font-size: 14px; }
+  .docdrop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px; border: 1.5px dashed #c9bfae; border-radius: 14px; } .docdrop.over { background: #eef3f7; border-color: var(--brand); } .docdrop .btn.primary { width: auto; margin: 0; }
+  .docrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .docrow .card { flex: 1; min-width: 0; margin: 0; } .docrow .title { overflow-wrap: anywhere; } .docrow .btn { flex: none; width: auto; margin: 0; }
+  .docnew { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; } .docnew .meta { overflow-wrap: anywhere; } .doccount { align-self: center; padding: 0 4px; }
   .planbtns { display: flex; flex-wrap: wrap; gap: 8px; } .planband .planbtns .btn { margin: 0; width: auto; }
   .homeside { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
   .homeside .card { margin: 0 !important; }
@@ -945,7 +948,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-324163737f.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-737aa64e47.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3584,7 +3587,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Document|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -4101,7 +4104,7 @@ function bdSendToSelections(base, token, toApp) {
     const view = v ? v.view : '';
     const inProject = !!state.project && state.stack.some(x => x.view === 'rooms');
     // Pictures, the walk-through and the browser button's small window need the height: their name goes in the bar.
-    const compact = !!state.capture || /^(plan|elev|walk|sheet)$/.test(view);
+    const compact = !!state.capture || /^(plan|elev|walk|sheet|document)$/.test(view);
     const deep = state.stack.length > 1;
     const word = el(compact ? 'h1' : 'div', { class: 'brand' },
       compact ? title : inProject && view !== 'rooms' ? projectTitle() : 'Ballew Designs',
@@ -4121,7 +4124,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(lookedit|conceptedit|designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|mymail|tell|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(docedit|lookedit|conceptedit|designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|mymail|tell|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
     return el('button', { class: 'refresh' + (checking && state.project && checking === state.project.folderId ? ' busy' : ''), type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
@@ -4146,11 +4149,12 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // The project's main screens, always one tap apart.
-  const NAV_VIEWS = /^(rooms|looks|concepts|planset|moods|packages|schedule|vendors|specs|lumber)$/;
+  const NAV_VIEWS = /^(rooms|looks|concepts|planset|documents|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
     if (earlyOnly() || (view === 'rooms' && designFirst())) return null;   // the designs are the whole page
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
     if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
+    if (docs() && docs().length) items.push(['documents', 'Documents']);
     if (looks() && looks().looks.length) items.push(['looks', state.role === 'team' ? 'Looks' : 'Your look']);
     if (concepts() && concepts().options.length) items.push(['concepts', conceptsTitle()]);
     if (moodRooms().length) items.push(['moods', 'Mood boards']);
@@ -4172,11 +4176,11 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(docedit|lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change but questions on the plans. (The server refuses changes too.) */
   function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(looks|look|lookedit|lookparts|lookbook|concepts|concept|conceptedit|conceptduo|conceptrooms|conceptroom|moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|tell|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  const CHANGES = /^(docedit|looks|look|lookedit|lookparts|lookbook|concepts|concept|conceptedit|conceptduo|conceptrooms|conceptroom|moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|tell|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -4220,6 +4224,9 @@ function bdSendToSelections(base, token, toApp) {
       case 'electrical': return renderElectrical(main, v);
       case 'planset': return renderPlanSet(main, v);
       case 'sheet': return renderSheet(main, v);
+      case 'documents': return renderDocuments(main);
+      case 'document': return renderDocument(main, v);
+      case 'docedit': return renderDocEdit(main, v);
       case 'elev': return renderElevation(main, v);
       case 'designs': return renderDesigns(main, v);
       case 'design': return renderDesign(main, v);
@@ -4927,12 +4934,12 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Saves a PDF once it has arrived; on a phone, through the share sheet. */
-  function saveFile(button, arriving, name, sorry) {
+  function saveFile(button, arriving, name, sorry, type) {
     const text = button.textContent;
     button.disabled = true;
     button.textContent = 'Getting it…';
     arriving.then(bytes => {
-      const file = new File([bytes], name, { type: 'application/pdf' });
+      const file = new File([bytes], name, { type: type || 'application/pdf' });
       if (isPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
         return navigator.share({ files: [file] }).catch(err => {
           if (err.name === 'NotAllowedError') toast('It\'s ready. Tap the button once more to save it.');   // the tap was too long ago
@@ -6137,7 +6144,7 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [toChoose ? null : conceptsCard(), toChoose ? null : looksCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [toChoose ? null : conceptsCard(), toChoose ? null : looksCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), docsCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (!looking() && may('colors')) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
@@ -6807,10 +6814,11 @@ function bdSendToSelections(base, token, toApp) {
   function roomsOf(v) { const all = concepts(), o = all && all.options.find(x => x.id === v.id); if (o && o.rooms) return o; back(); return null; }
 
   /** A picture that opens to fit: − / + or a tap to zoom. over(stage): what lies on it. */
+  /** image: one of the project's pictures by name, or a promise of an address to show. */
   function zoomPicture(main, image, alt, over) {
     const controls = el('div', { class: 'planctl' }), holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the picture…'));
     main.append(controls, holder);
-    sentPhoto(image).then(src => {
+    (typeof image === 'string' ? sentPhoto(image) : image).then(src => {
       if (!holder.isConnected) return;
       const img = el('img', { class: 'plan', src: src, alt: alt }), stage = el('div', { class: 'planstage' }, img);
       let zoom = 1;
@@ -12867,6 +12875,189 @@ function bdSendToSelections(base, token, toApp) {
     }
   }
 
+  // ───────────── project documents ─────────────
+  // Files the team adds: structural references, installation details and specs, the RESCheck. The builder and the owners get only
+  // the ones shared with them (Documents.gs sends nothing else). One that's been opened is kept on the device until its file is replaced.
+
+  const DOC_KINDS = [['structural', 'Structural'], ['install', 'Installation details and specs'], ['energy', 'RESCheck and energy'], ['other', 'Other documents']];
+  const DOC_ACCEPT = '.pdf,.jpg,.jpeg,.png,.docx,.xlsx,.dwg', DOC_MB = 25;
+  /** null: this link has none (or the script is older than this page). */
+  function docs() { return (state.project && state.project.documents) || null; }
+  function docIcon(d) { return cardIcon(/^(jpg|png)$/.test(d.type) ? 'picture' : 'file'); }
+  function docSeen(d) { return d.builder && d.owners ? 'Builder and owners' : d.builder ? 'Builder' : d.owners ? 'Owners' : ''; }
+
+  function docsCard() {
+    const list = docs(), team = state.role === 'team';
+    if (!list || (!list.length && !team)) return null;
+    const kinds = DOC_KINDS.filter(([k]) => list.some(d => d.kind === k)).map(([k, name]) => name);
+    return el('button', { class: 'card sched', onclick: () => go({ view: 'documents' }) }, cardIcon('file'),
+      el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Documents'),
+        el('div', { class: 'meta' }, list.length ? list.length + (list.length === 1 ? ' file: ' : ' files: ') + kinds.join(', ') : 'Add structural references, installation details and specs, or the RESCheck')),
+      el('span', { class: 'chev' }, '›'));
+  }
+
+  /** What a file most likely is, from its name. */
+  function docKind(name) {
+    const n = String(name).replace(/[_\-.]+/g, ' ');
+    if (/res ?check|energy|insulation|hers\b|manual [jsd]\b|blower/i.test(n)) return 'energy';
+    if (/struct|truss|beam|joist|\blvl\b|engineer|\bsteel\b|foundation|footing|framing|shear|calcs?\b/i.test(n)) return 'structural';
+    if (/install|spec|cut ?sheet|detail|manual|rough ?in|guide/i.test(n)) return 'install';
+    return 'other';
+  }
+
+  function renderDocuments(main) {
+    const list = docs(), team = state.role === 'team';
+    if (!list) { back(); return; }
+    setHeader('Documents', projectTitle());
+    main.appendChild(el('p', { class: 'hint' }, team ? 'Structural references, installation details and specs, the RESCheck, and anything else for this house. Only your team sees a file until you share it.'
+      : 'Files for this house from Ballew Designs. Tap one to open it.'));
+    if (team) {
+      const input = el('input', { type: 'file', accept: DOC_ACCEPT, multiple: true, style: 'display:none', 'aria-label': 'Files to add' });
+      const add = files => { const chosen = Array.from(files || []); if (chosen.length) go({ view: 'docedit', files: chosen }); };
+      input.addEventListener('change', () => add(input.files));
+      const box = el('div', { class: 'docdrop' }, el('button', { class: 'btn primary', type: 'button', onclick: () => input.click() }, 'Add files'), input,
+        el('div', { class: 'meta' }, (isPhone() ? '' : 'Or drop them here. ') + 'PDF, JPG, PNG, Word, Excel or DWG, up to ' + DOC_MB + ' MB each.'));
+      box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
+      box.addEventListener('dragleave', () => box.classList.remove('over'));
+      box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); add(e.dataTransfer.files); });
+      main.appendChild(box);
+    }
+    if (!list.length) { main.appendChild(el('div', { class: 'center' }, 'No documents yet.')); return; }
+    DOC_KINDS.forEach(([kind, name]) => {
+      const here = list.filter(d => d.kind === kind).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+      if (!here.length) return;
+      main.appendChild(el('h2', { class: 'section' }, name));
+      main.appendChild(el('div', { class: 'doclist' }, here.map(d => el('div', { class: 'docrow' },
+        el('button', { class: 'card', type: 'button', onclick: () => go({ view: 'document', id: d.id }) }, docIcon(d),
+          el('div', { class: 'grow' }, el('div', { class: 'title' }, d.title),
+            el('div', { class: 'meta' }, d.type.toUpperCase() + ', ' + megabytes(d.bytes) + '. Added ' + friendlyDate(d.at) + (d.by ? ' by ' + d.by : '') + '.'),
+            d.note ? el('div', { class: 'meta pre' }, d.note) : null),
+          team ? el('span', { class: 'chip ' + (docSeen(d) ? 'done' : 'needs') }, docSeen(d) || 'Team only') : null),
+        team ? el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Edit ' + d.title, onclick: () => go({ view: 'docedit', id: d.id }) }, 'Edit') : null))));
+    });
+  }
+
+  /** A chosen file as base64; refused here if it can't be added, before it's sent. */
+  function docData(file) {
+    if (!/\.(pdf|jpe?g|png|docx|xlsx|dwg)$/i.test(file.name)) return Promise.reject(new Error('That kind of file can\'t be added. Use a PDF, JPG, PNG, Word, Excel or DWG file.'));
+    if (file.size > DOC_MB * 1048576) return Promise.reject(new Error('It\'s ' + megabytes(file.size) + ', and the most is ' + DOC_MB + ' MB. Save a smaller copy and try again.'));
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+      reader.onerror = () => reject(new Error('That file couldn\'t be read.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /** Team: what the chosen files are and who sees them, or the same for one that's there. */
+  function renderDocEdit(main, v) {
+    const list = docs(), d = v.id ? (list || []).find(x => x.id === v.id) : null, project = state.project;
+    if (state.role !== 'team' || !list || (v.id ? !d : !(v.files || []).length)) { back(); return; }
+    setHeader(d ? 'Edit ' + d.title : v.files.length === 1 ? 'Add a document' : 'Add ' + v.files.length + ' documents', 'Documents');
+    if (!d) state.typed = true;   // chosen files are lost if the page is read again
+    const kinds = kind => { const s = el('select', { 'aria-label': 'What it is' }, DOC_KINDS.map(([k, name]) => el('option', { value: k }, name))); s.value = kind; return s; };
+    const one = (file, title, kind) => ({ file: file, title: el('input', { type: 'text', value: title, maxlength: 120, required: true, autocomplete: 'off', 'aria-label': 'Name' }), kind: kinds(kind), error: el('div') });
+    let rows = d ? [one(null, d.title, d.kind)] : v.files.map(f => one(f, f.name.replace(/\.[^.]*$/, ''), docKind(f.name)));
+    const note = el('textarea', { rows: 2, maxlength: 600, placeholder: 'e.g. Use with the CD-3 framing plan' }), box = on => el('input', { type: 'checkbox', checked: on || null });
+    note.value = d ? d.note : '';
+    const builder = box(d && d.builder), owners = box(d && d.owners), errorBox = el('div'), save = el('button', { class: 'btn primary', type: 'submit' }, d ? 'Save' : 'Add');
+    const failed = err => { errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))); };
+    const swap = el('input', { type: 'file', accept: DOC_ACCEPT, 'aria-label': 'Replace the file' });
+    if (d) swap.addEventListener('change', () => { rows[0].file = (swap.files || [])[0] || null; });
+    const holder = el('div', null, rows.map(r => r.box = el('div', { class: 'docnew' }, d ? null : el('div', { class: 'meta' }, r.file.name + ', ' + megabytes(r.file.size)), fieldRow('Name', r.title), fieldRow('What it is', r.kind), r.error)));
+    main.appendChild(errorBox);
+    main.appendChild(el('form', { onsubmit: async e => {
+      e.preventDefault();
+      save.disabled = true;
+      errorBox.replaceChildren();
+      const all = rows.length, left = [];
+      for (let i = 0; i < all; i++) {   // one at a time: together they could be more than Google takes at once
+        const r = rows[i], fields = { id: d ? d.id : '', title: r.title.value.trim(), kind: r.kind.value, note: note.value.trim(), builder: builder.checked, owners: owners.checked };
+        save.textContent = r.file ? 'Uploading' + (all > 1 ? ' ' + (i + 1) + ' of ' + all : '') + '…' : 'Saving…';
+        r.error.replaceChildren();
+        try {
+          if (r.file) fields.upload = { name: r.file.name, data: await docData(r.file) };
+          project.documents = (await call('apiSaveDocument', BOOT.token, project.folderId, fields, myName())).documents;
+          if (!d) r.box.remove();
+        } catch (err) { left.push(r); r.error.replaceChildren(el('div', { class: 'error' }, errorText(err))); }
+      }
+      if (current() !== v) return;   // they've gone on to something else
+      if (!left.length) { toast(d ? 'Saved.' : all === 1 ? 'Added.' : all + ' documents added.'); state.typed = false; back(); return; }
+      if (!d) { rows = left; v.files = left.map(r => r.file); }   // what went in isn't sent again
+      if (left.length < all) toast(all - left.length + ' added. ' + left.length + ' didn\'t go in.');
+      save.disabled = false;
+      save.textContent = 'Try again';
+    } }, holder, fieldRow('Note' + (rows.length > 1 ? ' on each' : '') + ' (whoever sees the file sees this too)', note),
+      el('div', { class: 'mlabel' }, 'Who sees ' + (rows.length > 1 ? 'them' : 'it') + ', besides your team'), el('label', { class: 'fav' }, builder, ' The builder'), el('label', { class: 'fav' }, owners, ' The owners'),
+      d ? fieldRow('Replace the file (now ' + d.file + ')', swap) : null, save));
+    if (d) main.appendChild(el('button', { type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: ev => {
+      if (!confirm('Delete "' + d.title + '" from this project? The file stays in Google Drive\'s trash for 30 days.')) return;
+      const button = ev.currentTarget;
+      button.disabled = true;
+      call('apiDeleteDocument', BOOT.token, project.folderId, d.id).then(r => { project.documents = r.documents; toast('Deleted.'); if (current() === v) back(); }).catch(err => { button.disabled = false; failed(err); });
+    } }, icon('trash'), 'Delete this document'));
+  }
+
+  /** A document's bytes, kept on this device in place of the file it had before. */
+  function docBytes(d, told) {
+    const folderId = state.project.folderId, key = 'doc:' + folderId + ':' + d.id;
+    let got = 0;
+    return picStore.get(key).then(hit => (hit && hit.stamp === d.stamp ? hit.bytes : Promise.all(Array.from({ length: d.parts }, (x, n) => picCall('apiDocument', BOOT.token, folderId, d.id, d.stamp, n).then(r => {
+      const raw = atob(r.data), out = Uint8Array.from(raw, c => c.charCodeAt(0));
+      got += out.length;
+      if (told) told(Math.min(99, Math.round(got / d.bytes * 100)));
+      return out;
+    }))).then(parts => {
+      const all = new Uint8Array(got);
+      let at = 0;
+      parts.forEach(p => { all.set(p, at); at += p.length; });
+      if (all.length !== d.bytes) throw new Error('Part of the file is missing. Try again.');
+      picStore.put(key, { stamp: d.stamp, bytes: all });
+      return all;
+    })));
+  }
+
+  const DOC_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', dwg: 'application/acad' };
+
+  /** One document: a PDF a page at a time, or a picture. Anything else is to download. */
+  function renderDocument(main, v) {
+    const d = (docs() || []).find(x => x.id === v.id);
+    if (!d) { back(); return; }
+    setHeader(d.title, d.type.toUpperCase() + ', added ' + friendlyDate(d.at));
+    const shown = /^(pdf|jpg|png)$/.test(d.type), pic = /^(jpg|png)$/.test(d.type), bar = el('div', { class: 'planctl' }), stage = el('div'), wait = el('div', null, 'Getting the file…');
+    const bytes = shown ? docBytes(d, n => { wait.textContent = 'Getting the file… ' + n + '%'; }) : null;
+    const download = el('button', { class: 'btn ghost', type: 'button', onclick: e => saveFile(e.currentTarget, bytes ? bytes.catch(() => docBytes(d)) : docBytes(d), d.file, 'The file didn\'t download. ', DOC_MIME[d.type]) }, 'Download');
+    if (d.note) main.appendChild(el('p', { class: 'hint pre' }, d.note));
+    main.append(bar, stage);
+    bar.appendChild(download);
+    if (!shown) { stage.appendChild(el('div', { class: 'center' }, 'This kind of file can\'t be shown here. Download it to open it.')); return; }
+    stage.appendChild(el('div', { class: 'center' }, loadingLogo(), wait));
+    let url = '', doc = null;
+    const gone = () => !stage.isConnected || current() !== v;
+    const show = blob => { const was = url; url = URL.createObjectURL(blob); stage.replaceChildren(); zoomPicture(stage, Promise.resolve(url), d.title); if (was) setTimeout(() => URL.revokeObjectURL(was), 1000); };
+    const failed = err => { if (!gone()) stage.replaceChildren(retryBox(err && err.name === 'PasswordException' ? 'This PDF has a password. Download it to open it.' : 'The file didn\'t open. ' + errorText(err))); };
+    if (pic) { bytes.then(b => { if (!gone()) show(new Blob([b], { type: DOC_MIME[d.type] })); }).catch(failed); return; }
+    let turn = 0;
+    const page = async n => {
+      const mine = ++turn;
+      v.page = n;
+      count.textContent = 'Page ' + (n + 1) + ' of ' + doc.numPages;
+      prev.disabled = n === 0;
+      next.disabled = n === doc.numPages - 1;
+      const size = (await doc.getPage(n + 1)).getViewport({ scale: 1 }), canvas = await drawPage(doc, n, Math.min(4, Math.sqrt(9e6 / (size.width * size.height))));
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      canvas.width = canvas.height = 0;
+      if (mine === turn && !gone()) show(blob);
+    };
+    const prev = el('button', { class: 'btn ghost', type: 'button', onclick: () => page(v.page - 1).catch(failed) }, '‹ Prev'), next = el('button', { class: 'btn ghost', type: 'button', onclick: () => page(v.page + 1).catch(failed) }, 'Next ›'), count = el('span', { class: 'meta doccount' });
+    Promise.all([bytes, loadPdfReader()]).then(([b, lib]) => lib.getDocument({ data: b.slice(), isEvalSupported: false }).promise).then(got => {
+      if (gone()) { got.destroy(); return null; }
+      doc = got;
+      if (doc.numPages > 1) bar.prepend(prev, count, next);
+      return page(Math.min(v.page || 0, doc.numPages - 1));
+    }).catch(failed);
+  }
+
   // ───────────── Vendors and showrooms ─────────────
   // state.project.vendors = { intro, lines: [{ order, product, categories, vendorId, supplier, contact, phones, email,
   // note, vendor? }], fromList } or null. The team's address book (vendors + builder lists) is loaded on demand.
@@ -13565,13 +13756,13 @@ function bdSendToSelections(base, token, toApp) {
   // ───────────── what each link shows (team) ─────────────
 
   const FEATURES = {   // [key, name, what it is]; the keys are Code.gs's FEATURE_KEYS
-    owner: [['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync, to look at and download. Not the builder\'s questions.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts, and the ones you share with them.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'],
+    owner: [['documents', 'Documents', 'Only the files you\'ve shared with the owners.'], ['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync, to look at and download. Not the builder\'s questions.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts, and the ones you share with them.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'],
       ['concepts', 'Design options', 'The ideas you\'ve shared with them, with favorites and comments.'], ['designs', 'Room designs', 'Closets, kitchens and baths you\'ve opened for design. “Can design” beside each owner still decides who can change them.'],
       ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'], ['elecask', 'Questions on the electrical plan', 'Asking about an outlet, a switch or a light. The builder doesn\'t see these.'], ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
       ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
-    builder: [['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'], ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'],
+    builder: [['documents', 'Documents', 'Only the files you\'ve shared with the builder.'], ['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'], ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'],
       ['elecask', 'Questions on the electrical plan', 'Asking about an outlet, a switch or a light. The owners don\'t see these.'],
       ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
       ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
@@ -13637,6 +13828,10 @@ function bdSendToSelections(base, token, toApp) {
       has('plans', !!p.planSet) && has('questions') && !owner && [team ? 'Questions from the builder' : 'Asking a question', team
         ? ['The Plans box says how many need a reply, and so does Ballew Studio Sync. Tap it to see them.', 'Tap a question to go to its spot on the sheet, reply, then mark it as settled.', 'Tap Comment on a sheet to add a note of your own, with a pin, a cloud or an arrow.', 'Print beside Questions puts them on paper, or in a PDF, with a picture of each spot.', 'When you send a new set, open questions move to the same sheet in it.', 'In Revit, Plan Comments lists them and opens each at its spot on the sheet or in the drawing. Reply and settle them here.']
         : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it before you send.', 'Type the question and add a photo from the site if it helps.', 'The Plans box says when there\'s an answer. If it isn\'t settled, reply again.', 'Sent it by mistake? Open it, tap the × beside it, and ask again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.'], commentExamples()],
+      has('documents', !!(p.documents && p.documents.length)) && ['Documents', team
+        ? ['Structural references, installation details and specs, the RESCheck, and other files for the house. Open Documents on the Overview, then tap Add files or drop them in.', 'Check the name and what kind it is. Up to 25 MB each: PDF, JPG, PNG, Word, Excel or DWG.',
+          'Only your team sees a file until you tick The builder or The owners. Tap Edit beside it to change that later, replace the file with a newer one, or delete it.', 'The files are in the Documents folder inside the project\'s Selections folder in Google Drive. Add and change them here, not there, so the page knows about them.']
+        : ['Open Documents on the Overview to see the files Ballew Designs has shared with you, such as installation details or specs.', 'Tap one to open it, and use Prev and Next for its pages. Download keeps a copy or prints it.', 'One you\'ve opened stays on your device, so it opens without a signal.']],
       has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs, or the room itself, to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design, there or on the room\'s own page, to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.',
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it. Hoods from a maker are listed after those.',
@@ -13952,6 +14147,7 @@ function bdSendToSelections(base, token, toApp) {
     looked: ['look chosen', 'looks chosen', 'Chose the look'], lookset: ['change to the looks', 'changes to the looks', 'Looks:'], concept: ['design option', 'design options', 'Design option:'], favored: ['favorite', 'favorites', 'Marked as favorite'],
     told: ['message emailed', 'messages emailed', 'Emailed'],
     features: ['change to what links show', 'changes to what links show', 'Changed what links show'],
+    document: ['document added or changed', 'documents added or changed', 'Added or changed the document'], undocument: ['document deleted', 'documents deleted', 'Deleted the document'], docopen: ['document opened', 'documents opened', 'Opened the document'],
     plans: ['look at the plan set', 'looks at the plan set', 'Opened the plan set'],
     walk: ['walk-through change', 'walk-through changes', 'Changed the 3D walk-through'], people: ['link change', 'link changes', 'Changed a person\'s link'], designed: ['room design', 'room designs', 'Sent a room design'], design: ['designing turned on or off', 'designing turned on or off', 'Changed who can design']
   };
