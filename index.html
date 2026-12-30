@@ -945,7 +945,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-84b6708b47.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-324163737f.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1344,7 +1344,7 @@ const BDRules = (() => {
     const PLAIN_FAUCET = 'Generic', NO_FAUCET = 'None', FAUCET_BACK = 9.75, VANITY_FAUCET_BACK = 8.6, APRON_FRONT = 10;
     /** A vanity sink that stands on the counter; products say so in their name. */
     const isVessel = u => (u.product ? /Vessel/.test(u.product) : clamp(u.style, 1, 3) > 1);
-    const unit = o => Object.assign({ at: null, kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET, hoodProduct: null }, o);
+    const unit = o => Object.assign({ at: null, kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET, hoodProduct: null, depth: null }, o);
     const MADE = {
       [K.sink]: { width: 36, faucet: PLAIN_FAUCET }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
       [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
@@ -1369,7 +1369,7 @@ const BDRules = (() => {
     const wallsOnly = st => !!type(st).vanity || (!!type(st).builtin && st.room !== 'builtin');
     const isFree = st => st.run !== 0;
 
-    const newCorner = o => Object.assign({ type: 0, width: 36, legB: 36, blind: 27, upper: true, upperWidth: 24, upperLegB: 24, depth: null }, o);
+    const newCorner = o => Object.assign({ type: 0, width: 36, legB: 36, blind: 27, upper: true, upperWidth: 24, upperLegB: 24, depth: null, depthB: null }, o);
     const newRun = room => ({
       construction: 2, doorStyle: 'Kitchen Front - Shaker', frontMaterial: 'Kitchen - White Paint', counterMaterial: 'Kitchen - White Quartz', faucetMaterial: 'Kitchen - Brushed Nickel', applianceFinish: 'Stainless, Brushed Stainless', doorPull: 1, drawerPull: 1,
       toeKick: true, upperHeight: 30, upperDepth: 12, upperBottom: 54, hoodTop: 96, splash: 1, wallFiller: 1.5, endPanels: true, round3: ROOMS[room].round3, crown: false,
@@ -1425,7 +1425,7 @@ const BDRules = (() => {
     const stacked = u => u.kind === K.washer && u.style === 4;
     const upperTop = st => st.upperBottom + st.upperHeight;
     const tallH = st => Math.min(96, upperTop(st));
-    const benchD = st => Math.min(st.baseDepth, 18), shelvingD = st => Math.min(st.baseDepth, 16);
+    const benchD = st => Math.min(st.baseDepth, 18), shelvingD = (st, u) => (hasDepth(st, u) && u.depth != null ? u.depth : Math.min(st.baseDepth, 16));
     const washerSize = style => (style === 2 ? [55, 43] : style === 3 ? [55, 53] : style === 4 ? [27, 78] : [55, 39]);
     const backOverhang = st => (st.back === 2 ? PANEL + st.overhang : st.back === 3 ? 0 : PANEL + FRONT);
     // under 24" a double door becomes a single one
@@ -1434,11 +1434,26 @@ const BDRules = (() => {
     const cornerUpperW = (st, c) => (c.type === 3 ? c.width : st.separateUppers ? c.upperWidth : Math.min(c.upperWidth, c.width));
     const joint = (info, side) => (side === 'L' ? info.jointL : info.jointR) || null;
     const far = j => !!j && !j.owner;   // the corner stands on the other wall
-    /** The cabinet depth of the wall across the corner. */
+    /** Base cabinets and full-height shelving can have a depth of their own. A trash pull-out stays as deep as the wall's cabinets. */
+    const hasDepth = (st, u) => !type(st).vanity && (u.kind === K.shelving || (u.kind === K.base && !isTrash(u)));
+    const ownD = (st, u) => (hasDepth(st, u) && u.depth != null ? u.depth : st.baseDepth);
+    const deepOf = (st, u) => (u.kind === K.shelving ? shelvingD(st, u) : ownD(st, u));
+    /** How deep unit i's cabinet is. A filler goes with the deeper cabinet beside it. */
+    const unitD = (st, i) => {
+      if (st.units[i].kind !== K.filler) return ownD(st, st.units[i]);
+      const by = [st.units[i - 1], st.units[i + 1]].filter(u => u && u.kind !== K.filler).map(u => ownD(st, u));
+      return by.length ? Math.max(...by) : st.baseDepth;
+    };
+    /** How deep the last unit at this end is; shelving: as deep as full-height shelving really is. */
+    const lastD = (st, side, shelving) => {
+      const i = side === 'L' ? 0 : st.units.length - 1, u = st.units[i];
+      return !u ? st.baseDepth : shelving && u.kind === K.shelving ? shelvingD(st, u) : unitD(st, i);
+    };
+    /** How deep the other run's cabinets are at the corner. */
     const otherD = (st, info, side) => { const j = joint(info, side); return j ? j.depth : st.baseDepth; };
-    /** How deep a corner is along its own wall and along the other one: its own depth, or an open corner follows each wall and one with doors the deeper. */
-    const cornerDepths = (c, own, other) => (c.depth != null ? [c.depth, c.depth] : c.type === 3 ? [own, other] : [Math.max(own, other), Math.max(own, other)]);
-    const cornerD = (st, info, side) => cornerDepths(st['corner' + side], st.baseDepth, otherD(st, info, side));
+    /** How deep a corner is along its own wall and along the other one. Without a depth of its own each side of an open corner follows what stands beside it, and one with doors the deeper wall. */
+    const cornerDepths = (c, beside, walls) => (c.type === 3 ? [c.depth != null ? c.depth : beside[0], c.depthB != null ? c.depthB : beside[1]] : c.depth != null ? [c.depth, c.depth] : [Math.max(...walls), Math.max(...walls)]);
+    const cornerD = (st, info, side) => { const j = joint(info, side), B = st.baseDepth; return cornerDepths(st['corner' + side], [lastD(st, side, true), j ? j.beside : B], [B, j ? j.wall : B]); };
     /** What a counter this deep does beside one of another depth: overhangs it (+), stops short of it (-), or runs on (0). */
     const step = (d, beside) => (near(d, beside, 0.01) ? 0 : d > beside ? FRONT : -FRONT);
     /** How many open shelves the last unit at this end has over it. */
@@ -1464,7 +1479,7 @@ const BDRules = (() => {
     const tvBeside = (st, i) => (st.units[i - 1] && hasTv(st.units[i - 1]) ? st.units[i - 1].upperLayout : st.units[i + 1] && hasTv(st.units[i + 1]) ? st.units[i + 1].upperLayout : 2);
     /** A bookcase over this unit, standing on the counter, up to the top of the uppers. */
     const hasBookcase = (st, u) => !!u && u.above === A.bookcase && !st.separateUppers && hasCounter(u.kind);
-    const bookZ = st => st.baseHeight + TOP, bookH = st => upperTop(st) - bookZ(st), bookD = st => Math.min(st.upperDepth, st.baseDepth);
+    const bookZ = st => st.baseHeight + TOP, bookH = st => upperTop(st) - bookZ(st), bookD = (st, u) => Math.min(st.upperDepth, ownD(st, u));
 
     /** What can go over a unit (the names are in the room's choices). */
     function aboveChoices(st, u) {
@@ -1597,7 +1612,13 @@ const BDRules = (() => {
       // a filler or end panel beside a bench stops at its seat; beside an ironing board there is nothing to finish
       const lowH = s => (!slotLow(s) ? H : of(s).kind === K.bench ? st.seatHeight : of(s).kind === K.ironing ? 0 : H);
       // beside shelving they are only as deep as the shelving
-      const endD = s => { const u = of(s); return u && u.kind === K.shelving ? shelvingD(st) : D; };
+      const endD = s => { const u = of(s); return !u ? D : u.kind === K.shelving ? shelvingD(st, u) : unitD(st, s.unit); };
+      // the cabinet depth in each place of the row: an end filler or panel goes with the unit it finishes
+      const slotD = s => {
+        if (s.what === 'Corner') return cornerD(st, info, s.side)[0];
+        const x = s.what === 'Unit' ? s : s.what === 'Blind' ? null : slots[slots.indexOf(s) + (s.side === 'L' ? 1 : -1)];
+        return of(x) ? unitD(st, x.unit) : D;
+      };
       const upperMeets = (s, nb) => (st.separateUppers && (!nb || nb.what === 'Unit')
         ? upperAt.some(a => (s.side === 'L' ? near(a[0], s.u1, 0.05) : near(a[1], s.u0, 0.05))) : slotUpper(nb));
 
@@ -1652,9 +1673,9 @@ const BDRules = (() => {
           if (slotTall(nb)) P.push(place('filler', s.u0, 0, 0, s.width, endD(nb), th, s, fillerP(s.width, th, endD(nb), toe)));
           else {
             const fh = lowH(nb);
-            if (fh > 0) P.push(place('filler', s.u0, 0, 0, s.width, D, fh, s, fillerP(s.width, fh, D, toe)));
+            if (fh > 0) P.push(place('filler', s.u0, 0, 0, s.width, slotD(s), fh, s, fillerP(s.width, fh, slotD(s), toe)));
             if (upperMeets(s, nb) && !far(joint(info, s.side))) P.push(place('filler', s.u0, 0, ub, s.width, ud, uh, s, fillerP(s.width, uh, ud, 0), { upper: true }));
-            else if (hasBookcase(st, of(nb))) P.push(counterFiller(st, s));
+            else if (hasBookcase(st, of(nb))) P.push(counterFiller(st, s, of(nb)));
           }
         } else if (s.what === 'EndPanel') {
           if (free && st.waterfall) return;   // the counter turns down here
@@ -1663,7 +1684,7 @@ const BDRules = (() => {
           const bk = free ? PANEL : 0;   // it also covers the edge of the back panel
           P.push(place('endp', s.u0, free ? -PANEL : 0, 0, PANEL, endD(nb) + PANEL + bk, h, s, panelP(h, endD(nb) + PANEL + bk, left ? 1 : 0, toe)));
           if (!slotTall(nb) && upperMeets(s, nb)) P.push(place('endp', s.u0, 0, ub, PANEL, ud + PANEL, uh, s, panelP(uh, ud + PANEL, left ? 1 : 0, 0), { upper: true }));
-          else if (hasBookcase(st, of(nb))) P.push(place('endp', s.u0, 0, bookZ(st), PANEL, bookD(st) + PANEL, bookH(st), s, panelP(bookH(st), bookD(st) + PANEL, left ? 1 : 0, 0), { upper: true }));
+          else if (hasBookcase(st, of(nb))) P.push(place('endp', s.u0, 0, bookZ(st), PANEL, bookD(st, of(nb)) + PANEL, bookH(st), s, panelP(bookH(st), bookD(st, of(nb)) + PANEL, left ? 1 : 0, 0), { upper: true }));
         } else unitPlaces(st, units[s.unit], s, P, toe, prev, next, slotUpper);
       });
       gaps.forEach(fillGap);
@@ -1676,7 +1697,7 @@ const BDRules = (() => {
       const splashH = st.splash === 1 ? 4 : st.splash === 2 ? Math.max(ub - (H + TOP), 0) : 0;
       // where the depth changes the counter steps, one piece for each depth; when a corner's two legs differ, this wall's counter runs straight
       // into the corner and the other wall's reaches back over the corner's leg to meet its front edge
-      const counterD = s => (s.what === 'Corner' ? cornerD(st, info, s.side)[0] : D), farLeg = side => { const j = joint(info, side); return j && !j.owner && j.legB > 0 ? j : null; };
+      const farLeg = side => { const j = joint(info, side); return j && !j.owner && j.legB > 0 ? j : null; };
       const legLen = side => {
         const [a, b] = cornerD(st, info, side), j = joint(info, side);
         return near(a, b, 0.01) ? st['corner' + side].legB + (j && j.farCounter ? step(b, j.depth) : 0) : 0;
@@ -1684,7 +1705,7 @@ const BDRules = (() => {
       let seg = [];
       const counter = () => {
         if (!seg.length) return;
-        const first = seg[0], lst = last(seg), i0 = slots.indexOf(first), i1 = slots.indexOf(lst), before = slots[i0 - 1], after = slots[i1 + 1], d = counterD(first);
+        const first = seg[0], lst = last(seg), i0 = slots.indexOf(first), i1 = slots.indexOf(lst), before = slots[i0 - 1], after = slots[i1 + 1], d = slotD(first);
         let u0 = first.u0, u1 = lst.u1;
         const atL = u0 <= xL + 0.01 && ((info.sideL && st.gapL < 0.01) || info.touchL), atR = u1 >= xR - 0.01 && ((info.sideR && st.gapR < 0.01) || info.touchR);
         let oL = before || atL ? 0 : FRONT, oR = after || atR ? 0 : FRONT;
@@ -1693,10 +1714,10 @@ const BDRules = (() => {
         if (u0 <= xL + 3.01 && info.touchL && info.touchFillerL && st.gapL > frL) oL = Math.min(st.gapL - frL, 3);
         if (u1 >= xR - 3.01 && info.touchR && info.touchFillerR && st.gapR > frR) oR = Math.min(st.gapR - frR, 3);
         // a step in depth: the deeper counter overhangs its side, the shallower one starts that much later
-        let stL = before && on[i0 - 1] ? step(d, counterD(before)) : 0, stR = after && on[i1 + 1] ? step(d, counterD(after)) : 0;
+        let stL = before && on[i0 - 1] ? step(d, slotD(before)) : 0, stR = after && on[i1 + 1] ? step(d, slotD(after)) : 0;
         const fl = i0 === 0 && u0 <= xL + 0.01 && farLeg('L'), fr = i1 === slots.length - 1 && u1 >= xR - 0.01 && farLeg('R');
-        if (fl) { if (fl.split) u0 = fl.legFrom; else stL = step(d, fl.legB); }
-        if (fr) { if (fr.split) u1 = L - fr.legFrom; else stR = step(d, fr.legB); }
+        if (fl) { if (fl.split && step(d, fl.legB) === 0) u0 = fl.legFrom; else stL = step(d, fl.legB); }
+        if (fr) { if (fr.split && step(d, fr.legB) === 0) u1 = L - fr.legFrom; else stR = step(d, fr.legB); }
         if (stL > 0) oL = stL; else u0 -= stL;
         if (stR > 0) oR = stR; else u1 += stR;
         const cL = first.what === 'Corner' && first.side === 'L', cR = lst.what === 'Corner' && lst.side === 'R', legL = cL ? legLen('L') : 0, legR = cR ? legLen('R') : 0;
@@ -1724,30 +1745,31 @@ const BDRules = (() => {
           : s.what === 'EndPanel' ? (free && st.waterfall) || P.some(p => p.slot === s && p.fam === 'endp' && p.h <= H + 0.01) : true;
       });
       slots.forEach((s, i) => {
-        if (seg.length && (!on[i] || !near(counterD(s), counterD(seg[0]), 0.01))) counter();
+        if (seg.length && (!on[i] || !near(slotD(s), slotD(seg[0]), 0.01))) counter();
         if (on[i]) seg.push(s);
       });
       counter();
-      // the corner's leg along this wall when nothing with a counter stands beside it
+      // the corner's leg along this wall when nothing with a counter as deep stands beside it
       ['L', 'R'].forEach(side => {
         const j = farLeg(side), i = side === 'L' ? 0 : slots.length - 1, e = slots[i];
-        if (!j || !j.split || (e && on[i] && (side === 'L' ? e.u0 <= xL + 0.01 : e.u1 >= xR - 0.01))) return;
-        const w = j.legTo - j.legFrom, u = side === 'L' ? j.legFrom : L - j.legTo;
+        if (!j || !j.split) return;
+        const beside = !!e && on[i] && (side === 'L' ? e.u0 <= xL + 0.01 : e.u1 >= xR - 0.01), by = beside ? step(j.legB, slotD(e)) : 0;
+        if (beside && by === 0) return;   // that counter covers the leg
+        const w = j.legTo - j.legFrom + Math.min(by, 0), u = side === 'L' ? j.legFrom : L - j.legFrom - w, oL = side === 'R' ? Math.max(by, 0) : 0, oR = side === 'L' ? Math.max(by, 0) : 0;
         if (w < 1) return;
-        const p = Object.assign({ 'Kitchen Width': w, 'Kitchen Depth': D, 'Front Overhang': FRONT, 'Left Overhang': 0, 'Right Overhang': 0 }, plainTop, { 'Backsplash Height': splashH, 'Back Splash': splashH > 0 ? 1 : 0 });
+        const p = Object.assign({ 'Kitchen Width': w, 'Kitchen Depth': j.legB, 'Front Overhang': FRONT, 'Left Overhang': oL, 'Right Overhang': oR }, plainTop, { 'Backsplash Height': splashH, 'Back Splash': splashH > 0 ? 1 : 0 });
         if (free) p['Back Overhang'] = backOverhang(st);
-        P.push(place('counter', u, 0, H, w, D + FRONT, TOP, null, p, { splash: splashH }));
-        lay.counters.push([u, u + w]);
+        P.push(place('counter', u, 0, H, w, j.legB + FRONT, TOP, null, p, { overL: oL, overR: oR, splash: splashH }));
+        lay.counters.push([u - oL, u + w + oR]);
       });
       if (free) freeBack(st, info, lay);
 
-      // a room with base sizes of its own
-      if (Math.abs(H - BASE_H) > 0.01 || Math.abs(D - BASE_D) > 0.01)
-        P.forEach(p => {
-          if (!['base', 'cbase', 'tall'].includes(p.fam) || p.upper) return;
-          p.p['Kitchen Depth'] = p.fam === 'cbase' ? p.d : D;
-          if (p.fam !== 'tall') p.p['Kitchen Height'] = H;
-        });
+      // base and tall cabinets of another size than the families' own (a vanity, a shallow wall or cabinet) are set to it
+      P.forEach(p => {
+        if (!['base', 'cbase', 'tall'].includes(p.fam) || p.upper || (near(H, BASE_H, 0.0100001) && near(D, BASE_D, 0.0100001) && near(p.d, BASE_D, 0.0100001))) return;
+        p.p['Kitchen Depth'] = p.d;
+        if (p.fam !== 'tall') p.p['Kitchen Height'] = H;
+      });
       sharedMirrors(st, lay);
       tvPlaces(st, info, lay);
       floatPlaces(st, P);
@@ -1829,7 +1851,7 @@ const BDRules = (() => {
 
     /** The cabinets, machines and fixtures of one unit, and what is over it. */
     function unitPlaces(st, u, s, P, toe, prev, next, slotUpper) {
-      const H = st.baseHeight, D = st.baseDepth, cab = cabOf(st), w = s.width, x = s.u0, mid = x + w / 2, ub = st.upperBottom, uh = st.upperHeight, ud = st.upperDepth;
+      const H = st.baseHeight, D = unitD(st, s.unit), cab = cabOf(st), w = s.width, x = s.u0, mid = x + w / 2, ub = st.upperBottom, uh = st.upperHeight, ud = st.upperDepth;
       const utop = upperTop(st), prod = u.product || null, out = (D + FRONT) / 2;
       const add = (fam, u0, v, z, pw, d, h, p, more) => P.push(place(fam, u0, v, z, pw, d, h, s, p, more));
       const base = (layout, more) => add('base', x, 0, 0, w, D, H, cab(Object.assign({ 'Kitchen Width': w, 'Front Layout': layout, 'Toe Kick': toe }, more)), { styled: true });
@@ -1875,7 +1897,7 @@ const BDRules = (() => {
         case K.filler:
           add('filler', x, 0, 0, w, D, H, fillerP(w, H, D, toe));
           if (!st.separateUppers && (slotUpper(prev) || slotUpper(next))) add('filler', x, 0, ub, w, ud, uh, fillerP(w, uh, ud, 0), { upper: true });
-          else if ([prev, next].some(q => q && q.what === 'Unit' && hasBookcase(st, st.units[q.unit]))) P.push(counterFiller(st, s));
+          else { const q = [prev, next].find(q => q && q.what === 'Unit' && hasBookcase(st, st.units[q.unit])); if (q) P.push(counterFiller(st, s, st.units[q.unit])); }
           break;
         case K.bench:
           add('bench', x, 0, 0, w, benchD(st), st.seatHeight, {
@@ -1894,8 +1916,8 @@ const BDRules = (() => {
         case K.shelving: {
           // shelves about 13" apart, over a section that stops at the counters' height
           const th = tallH(st), below = clamp(u.style, 1, 3), room = th - PANEL - (below === 1 ? (st.toeKick ? 4 : 0) + PANEL : H + TOP);
-          add('shelving', x, 0, 0, w, shelvingD(st), th, {
-            'Kitchen Width': w, 'Kitchen Depth': shelvingD(st), 'Kitchen Height': th, 'Below Style': below, 'Below Height': H + TOP,
+          add('shelving', x, 0, 0, w, shelvingD(st, u), th, {
+            'Kitchen Width': w, 'Kitchen Depth': shelvingD(st, u), 'Kitchen Height': th, 'Below Style': below, 'Below Height': H + TOP,
             'Shelf Count': clamp(even(room / 13) - 1, 1, 7), 'Toe Kick': toe
           });
           break;
@@ -1917,8 +1939,8 @@ const BDRules = (() => {
       if (u.kind === K.ironing || stacked(u) || isTall(u.kind) || u.kind === K.filler || st.separateUppers) return;
       if (hasBookcase(st, u)) {   // side by side when the unit is wide: shelves over 36" sag
         const n = Math.max(1, Math.ceil(w / 36 - 0.001)), bh = bookH(st);
-        for (let i = 0; i < n; i++) add('shelving', x + i * w / n, 0, bookZ(st), w / n, bookD(st), bh, {
-          'Kitchen Width': w / n, 'Kitchen Depth': bookD(st), 'Kitchen Height': bh, 'Below Style': 1, 'Below Height': H + TOP, 'Shelf Count': clamp(even((bh - 2 * PANEL) / 13) - 1, 1, 7), 'Toe Kick': 0
+        for (let i = 0; i < n; i++) add('shelving', x + i * w / n, 0, bookZ(st), w / n, bookD(st, u), bh, {
+          'Kitchen Width': w / n, 'Kitchen Depth': bookD(st, u), 'Kitchen Height': bh, 'Below Style': 1, 'Below Height': H + TOP, 'Shelf Count': clamp(even((bh - 2 * PANEL) / 13) - 1, 1, 7), 'Toe Kick': 0
         }, { upper: true });
         return;
       }
@@ -1948,7 +1970,7 @@ const BDRules = (() => {
       }
     }
 
-    const counterFiller = (st, s) => place('filler', s.u0, 0, bookZ(st), s.width, bookD(st), bookH(st), s, fillerP(s.width, bookH(st), bookD(st), 0), { upper: true });
+    const counterFiller = (st, s, u) => place('filler', s.u0, 0, bookZ(st), s.width, bookD(st, u), bookH(st), s, fillerP(s.width, bookH(st), bookD(st, u), 0), { upper: true });
 
     /** One TV over each stretch of neighbouring units set to one, centered on it, 6" over the counter (over a 4" splash). */
     function tvPlaces(st, info, lay) {
@@ -2326,7 +2348,7 @@ const BDRules = (() => {
         if (!wall && !joint(info, side)) warn(name + ' corner: no side wall found at that end.');
         if (c.type === 1 && (c.width < 30 || c.legB < 30)) warn(name + ' corner: the legs should be at least 30" (36" is usual).');
         if (c.type === 2 && c.width - c.blind < 12) err(name + ' blind corner: the door opening is under 12". Make it wider or the blind part narrower.');
-        const od = otherD(st, info, side), [da, db] = cornerD(st, info, side);
+        const oj = joint(info, side), od = oj ? oj.wall : st.baseDepth, [da, db] = cornerD(st, info, side);
         if (c.type === 3 && (c.width < db + 6 - 0.01 || c.legB < da + 6 - 0.01)) err(name + ' open corner: make it at least ' + fmt(db + 6) + ' along this wall and ' + fmt(da + 6) + ' along the other, so its shelves open to the room.');
         if (c.type === 1 && c.depth == null && !near(od, st.baseDepth, 0.0100001)) warn(name + ' corner: its walls have different depths. A corner with doors has one, so it is ' + fmt(da) + '; an open shelf corner follows both.');
         if (!c.upper || c.type === 3) return;
@@ -2392,7 +2414,7 @@ const BDRules = (() => {
     function setJointOwner(set, i, owner) {
       if (set.joints[i] === owner) return;
       const f = jointCorner(set, i), L = f.type === 1 || f.type === 3;
-      const to = newCorner({ type: f.type, width: L ? f.legB : f.width, legB: L ? f.width : f.legB, blind: f.blind, depth: f.depth, upper: f.upper, upperWidth: L ? f.upperLegB : f.upperWidth, upperLegB: L ? f.upperWidth : f.upperLegB });
+      const to = newCorner({ type: f.type, width: L ? f.legB : f.width, legB: L ? f.width : f.legB, blind: f.blind, depth: f.type === 3 ? f.depthB : f.depth, depthB: f.type === 3 ? f.depth : f.depthB, upper: f.upper, upperWidth: L ? f.upperLegB : f.upperWidth, upperLegB: L ? f.upperWidth : f.upperLegB });
       set.joints[i] = owner;
       set.walls[i].cornerR = owner === 0 ? to : newCorner();
       set.walls[i + 1].cornerL = owner === 0 ? newCorner() : to;
@@ -2438,9 +2460,10 @@ const BDRules = (() => {
           }
           stT['corner' + ts].type = 0;
           const L = c.type === 1 || c.type === 3;   // open shelves reach as far as the cabinet under them: the uppers beside them start with their units
+          const ownEnd = c.type === 0 ? lastD(stO, os, false) : stO.baseDepth;
           let gap = c.legB, up = c.upper && c.type !== 3, upAt = up ? c.upperLegB : gap, upF = 0;
           if (!L) {   // the owner's run goes into the corner; the other starts at its face, after a 3" filler
-            gap = stO.baseDepth + cF;
+            gap = ownEnd + cF;
             up = c.type === 2 ? c.upper : !!before && before[ow].places.some(p => p.upper && (p.fam === 'wall' || p.fam === 'filler') && near(p.z, st0.upperBottom, 0.1) &&
               (os === 'R' ? p.u + p.w >= before[ow].xR - 0.05 : p.u <= before[ow].xL + 0.05));
             upAt = up ? st0.upperDepth + cF : gap;
@@ -2450,10 +2473,10 @@ const BDRules = (() => {
           stT['gap' + ts] = r16(gap + add);
           I[ot]['touch' + ts] = true;
           I[ot]['touchFiller' + ts] = !L;
-          const jo = I[ow]['joint' + os] = { owner: true, free: fj, depth: stT.baseDepth, shelves: endShelves(stT, ts), farCounter: false };
-          const jt = I[ot]['joint' + ts] = { owner: false, free: fj, depth: stO.baseDepth, upperAt: upAt + add, upperFiller: upF, cornerUpper: up, legB: 0, split: false, legFrom: 0, legTo: 0 };
+          const jo = I[ow]['joint' + os] = { owner: true, free: fj, depth: lastD(stT, ts, false), beside: lastD(stT, ts, true), wall: stT.baseDepth, shelves: endShelves(stT, ts), farCounter: false };
+          const jt = I[ot]['joint' + ts] = { owner: false, free: fj, depth: ownEnd, beside: lastD(stO, os, true), wall: stO.baseDepth, upperAt: upAt + add, upperFiller: upF, cornerUpper: up, legB: 0, split: false, legFrom: 0, legTo: 0 };
           if (L) {   // how deep the corner's leg along the far wall is, and where the far counter covers it
-            const [da, db] = cornerDepths(c, stO.baseDepth, stT.baseDepth);
+            const [da, db] = cornerDepths(c, [lastD(stO, os, true), lastD(stT, ts, true)], [stO.baseDepth, stT.baseDepth]);
             Object.assign(jt, { legB: db, split: !near(da, db, 0.0100001), legFrom: add + da + FRONT, legTo: add + gap });
             jo.farCounter = !!before && before[ot].counters.some(q => near((ts === 'L' ? q[0] : stT.length - q[1]) - add - gap, 0, FRONT + 0.1));
           }
@@ -2652,7 +2675,7 @@ const BDRules = (() => {
       st.units = list(o.units).filter(isObject).slice(0, 40).map(under).filter(u => T.kinds.includes(int(u.kind, -1, 0, KINDS.length - 1))).map(u => {
         const kind = Math.round(u.kind), m = newUnit(kind), of = list(C.kinds).find(x => isObject(x) && x.id === kind);
         return {
-          at: num(u.at, null, 0, 400), kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : kind === K.vanity ? VANITY_WIDTHS.length : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
+          at: num(u.at, null, 0, 400), depth: num(u.depth, null, 9, 36), kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : kind === K.vanity ? VANITY_WIDTHS.length : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
           bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: int(u.above, m.above, 0, 12), upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
           product: choices ? offered(u.product, of && of.products) : text(u.product) || null, hoodProduct: hood(u.hoodProduct),
           faucet: !choices ? text(u.faucet) || (T.vanity && kind === K.sink ? PLAIN_FAUCET : NO_FAUCET) : kind === K.sink ? faucet(u.faucet) : NO_FAUCET
@@ -2673,6 +2696,8 @@ const BDRules = (() => {
           type: int(q.type, c.type, 0, 3), depth: 'depth' in q ? num(q.depth, null, 9, 36) : c.depth, width: wide('width', 24, 60), legB: wide('legB', 24, 60), blind: wide('blind', 12, 48), upper: bool(q.upper, c.upper),
           upperWidth: wide('upperWidth', 12, 48), upperLegB: wide('upperLegB', 12, 48)
         };
+        // the other side of an open corner; a design from before it could differ has one depth for both
+        st[key].depthB = 'depthB' in q ? num(q.depthB, null, 9, 36) : 'depth' in q && st[key].type === 3 ? st[key].depth : c.depthB;
       });
       return st;
     }
@@ -2743,17 +2768,17 @@ const BDRules = (() => {
         runs: set.walls.map(st => {
           const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin) && (k !== 'islandDepth' || st.room === 'builtin')).concat('length', 'gapL', 'gapR', 'separateUppers', type(st).vanity ? 'align' : []));
           if (type(st).vanity) o.vanityFaucets = true;   // its sinks say which faucet they have
-          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet', 'at', 'hoodProduct']));
+          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet', 'at', 'hoodProduct', 'depth']));
           o.uppers = st.uppers.map(u => pick(u, ['kind', 'width', 'layout', 'depth', 'product']));
           if (isFree(st)) Object.assign(o, pick(st, ['run', 'back', 'overhang', 'waterfall', 'offset']), st.spot ? { spot: st.spot.slice() } : {});
-          ['cornerL', 'cornerR'].forEach(k => { o[k] = pick(st[k], ['type', 'width', 'legB', 'blind', 'upper', 'depth', 'upperWidth', 'upperLegB']); });
+          ['cornerL', 'cornerR'].forEach(k => { o[k] = pick(st[k], ['type', 'width', 'legB', 'blind', 'upper', 'depth', 'depthB', 'upperWidth', 'upperLegB']); });
           return o;
         })
       };
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, takesFinish: takesFinish, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, takesFinish: takesFinish, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -3343,16 +3368,16 @@ const BDDraw = (() => {
           poly(P, box(a, b, v0, v0 + p.d), ['base', 'tall', 'filler', 'endp', 'bench', 'locker', 'shelving', 'hamper', 'ironing'].includes(p.fam) || p.styled ? fin : STEEL, INK);
         }
       });
-      if (!o.small) lay.slots.filter(q => q.what === 'Unit').forEach(q => [q.u0, q.u1].forEach(u => seg(P, u, 0, u, D, GRAY)));   // where one ends and the next starts, under the counter
+      if (!o.small) lay.slots.filter(q => q.what === 'Unit').forEach(q => [q.u0, q.u1].forEach(u => seg(P, u, 0, u, R.deepOf(st, st.units[q.unit]), GRAY)));   // where one ends and the next starts, under the counter
       if (!o.small) lay.places.filter(p => (p.upper || p.fam === 'hood' || p.fam === 'whood') && !['light', 'towel', 'valet', 'mirror'].includes(p.fam)).forEach(p => {
         const [a, b] = R.span(p);
         poly(P, p.fam === 'cwall' || p.fam === 'cshelf' ? ell(p) : box(a, b, 0, p.d), 'none', '#77726a', { 'stroke-dasharray': '4 3' });
       });
       lay.trimPaths.forEach(t => { for (let k = 1; k < t.pts.length; k++) seg(P, t.pts[k - 1][0], t.pts[k - 1][1], t.pts[k][0], t.pts[k][1], TRIM, 1.5); });
       if (i === w) lay.slots.filter(q => q.what === 'Unit').forEach(q => {
-        const c = P((q.u0 + q.u1) / 2, D * 0.72), tall = R.isTall(st.units[q.unit].kind), kind = st.units[q.unit].kind;
+        const c = P((q.u0 + q.u1) / 2, R.deepOf(st, st.units[q.unit]) * 0.72), tall = R.isTall(st.units[q.unit].kind), kind = st.units[q.unit].kind;
         if (!o.small && q.u1 - q.u0 > s.fs * 1.1) s.text(String(q.unit + 1), c[0], c[1] + s.fs * 0.35, { bold: true, fill: kind === R.K.cooktop ? '#fff' : tall && kind !== R.K.fridge ? inkOn(fin) : inkOn(ctr) });
-        if (o.pick === q.unit) poly(P, box(q.u0, q.u1, 0, D), 'rgba(30,110,220,.16)', PICK, { 'stroke-width': 2.5 });
+        if (o.pick === q.unit) poly(P, box(q.u0, q.u1, 0, R.deepOf(st, st.units[q.unit])), 'rgba(30,110,220,.16)', PICK, { 'stroke-width': 2.5 });
       });
       if (!o.small && many) {   // the name out in the room, clear of the cabinets
         const o0 = P(0, 0), o1 = P(0, 1), side = Math.abs(o1[0] - o0[0]) > 0.5;
@@ -8810,12 +8835,12 @@ function bdSendToSelections(base, token, toApp) {
       const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = R.isTrash(u) ? 'Trash pull-out' : kind ? kind.name : (kinds.length ? '' : 'Unit');
       const how = u.kind === K.base ? at(C.baseLayouts, front(u, q.unit) - 1) : u.kind === K.tall ? at(C.tallLayouts, front(u, q.unit) - 1) : u.product ? plain(u.product) : at((C.styles || {})[u.kind], u.style - 1);
       const faucet = u.kind === K.sink && C.faucetFinishes ? (u.faucet === R.NO_FAUCET ? 'no faucet' : (u.faucet === R.PLAIN_FAUCET ? 'faucet not chosen yet' : 'faucet: ' + plain(u.faucet)) + ', ' + plain(st.faucetMaterial).replace('Faucet ', '').toLowerCase()) : '';
-      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', how, R.isDouble(u) ? 'two sinks' : '', faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
+      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', u.depth && R.hasDepth(st, u) ? fmt(u.depth) + ' deep' : '', how, R.isDouble(u) ? 'two sinks' : '', faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
     });
     ['L', 'R'].forEach(side => {
       const c = st['corner' + side];
       if (c.type) cards.push(card(c.type === 1 ? 'Corner cabinet' : c.type === 3 ? 'Open shelf corner' : 'Blind corner cabinet', [fmt(c.width) + ' along this wall' + (c.type !== 2 ? ', ' + fmt(c.legB) + ' along the other' : ''),
-        c.depth ? fmt(c.depth) + ' deep' : '', c.type === 3 ? (c.upper && !R.isFree(st) ? 'with open shelves above' : 'nothing above') : c.upper && !R.isFree(st) ? 'with an upper' : 'no upper']));
+        c.type === 3 && (c.depth || c.depthB) && c.depth !== c.depthB ? [c.depth ? fmt(c.depth) + ' deep on this wall' : '', c.depthB ? fmt(c.depthB) + ' deep on the other' : ''].filter(Boolean).join(', ') : c.depth ? fmt(c.depth) + ' deep' : '', c.type === 3 ? (c.upper && !R.isFree(st) ? 'with open shelves above' : 'nothing above') : c.upper && !R.isFree(st) ? 'with an upper' : 'no upper']));
     });
     if (st.separateUppers && !R.isFree(st)) lay.upperSlots.forEach(([i, a, b]) => {
       const it = st.uppers[i], how = it.kind === R.UP.cabinet ? at(C.wallLayouts, it.layout - 1) : '';
@@ -8912,6 +8937,7 @@ function bdSendToSelections(base, token, toApp) {
             st.units[at] = n;
           })),
           u.kind === K.vanity ? b.label('Size', b.choose((C.vanitySizes || []).map(sized), R.vanitySize(u) - 1, i => { u.layout = i + 1; u.width = R.unitWidth(u); })) : b.label('Width (blank fills what\'s left)', b.length('u' + b.w() + '.' + at, u.width, 0.5, 240, x => { u.width = x; }, slot ? 'auto, ' + fmt(wide) : 'auto')),
+          R.hasDepth(st, u) && (C.unitDepths || u.depth) ? b.label('Depth', valued([0].concat(deep), u.depth || 0, v => (v ? fmt(v) : 'Usual (' + fmt(R.usualDepth(st, u)) + ')'), v => { u.depth = v || null; })) : null,
           styles.length && STYLE[u.kind] ? b.label(STYLE[u.kind], b.choose(styles, u.style - 1, i => { u.style = i + 1; })) : null,
           products.length ? b.label('Model', b.choose(['Not chosen yet'].concat(products.map(plain)), u.product ? products.indexOf(u.product) + 1 : 0, i => { u.product = i ? products[i - 1] : null; })) : null,
           faucets ? b.label('Faucet', b.choose(['Not chosen yet', 'No faucet'].concat(faucets.map(plain)), u.faucet === R.PLAIN_FAUCET ? 0 : u.faucet === R.NO_FAUCET ? 1 : faucets.indexOf(u.faucet) + 2,
@@ -8975,8 +9001,11 @@ function bdSendToSelections(base, token, toApp) {
       return parts;
     }
 
-    /** The Revit tools that sent this room know open shelf corners, and a depth for each wall of built-ins. */
-    const opens = (C.corners || []).length > 3, deep = [12, 15, 18, 21, 24], eachDeep = () => !!room.builtin && opens && set().walls.filter(x => x.run !== 2).length > 1;
+    /** The Revit tools that sent this room know open shelf corners, and a depth for each wall of built-ins; sided: also for each side of an open corner and for one cabinet. */
+    const opens = (C.corners || []).length > 3, sided = !!C.unitDepths, deep = sided ? [12, 14, 15, 16, 18, 21, 24] : [12, 15, 18, 21, 24], eachDeep = () => !!room.builtin && opens && set().walls.filter(x => x.run !== 2).length > 1;
+    /** One side's depth of a corner; both: an open corner sent to Revit tools that keep one depth for the two sides. */
+    const depthBox = (text, c, key, both) => { const full = c[key] && !deep.includes(c[key]) ? deep.concat(c[key]) : deep;
+      return b.label(text, b.choose([sided ? 'As beside it' : 'As the walls'].concat(full.map(v => fmt(v))), c[key] ? full.indexOf(c[key]) + 1 : 0, i => { c[key] = i ? full[i - 1] : null; if (both) c.depthB = c[key]; })); };
     function corner(st, w, side, ji) {
       const S = set(), shared = ji >= 0, other = side === 'R' ? w + 1 : w - 1, mine = side === 'R' ? 0 : 1, own = !shared || S.joints[ji] === mine, c = shared ? R.jointCorner(S, ji) : st['corner' + side];
       const id = 'k' + w + side, ell = c.type === 1 || c.type === 3, far = shared && ell && !own, noUpper = shared && (R.isFree(S.walls[ji]) || R.isFree(S.walls[ji + 1])), info = S.infos[w], gap = 'gap' + side, me = nameOf(w), them = shared ? nameOf(other) : 'the side wall';
@@ -9000,7 +9029,8 @@ function bdSendToSelections(base, token, toApp) {
         grid(b.label('Corner', b.choose(kinds, at, pick)),
           ell ? size('Along ' + lower(me), 'a', far ? 'legB' : 'width', 24, 60) : null, ell ? size('Along ' + lower(them), 'b', far ? 'width' : 'legB', 24, 60) : null,
           c.type === 2 ? size('Cabinet width', 'a', 'width', 24, 60) : null, c.type === 2 ? size('Blind part of it', 'b', 'blind', 12, 48) : null,
-          ell && room.builtin && (opens || c.depth) ? b.label('How deep', b.choose(['As the walls'].concat(deep.map(v => fmt(v))).concat(c.depth && !deep.includes(c.depth) ? [fmt(c.depth)] : []), !c.depth ? 0 : deep.includes(c.depth) ? deep.indexOf(c.depth) + 1 : deep.length + 1, i => { if (i <= deep.length) c.depth = i ? deep[i - 1] : null; })) : null,
+          ...(!(ell && room.builtin && (opens || c.depth)) ? [] : c.type === 3 && (sided || c.depthB) ? [depthBox('Depth along ' + lower(me), c, far ? 'depthB' : 'depth'), depthBox('Depth along ' + lower(them), c, far ? 'depth' : 'depthB')]
+            : [depthBox('How deep', c, 'depth', c.type === 3)]),
           shared || touch ? null : b.label('Leave open at the ' + (side === 'L' ? 'left' : 'right'), b.length(id + 'g', st[gap], 0, Math.max(st.length - 12, 0), x => { st[gap] = x; }))),
         c.type && !noUpper ? b.check(c.type === 3 ? 'Open shelves above, around the corner' : 'Upper cabinet in the corner', c.upper, on => { c.upper = on; }) : null,
         c.type && c.type !== 3 && c.upper && !noUpper ? grid(c.type === 1 ? size('Upper along ' + lower(me), 'c', far ? 'upperLegB' : 'upperWidth', 12, 48) : size('Upper width', 'c', 'upperWidth', 12, 48),
@@ -9070,8 +9100,8 @@ function bdSendToSelections(base, token, toApp) {
           b.label('Upper cabinets', valued([30, 36, 42], st.upperHeight, v => inches(v) + ' tall', v => all('upperHeight', v))), b.label('Upper depth', valued([12, 15, 24], st.upperDepth, inches, v => all('upperDepth', v))),
           room.kinds.includes(K.range) ? b.label('Hood goes up to', b.length('hood', st.hoodTop, 78, 144, x => all('hoodTop', x))) : null,
           counters ? pick('Backsplash', C.splashes, st.splash, i => all('splash', i)) : null,
-          room.builtin && st.run !== 2 && !eachDeep() ? b.label('Cabinet depth', valued([12, 15, 18, 21, 24], st.baseDepth, inches, v => all('baseDepth', v))) : null,
-          ...(eachDeep() ? set().walls.map((x, i) => (x.run === 2 ? null : b.label(nameOf(i) + ' depth', valued([12, 15, 18, 21, 24], x.baseDepth, inches, v => { x.baseDepth = v; })))) : []),
+          room.builtin && st.run !== 2 && !eachDeep() ? b.label('Cabinet depth', valued(deep, st.baseDepth, inches, v => all('baseDepth', v))) : null,
+          ...(eachDeep() ? set().walls.map((x, i) => (x.run === 2 ? null : b.label(nameOf(i) + ' depth', valued(deep, x.baseDepth, inches, v => { x.baseDepth = v; })))) : []),
           room.builtin && set().walls.some(x => x.run === 2) ? b.label('Island depth', valued([18, 21, 24], st.islandDepth, inches, v => all('islandDepth', v))) : null,
           seats ? b.label('Seat height', b.length('seat', st.seatHeight, 12, 24, x => all('seatHeight', x))) : null,
           seats ? pick('Valet rod', C.valets, st.valet, i => all('valet', i)) : null,
@@ -13618,7 +13648,8 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'For a basement bar, add an island or a peninsula to a built-in. It can have seating or a raised bar at the back, and a sink or an undercounter refrigerator. An island has its own depth, so the wall behind it can stay shallow.',
         (team || p.canDesign) && 'When a room has more than one design, such as a kitchen and a wet bar in one open room, each has its own name after the room\'s. The name is set in Revit.',
         (team || p.canDesign) && 'In a pantry, mud room, laundry or built-in, each wall can have its own cabinet depth. Set it under The whole room.',
-        (team || p.canDesign) && 'For shelves that turn a corner, choose Open shelf corner at that end of the wall. It has open shelves under the counter and above it, and it\'s as deep as the walls beside it unless you pick a depth.',
+        (team || p.canDesign) && 'For shelves that turn a corner, choose Open shelf corner at that end of the wall. It has open shelves under the counter and above it, and each side is as deep as what stands beside it unless you pick a depth.',
+        (team || p.canDesign) && 'A base cabinet or full-height shelving can have its own depth, so one cabinet can be 14" or 16" deep on a deeper wall. The counter follows it.',
         (team || p.canDesign) && 'A pantry is part kitchen, part closet. Pick a shelving unit for open shelves from floor to top, with drawers or baskets below if you like.',
         team && 'To put a room here, tick “Open on Ballew Studio page” in Casework Layout in Revit, click Update, then run Ballew Studio Sync.', team && 'A design someone sends opens for review in Ballew Studio Sync. Nothing changes in Revit until you accept it.',
         team && 'Owners can only look until you turn on “Can design” beside their name under Links.', team && versions && 'Early designs have cabinet rooms of their own. Open SD-1 or SD-2 and look under Cabinet rooms. A change sent there comes back only when you sync that design\'s own Revit file.'].filter(Boolean)],
