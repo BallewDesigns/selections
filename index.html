@@ -967,7 +967,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-1e2f39e124.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5b70300a63.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1364,6 +1364,9 @@ const BDRules = (() => {
     const VANITY_STYLES = 5, VANITY_WIDTHS = [30, 36, 42, 48, 60, 60, 72], VANITY_D = 21.5;
 
     const PLAIN_FAUCET = 'Generic', NO_FAUCET = 'None', FAUCET_BACK = 9.75, VANITY_FAUCET_BACK = 8.6, APRON_FRONT = 10;
+    /** A complete vanity's faucet when it isn't one of its own: the one it comes with, or none. And how far one of its own stands from the wall. */
+    const FAUCET_INCLUDED = 'Included', FAUCET_LEFT_OFF = 'Left off', VANITY_FAUCET_V = 2.9;
+    const ownFaucet = u => u.kind === K.vanity && ![FAUCET_INCLUDED, FAUCET_LEFT_OFF, NO_FAUCET].includes(u.faucet);
     /** A vanity sink that stands on the counter; products say so in their name. */
     const isVessel = u => (u.product ? /Vessel/.test(u.product) : clamp(u.style, 1, 3) > 1);
     const unit = o => Object.assign({ at: null, kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET, hoodProduct: null, depth: null }, o);
@@ -1372,7 +1375,7 @@ const BDRules = (() => {
       [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
       [K.bench]: { width: 48, style: 3, above: A.hooksCubbies }, [K.locker]: { width: 18, style: 2, panel: true, above: A.none },
       [K.washer]: { width: 56, panel: true, above: A.shelvesRod }, [K.hamper]: { width: 18, bowls: 2 }, [K.ironing]: { width: 18, above: A.none }, [K.shelving]: { width: 30, above: A.none },
-      [K.vanity]: { width: 36, layout: 2, above: A.mirror }, [K.cooler]: { width: 24 }
+      [K.vanity]: { width: 36, layout: 2, above: A.mirror, faucet: FAUCET_INCLUDED }, [K.cooler]: { width: 24 }
     };
     /** A sensible new unit of a kind. */
     const newUnit = kind => unit(Object.assign({ kind: kind }, MADE[kind]));
@@ -1894,9 +1897,14 @@ const BDRules = (() => {
             if (u.faucet !== NO_FAUCET) add('faucet', mid, Math.max(out - FAUCET_BACK, 2), H + TOP, 5, 2.5, 16, {}, { product: u.faucet === PLAIN_FAUCET ? null : u.faucet, centered: true });
           }
           break;
-        case K.vanity:   // its own cabinet, top, sinks and faucets
-          add('vanity', mid, 0, 0, w, VANITY_D, H + TOP, { 'Vanity Style': clamp(u.style, 1, VANITY_STYLES), 'Sinks': isDouble(u) ? 2 : 1, 'Counter Height': H + TOP, 'Backsplash': st.splash > 0 ? 1 : 0 },
+        case K.vanity:   // its own cabinet, top and sinks, and its own faucets unless they are left off or chosen on their own
+          add('vanity', mid, 0, 0, w, VANITY_D, H + TOP, { 'Vanity Style': clamp(u.style, 1, VANITY_STYLES), 'Sinks': isDouble(u) ? 2 : 1, 'Counter Height': H + TOP, 'Backsplash': st.splash > 0 ? 1 : 0, 'Faucet Included': u.faucet === FAUCET_INCLUDED || u.faucet === NO_FAUCET ? 1 : 0 },
             { centered: true, splash: st.splash > 0 ? 4 : 0 });
+          if (ownFaucet(u)) {
+            const wide = clamp(u.bowls, 1, 2) === 2;
+            (isDouble(u) ? [-sinkOut(w), sinkOut(w)] : [0]).forEach(c => add('faucet', mid + c, VANITY_FAUCET_V, H + TOP, wide ? 10 : 4, 2.5, 7.5, { 'Faucet Style': wide ? 2 : 1, 'Tall': 0 },
+              { product: u.faucet === PLAIN_FAUCET ? null : u.faucet, centered: true }));
+          }
           break;
         case K.cooktop:
           base(13, { 'Drawer Height': isRangetop(u) ? RANGETOP_FRONT : 6 });
@@ -2686,9 +2694,12 @@ const BDRules = (() => {
       st.waterfall = bool(o.waterfall, false);
       st.separateUppers = bool(o.separateUppers, false);
       st.spot = isSpot(o.spot) ? o.spot.slice() : given(o.spot) && !Array.isArray(o.spot) ? null : cur.spot;
-      /** A sink's faucet as sent. A design from before faucets says nothing: the run's sinks keep the one they have. */
-      const faucet = v => {
-        if (!given(v)) return (cur.units.find(x => x.kind === K.sink) || { faucet: NO_FAUCET }).faucet;
+      /** A sink's or complete vanity's faucet as sent. A design from before they had one to choose doesn't say (or says none, for the vanity): the run's keep the one they have. */
+      const faucet = (kind, v) => {
+        const whole = kind === K.vanity;
+        if (!whole && kind !== K.sink) return NO_FAUCET;
+        if (!given(v) || (whole && text(v) === NO_FAUCET)) return (cur.units.find(x => x.kind === kind) || { faucet: whole ? FAUCET_INCLUDED : NO_FAUCET }).faucet;
+        if (whole && (text(v) === FAUCET_INCLUDED || text(v) === FAUCET_LEFT_OFF)) return text(v);
         return text(v) === NO_FAUCET || text(v) === PLAIN_FAUCET ? text(v) : offered(v, C.faucets) || PLAIN_FAUCET;
       };
       const hood = v => (choices ? offered(v, C.hoods) : text(v) || null);
@@ -2700,7 +2711,7 @@ const BDRules = (() => {
           at: num(u.at, null, 0, 400), depth: num(u.depth, null, 9, 36), kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : kind === K.vanity ? VANITY_WIDTHS.length : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
           bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: int(u.above, m.above, 0, 12), upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
           product: choices ? offered(u.product, of && of.products) : text(u.product) || null, hoodProduct: hood(u.hoodProduct),
-          faucet: !choices ? text(u.faucet) || (T.vanity && kind === K.sink ? PLAIN_FAUCET : NO_FAUCET) : kind === K.sink ? faucet(u.faucet) : NO_FAUCET
+          faucet: choices ? faucet(kind, u.faucet) : kind === K.vanity && (!text(u.faucet) || text(u.faucet) === NO_FAUCET) ? FAUCET_INCLUDED : text(u.faucet) || (T.vanity && kind === K.sink ? PLAIN_FAUCET : NO_FAUCET)
         };
       });
       st.uppers = list(o.uppers).filter(isObject).slice(0, 40).map(u => ({
@@ -2800,7 +2811,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, takesFinish: takesFinish, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, FAUCET_INCLUDED: FAUCET_INCLUDED, FAUCET_LEFT_OFF: FAUCET_LEFT_OFF, ownFaucet: ownFaucet, takesFinish: takesFinish, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -3203,7 +3214,7 @@ const BDDraw = (() => {
       });
       box(a, zt, b, p.h, VANITY_TOP);
       if (p.splash > 0) box(a, p.h, b, p.h + p.splash, VANITY_TOP);
-      vanitySinks(R, p).forEach(c => { line(c - 9, p.h + 0.3, c + 9, p.h + 0.3, INK, 2.5); line(c, p.h, c, p.h + 6, INK, 2); });
+      vanitySinks(R, p).forEach(c => { line(c - 9, p.h + 0.3, c + 9, p.h + 0.3, INK, 2.5); if (p.p['Faucet Included']) line(c, p.h, c, p.h + 6, INK, 2); });
     }
 
     /** An appliance's own color, when it takes a finish. */
@@ -3381,7 +3392,7 @@ const BDDraw = (() => {
           poly(P, list, ctr, INK);
         } else if (p.fam === 'vanity') {
           poly(P, box(a, b, 0, p.d), VANITY_TOP, INK);
-          vanitySinks(R, p).forEach(c => { poly(P, box(c - 9, c + 9, 5, 18), STEEL, INK); poly(P, box(c - 0.75, c + 0.75, 2.5, 7), DARK, null); });
+          vanitySinks(R, p).forEach(c => { poly(P, box(c - 9, c + 9, 5, 18), STEEL, INK); if (p.p['Faucet Included']) poly(P, box(c - 0.75, c + 0.75, 2.5, 7), DARK, null); });
         } else if (p.fam === 'cbase' || p.fam === 'cobase') poly(P, ell(p), fin, INK);
         else if (p.fam === 'faucet') { const c = (a + b) / 2; poly(P, box(c - 0.75, c + 0.75, p.v, p.v + ('Tall' in p.p ? 5 : 8)), DARK, null); poly(P, box(c - 1.5, c + 1.5, p.v - 1.25, p.v + 1.25), DARK, null); }
         else if (rank(p) === 2) poly(P, box(a, b, p.v - p.d / 2 + 1, p.v + p.d / 2 - 1), p.fam === 'cooktop' ? DARK : STEEL, INK);
@@ -9091,7 +9102,7 @@ function bdSendToSelections(base, token, toApp) {
     const cards = lay.slots.filter(q => q.what === 'Unit').map(q => {
       const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = R.isTrash(u) ? 'Trash pull-out' : kind ? kind.name : (kinds.length ? '' : 'Unit');
       const how = u.kind === K.base ? at(C.baseLayouts, front(u, q.unit) - 1) : u.kind === K.tall ? at(C.tallLayouts, front(u, q.unit) - 1) : u.product ? plain(u.product) : at((C.styles || {})[u.kind], u.style - 1);
-      const faucet = u.kind === K.sink && C.faucetFinishes ? (u.faucet === R.NO_FAUCET ? 'no faucet' : (u.faucet === R.PLAIN_FAUCET ? 'faucet not chosen yet' : 'faucet: ' + plain(u.faucet)) + ', ' + plain(st.faucetMaterial).replace('Faucet ', '').toLowerCase()) : '';
+      const faucet = u.kind === K.vanity && C.vanityFaucets && !R.ownFaucet(u) ? (u.faucet === R.FAUCET_LEFT_OFF ? 'no faucet' : 'faucet included') : (u.kind === K.sink && C.faucetFinishes) || R.ownFaucet(u) ? (u.faucet === R.NO_FAUCET ? 'no faucet' : (u.faucet === R.PLAIN_FAUCET ? 'faucet not chosen yet' : 'faucet: ' + plain(u.faucet)) + ', ' + plain(st.faucetMaterial).replace('Faucet ', '').toLowerCase()) : '';
       return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', u.depth && R.hasDepth(st, u) ? fmt(u.depth) + ' deep' : '', how, R.isDouble(u) ? 'two sinks' : '', faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
     });
     ['L', 'R'].forEach(side => {
@@ -9160,7 +9171,7 @@ function bdSendToSelections(base, token, toApp) {
     }
 
     // ---- the unit or upper that's picked
-    const OPTION = { [K.sink]: room.vanity ? 'Widespread faucet' : 'Double bowl', [K.dishwasher]: 'Cabinet front on it (panel ready)', [K.fridge]: 'Cabinet front on it (panel ready)', [K.bench]: 'Cushion', [K.locker]: 'Door on the top cubby',
+    const OPTION = { [K.vanity]: 'Widespread faucet', [K.sink]: room.vanity ? 'Widespread faucet' : 'Double bowl', [K.dishwasher]: 'Cabinet front on it (panel ready)', [K.fridge]: 'Cabinet front on it (panel ready)', [K.bench]: 'Cushion', [K.locker]: 'Door on the top cubby',
       [K.hamper]: 'Two bins', [K.washer]: 'Folding counter over the machines' };
     const STYLE = { [K.sink]: 'Sink', [K.cooktop]: 'Cooktop', [K.range]: 'Range', [K.fridge]: 'Style', [K.bench]: 'Below the seat', [K.locker]: 'Below the seat', [K.washer]: 'Machines', [K.hamper]: 'Hamper', [K.shelving]: 'Below the shelves', [K.vanity]: 'Style', [K.cooler]: 'Style' };
 
@@ -9178,8 +9189,10 @@ function bdSendToSelections(base, token, toApp) {
       const layouts = u.kind === K.base ? C.baseLayouts : u.kind === K.tall ? C.tallLayouts : null, styles = (C.styles || {})[u.kind] || [];
       const over = R.aboveChoices(st, u), overOn = over.length > 1 && (!st.separateUppers || free || u.kind === K.fridge) && !(free && u.kind === K.fridge);
       const above = overOn ? (kind.above || []).filter(x => over.includes(x.id)) : [], now = above.find(x => x.id === u.above) || above[0], cabinet = !!now && (now.id === A.cabinet || now.id === A.cabinetRod) && u.kind !== K.fridge;
-      const option = R.isTrash(u) ? 'Two bins' : OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !(u.kind === K.sink && room.vanity && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.hamper || u.kind === K.base;
-      const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [], faucets = u.kind === K.sink && C.faucetFinishes ? C.faucets || [] : null;
+      const option = R.isTrash(u) ? 'Two bins' : OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !((u.kind === K.vanity || (u.kind === K.sink && room.vanity)) && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.vanity || u.kind === K.hamper || u.kind === K.base;
+      const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [], faucets = (u.kind === K.sink && C.faucetFinishes) || (u.kind === K.vanity && C.vanityFaucets) ? C.faucets || [] : null;
+      // a complete vanity can keep the faucet it comes with; the list from Revit says once it can go without
+      const ownFaucets = (u.kind === K.vanity ? [[R.FAUCET_INCLUDED, 'Comes with the vanity']] : []).concat([[R.PLAIN_FAUCET, 'Not chosen yet'], [u.kind === K.vanity ? R.FAUCET_LEFT_OFF : R.NO_FAUCET, 'No faucet']]), ids = ownFaucets.map(x => x[0]).concat(faucets || []);
       // a trash pull-out is a base cabinet, but a choice of its own here; only once the project's list from Revit has it
       const what = kinds.reduce((l, x) => l.concat({ id: x.id, name: x.name }, x.id === K.base && (C.baseLayouts || []).length > 15 ? { id: x.id, name: 'Trash pull-out', trash: true } : []), []);
       const isNow = what.findIndex(x => x.id === u.kind && !!x.trash === R.isTrash(u)), named = isNow >= 0 ? what[isNow].name : kind.name;
@@ -9197,9 +9210,8 @@ function bdSendToSelections(base, token, toApp) {
           R.hasDepth(st, u) && (C.unitDepths || u.depth) ? b.label('Depth', valued([0].concat(deep), u.depth || 0, v => (v ? fmt(v) : 'Usual (' + fmt(R.usualDepth(st, u)) + ')'), v => { u.depth = v || null; })) : null,
           styles.length && STYLE[u.kind] ? b.label(STYLE[u.kind], b.choose(styles, u.style - 1, i => { u.style = i + 1; })) : null,
           products.length ? b.label('Model', b.choose(['Not chosen yet'].concat(products.map(plain)), u.product ? products.indexOf(u.product) + 1 : 0, i => { u.product = i ? products[i - 1] : null; })) : null,
-          faucets ? b.label('Faucet', b.choose(['Not chosen yet', 'No faucet'].concat(faucets.map(plain)), u.faucet === R.PLAIN_FAUCET ? 0 : u.faucet === R.NO_FAUCET ? 1 : faucets.indexOf(u.faucet) + 2,
-            i => { u.faucet = i === 0 ? R.PLAIN_FAUCET : i === 1 ? R.NO_FAUCET : faucets[i - 2]; })) : null),
-        ...(u.kind === K.sink && (C.faucetFinishes || []).length ? swatches('Faucet finish (every faucet in the room)', C.faucetFinishes, st.faucetMaterial, '#a0a09b', v => all('faucetMaterial', v)) : []),
+          faucets ? b.label('Faucet', b.choose(ownFaucets.map(x => x[1]).concat(faucets.map(plain)), ids.indexOf(u.faucet), i => { u.faucet = ids[i]; })) : null),
+        ...((u.kind === K.sink || (faucets && R.ownFaucet(u))) && (C.faucetFinishes || []).length ? swatches('Faucet finish (every faucet in the room)', C.faucetFinishes, st.faucetMaterial, '#a0a09b', v => all('faucetMaterial', v)) : []),
         ...((C.applianceFinishes || []).length && (R.takesFinish(u.product) || (u.above === A.hood && R.takesFinish(u.hoodProduct))) ? finishes(st) : []),
         option ? b.check(option, bowls ? u.bowls === 2 : u.panel, on => { if (bowls) u.bowls = on ? 2 : 1; else u.panel = on; }) : null,
         layouts ? el('div', { class: 'mlabel' }, 'Doors and drawers') : null,
@@ -9207,7 +9219,7 @@ function bdSendToSelections(base, token, toApp) {
           if (u.kind === K.base && !R.isTrash(u) && R.isTrash({ kind: K.base, layout: i })) R.makeTrash(u, i); else u.layout = i;
         }) : null,
         layouts && wide < 23.99 && wide > 0 ? hint('Under 24" wide, double doors are built as one door.') : null,
-        u.kind === K.vanity ? hint('One piece, with its own finish, top, sink and faucet. It needs no fillers at the ends.') : null,
+        u.kind === K.vanity ? hint((u.faucet === R.FAUCET_INCLUDED ? 'One piece, with its own finish, top, sink and faucet.' : 'One piece, with its own finish, top and sink.') + ' It needs no fillers at the ends.') : null,
         u.kind === K.vanity && R.onlyVanities(st) ? grid(b.label('On this wall', b.choose(['Centered', 'At the left', 'At the right', 'At a set distance'], st.align, i => { if (i === 3) { R.toSpots(st, lay()); k.sel = st.units.indexOf(u); } else st.align = i; })),
           b.label('From the left end of the wall', b.length('at' + b.w() + '.' + at, slot ? slot.u0 : 0, 0, Math.max(st.length - wide, 0), x => { if (st.align !== 3) { R.toSpots(st, lay()); k.sel = st.units.indexOf(u); } u.at = x; }))) : null,
         above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = above[i].id === A.tv ? R.tvBeside(st, at) : 2; u.above = above[i].id; })),
@@ -14111,7 +14123,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'Undercounter refrigerator is its own unit: a beverage center, wine cooler, ice maker or small refrigerator under the counter, with a cabinet or shelves above it.',
         (team || p.canDesign) && 'Cafe appliances come in five finishes. Pick one on any of them and every Cafe appliance in the room changes with it.',
         (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
-        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top, sink and faucet. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
+        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top and sink. Its faucet can come with it, be left off, or be one you pick, with the same choices as a sink base. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A built-in can be a wet bar, bookcase, desk or entertainment center. Above a base cabinet, pick a bookcase that stands on the counter, or a TV. Units side by side set to a TV share one, centered over them.',
         (team || p.canDesign) && 'For a basement bar, add an island or a peninsula to a built-in. It can have seating or a raised bar at the back, and a sink or an undercounter refrigerator. An island has its own depth, so the wall behind it can stay shallow.',
         (team || p.canDesign) && 'When a room has more than one design, such as a kitchen and a wet bar in one open room, each has its own name after the room\'s. The name is set in Revit.',
