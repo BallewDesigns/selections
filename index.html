@@ -967,7 +967,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-5b70300a63.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-78936a2f21.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1850,7 +1850,7 @@ const BDRules = (() => {
         P.push(place('mw', x + (w - mw) / 2, 0, z - MICRO_H, mw, 15.5, MICRO_H, s, { 'Kitchen Width': mw, 'Microwave Type': 3 }, { upper: true, upperItem: item }));
         if (h >= 9 - 0.01) P.push(place('wall', x, 0, z, w, ud, h, s, wallP(st, w, 2, ud, h), { styled: true, upper: true, upperItem: item }));
       } else if (product && !isFree(st)) {
-        P.push(place('hood', x, 0, z, w, 22, hoodH(product) || Math.max(st.hoodTop - z, HOOD_BODY), s, { 'Kitchen Width': w }, Object.assign({ product: product }, on)));
+        P.push(place('hood', x, 0, z, w, 22, hoodH(product) || Math.max(st.hoodTop - z, HOOD_BODY), s, hoodGrows(product) ? { 'Kitchen Width': w, 'Chimney Height': Math.max(st.hoodTop - z, HOOD_BODY) - HOOD_BODY } : { 'Kitchen Width': w }, Object.assign({ product: product }, on)));
       } else {
         const h = Math.max(st.hoodTop - z, HOOD_BODY);
         P.push(place('hood', x, 0, z, w, 22, h, s, { 'Kitchen Width': w, 'Hood Type': isFree(st) ? 3 : 1, 'Chimney Height': h - HOOD_BODY }, on));
@@ -1868,9 +1868,11 @@ const BDRules = (() => {
     /** Sinks with an apron front: the farmhouse ones, products by name. */
     const isApron = u => (u.product ? /Farmhouse|K-3944/.test(u.product) : clamp(u.style, 1, 3) === 3);
 
-    /** What a product says in its name: a finish of its own (the Cafe appliances), a rangetop's front over the drawers, a double oven, a hood without a chimney. */
+    /** What a product says in its name: a finish of its own (the Cafe and ZLINE appliances), a rangetop's front over the drawers, a double oven, a hood without a chimney. */
     const RANGETOP_FRONT = 7.5, RANGETOP_D = 27.5, DOUBLE_OVEN_H = 53, DOUBLE_OVEN_OPENING = 54;
-    const takesFinish = product => / - Cafe /.test(product || ''), hoodH = product => (/CVW936/.test(product) ? 18 : 0);
+    const takesFinish = product => / - (Cafe|ZLINE) /.test(product || ''), hoodH = product => (/CVW936/.test(product) ? 18 : 0), hoodGrows = product => / - ZLINE /.test(product);
+    /** The base layout with an opening for a microwave drawer, the opening's height, and the drawer's space and height. */
+    const MICRO_DRAWER = 14, MICRO_OPENING = 15, MICRO_DRAWER_W = 24, MICRO_DRAWER_H = 14.875;
     const isRangetop = u => u.kind === K.cooktop && /Rangetop/.test(u.product || '');
     const isDoubleOven = u => u.kind === K.tall && (u.layout === 6 || u.layout === 7) && /Double|ZET3058|DO30|PODC302/.test(u.product || '');
 
@@ -1881,7 +1883,13 @@ const BDRules = (() => {
       const add = (fam, u0, v, z, pw, d, h, p, more) => P.push(place(fam, u0, v, z, pw, d, h, s, p, more));
       const base = (layout, more) => add('base', x, 0, 0, w, D, H, cab(Object.assign({ 'Kitchen Width': w, 'Front Layout': layout, 'Toe Kick': toe }, more)), { styled: true });
       switch (u.kind) {
-        case K.base: base(baseLayout(clamp(u.layout, 1, BASE_LAYOUTS), w), isTrash(u) ? { 'Trash Bins': clamp(u.bowls, 1, 2), 'Pulled Out': st.showOpen ? 1 : 0 } : {}); break;
+        case K.base:
+          base(baseLayout(clamp(u.layout, 1, BASE_LAYOUTS), w), isTrash(u) ? { 'Trash Bins': clamp(u.bowls, 1, 2), 'Pulled Out': st.showOpen ? 1 : 0 } : {});
+          if (u.layout === MICRO_DRAWER && prod) {   // centred in the opening under the cabinet's top edge, its front over the cabinet's
+            const mw = Math.min(w, MICRO_DRAWER_W), edge = st.construction === 1 ? 1.625 : st.construction === 2 ? 0 : 0.5;
+            add('mw', x + (w - mw) / 2, D - 24, H - edge - (MICRO_OPENING + MICRO_DRAWER_H) / 2, mw, 24, MICRO_DRAWER_H, { 'Kitchen Width': mw }, { product: prod });
+          }
+          break;
         case K.sink:
           base(w >= 27 ? 11 : 10, type(st).vanity ? {} : { 'Drawer Height': isApron(u) ? APRON_FRONT : 6 });
           if (type(st).vanity) {
@@ -2402,6 +2410,7 @@ const BDRules = (() => {
         if (k === K.filler && w > 6.01) warn(is + 'a filler is usually 6" or less.');
         if (isTrash(u) && w < 12 - 0.01) err(is + 'a trash pull-out needs at least 12".');
         if (isTrash(u) && w > 24.01) warn(is + 'a trash pull-out is usually 15" to 21".');
+        if (k === K.base && u.layout === MICRO_DRAWER && u.product && Math.abs(w - MICRO_DRAWER_W) > 0.51) warn(is + 'a microwave drawer fits a ' + fmt(MICRO_DRAWER_W) + ' cabinet.');
         if (k === K.sink && vanity && w < 18) warn(is + 'a vanity sink base is usually 18" or wider.');
         if (k === K.sink && vanity && isVessel(u) && u.faucet !== PLAIN_FAUCET && u.faucet !== NO_FAUCET && !/Tall/.test(u.faucet)) warn(name + ': that faucet is low for a vessel sink. Choose a tall one to clear the rim.');
         if ([K.bench, K.locker, K.hamper, K.shelving].includes(k) && w < 12 - 0.01) err(is + '12" is the narrowest.');
@@ -2811,7 +2820,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, FAUCET_INCLUDED: FAUCET_INCLUDED, FAUCET_LEFT_OFF: FAUCET_LEFT_OFF, ownFaucet: ownFaucet, takesFinish: takesFinish, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, FAUCET_INCLUDED: FAUCET_INCLUDED, FAUCET_LEFT_OFF: FAUCET_LEFT_OFF, ownFaucet: ownFaucet, takesFinish: takesFinish, MICRO_DRAWER: MICRO_DRAWER, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -9190,7 +9199,7 @@ function bdSendToSelections(base, token, toApp) {
       const over = R.aboveChoices(st, u), overOn = over.length > 1 && (!st.separateUppers || free || u.kind === K.fridge) && !(free && u.kind === K.fridge);
       const above = overOn ? (kind.above || []).filter(x => over.includes(x.id)) : [], now = above.find(x => x.id === u.above) || above[0], cabinet = !!now && (now.id === A.cabinet || now.id === A.cabinetRod) && u.kind !== K.fridge;
       const option = R.isTrash(u) ? 'Two bins' : OPTION[u.kind] && !(u.kind === K.washer && u.style !== 1) && !((u.kind === K.vanity || (u.kind === K.sink && room.vanity)) && u.faucet !== R.PLAIN_FAUCET) ? OPTION[u.kind] : '', bowls = u.kind === K.sink || u.kind === K.vanity || u.kind === K.hamper || u.kind === K.base;
-      const products = u.kind === K.tall && u.layout < 6 ? [] : kind.products || [], faucets = (u.kind === K.sink && C.faucetFinishes) || (u.kind === K.vanity && C.vanityFaucets) ? C.faucets || [] : null;
+      const products = (u.kind === K.tall && u.layout < 6) || (u.kind === K.base && u.layout !== R.MICRO_DRAWER) ? [] : kind.products || [], faucets = (u.kind === K.sink && C.faucetFinishes) || (u.kind === K.vanity && C.vanityFaucets) ? C.faucets || [] : null;
       // a complete vanity can keep the faucet it comes with; the list from Revit says once it can go without
       const ownFaucets = (u.kind === K.vanity ? [[R.FAUCET_INCLUDED, 'Comes with the vanity']] : []).concat([[R.PLAIN_FAUCET, 'Not chosen yet'], [u.kind === K.vanity ? R.FAUCET_LEFT_OFF : R.NO_FAUCET, 'No faucet']]), ids = ownFaucets.map(x => x[0]).concat(faucets || []);
       // a trash pull-out is a base cabinet, but a choice of its own here; only once the project's list from Revit has it
@@ -9235,7 +9244,7 @@ function bdSendToSelections(base, token, toApp) {
       const models = C.hoods || [], style = R.hoodStyle(st, layout), at = style === 2 && product ? models.indexOf(product) : -1;
       return b.label('Hood', b.choose(kinds.concat(models.map(plain)), at >= 0 ? kinds.length + at : style - 1, i => (i < kinds.length ? to(i + 1, null) : to(2, models[i - kinds.length]))));
     }
-    const finishes = st => swatches('Appliance finish (every Cafe appliance in the room)', C.applianceFinishes, st.applianceFinish, '#bec0c2', v => all('applianceFinish', v));
+    const finishes = st => swatches('Appliance finish (every Cafe and ZLINE appliance in the room)', C.applianceFinishes, st.applianceFinish, '#bec0c2', v => all('applianceFinish', v));
 
     function upper(st) {
       const at = k.sel, u = st.uppers[at], slot = lay().upperSlots.find(q => q[0] === at);
@@ -14121,7 +14130,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
         (team || p.canDesign) && 'Over a range you can pick a stainless chimney hood, a wood hood, or a microwave with a small cabinet above it. Hoods from a maker are listed after those.',
         (team || p.canDesign) && 'Undercounter refrigerator is its own unit: a beverage center, wine cooler, ice maker or small refrigerator under the counter, with a cabinet or shelves above it.',
-        (team || p.canDesign) && 'Cafe appliances come in five finishes. Pick one on any of them and every Cafe appliance in the room changes with it.',
+        (team || p.canDesign) && 'Cafe and ZLINE appliances come in several finishes. Pick one on any of them and every Cafe and ZLINE appliance in the room changes with it.',
         (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
         (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top and sink. Its faucet can come with it, be left off, or be one you pick, with the same choices as a sink base. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A built-in can be a wet bar, bookcase, desk or entertainment center. Above a base cabinet, pick a bookcase that stands on the counter, or a TV. Units side by side set to a TV share one, centered over them.',
