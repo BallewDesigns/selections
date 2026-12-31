@@ -135,6 +135,7 @@
   .planband .meta { color: var(--muted); font-size: 14px; }
   .docdrop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px; border: 1.5px dashed #c9bfae; border-radius: 14px; } .docdrop.over { background: #eef3f7; border-color: var(--brand); } .docdrop .btn.primary { width: auto; margin: 0; }
   .docrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .docrow .card { flex: 1; min-width: 0; margin: 0; } .docrow .title { overflow-wrap: anywhere; } .docrow .btn { flex: none; width: auto; margin: 0; }
+  .doctell[hidden] { display: none; } .mailview { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; } .mailview .meta { overflow-wrap: anywhere; } .mailview .title { margin-top: 4px; } .mailview iframe { display: block; width: 100%; height: 380px; border: 0; border-top: 1px solid var(--line); margin-top: 10px; }
   .docnew { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; } .docnew .meta { overflow-wrap: anywhere; } .doccount { align-self: center; padding: 0 4px; }
   .planbtns { display: flex; flex-wrap: wrap; gap: 8px; } .planband .planbtns .btn { margin: 0; width: auto; }
   .homeside { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
@@ -572,6 +573,18 @@
   .walkwrap { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .walkwrap iframe { display: block; width: 100%; height: calc(100vh - 170px); height: calc(100dvh - 170px); min-height: 320px; border: 0; background: #2b2b2b; }
   .walkwrap .center p { max-width: 46ch; margin: 0 auto 14px; }
+  .panowrap { position: relative; height: calc(100vh - 260px); height: calc(100dvh - 260px); min-height: 340px; background: var(--fill); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .panowrap:fullscreen { border: 0; border-radius: 0; }
+  .panoview { position: absolute; inset: 0; } .panoview.pnlm-container { position: absolute; background: none; font-family: var(--sans); }
+  .panoview .pnlm-load-box, .panoview .pnlm-about-msg { display: none !important; }
+  .panowait { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--fill); color: var(--muted); }
+  .panodot { width: 44px; height: 44px; cursor: pointer; }
+  .panodot::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 6px #0007; }
+  .panodot.done::before { background: var(--done); } .panodot.waiting::before { background: var(--wait); } .nodots .panodot { display: none; }
+  .panodot:focus-visible { outline: 3px solid #fff; border-radius: 50%; }
+  .panocard { position: absolute; z-index: 4; left: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border-radius: var(--radius); box-shadow: 0 6px 24px #0003; }
+  .panocard[hidden] { display: none; } .panocard .grow { flex: 1; min-width: 0; } .panocard .title { font-weight: 600; } .panocard .btn { margin: 0; width: auto; flex: none; }
+  .panopic { font: 500 26px var(--serif); color: var(--brand); background: var(--tint); }
   .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
   .legend .key { width: 14px; height: 14px; border-radius: 3px; margin-left: 8px; }
   .legend .key:first-child { margin-left: 0; }
@@ -948,7 +961,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-737aa64e47.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-0cddaec506.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3587,7 +3600,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Document|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Document|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook|TellPreview)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -4184,6 +4197,7 @@ function bdSendToSelections(base, token, toApp) {
 
   function render() {
     const main = document.getElementById('main');
+    closePano();
     takeNewer();
     main.replaceChildren();
     const v = current();
@@ -4325,6 +4339,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!state.project.walkthrough || (!v.room && !v.item)) return;
       main.appendChild(walkCard('Opens at the starting view of the house' + (v.room ? ' — walk to ' + roomTitle(v.room) + ' from there.' : '.')));
     };
+    if (shown && shown.pano) { renderPano(main, v, shown); return; }
     if (shown && shown.key !== 'plan') { renderWherePicture(main, v, shown); walk(); return; }
 
     const outlines = outlinesFor(v.level);
@@ -4667,7 +4682,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /**
    * The ways to show where something is: for an item, the elevations and 3D views it's marked on and its floor's
-   * plan; for a room, the plan and all its 3D views. [{ key, label, fn, file, alt, spots }]
+   * plan; for a room, the plan, all its 3D views and its 360° views. [{ key, label, fn, file, alt, spots }]
    */
   function whereViews(v) {
     const room = v.room ? state.project.rooms.find(r => r.name === v.room) : null;
@@ -4684,7 +4699,7 @@ function bdSendToSelections(base, token, toApp) {
     const elevs = !item || !room ? [] : numbered(fewest((room.elevations || []).map(e => ({ key: 'e:' + e.file, fn: 'apiElevation', file: e.file, alt: e.name, all: e.spots, spots: marks(e.spots) }))), 'Elevation');
     const views = !room ? [] : numbered(fewest((room.views3d || []).map(p => ({ key: '3:' + p.file, fn: 'apiView3d', file: p.file, alt: '3D view of ' + roomTitle(room.name), all: p.spots, spots: marks(p.spots) }))), '3D view');
     const plan = planFor(v.level) && (!item || spotsFor(v.level, keys).length) ? [{ key: 'plan', label: 'Floor plan' }] : [];
-    return elevs.concat(plan, views);
+    return elevs.concat(plan, views, numbered(panosFor(v, item), '360° view'));
   }
 
   /** An elevation or a 3D view with the item's spots on it: opens closer in on them, − / + to zoom. */
@@ -5739,6 +5754,114 @@ function bdSendToSelections(base, token, toApp) {
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox('The sheet didn\'t open. ' + errorText(err))); });
   }
 
+  // ───────────── 360° room views (Enscape) ─────────────
+
+  const PANNELLUM = 'vendor/pannellum-2.5.7/';
+  let panoReader = null, panoOpen = null;
+
+  /** The viewer is loaded only when a 360° view is opened. */
+  function loadPannellum() {
+    const base = BOOT.api ? new URL(PANNELLUM, location.origin + location.pathname).href : 'https://selections.ballewdesignsllc.com/' + PANNELLUM;
+    if (!panoReader) {
+      const add = (node, set) => new Promise((done, fail) => { Object.assign(node, set, { onload: done, onerror: fail }); document.head.appendChild(node); });
+      panoReader = Promise.all([add(document.createElement('link'), { rel: 'stylesheet', href: base + 'pannellum.css' }), add(document.createElement('script'), { src: base + 'pannellum.js' })])
+        .catch(() => { panoReader = null; throw new Error('The 360° viewer didn\'t load. Check your connection and try again.'); });
+    }
+    return panoReader;
+  }
+
+  function closePano() {
+    const was = panoOpen;
+    panoOpen = null;
+    if (!was) return;
+    try { was.viewer.destroy(); } catch (err) { /* it never started */ }
+    URL.revokeObjectURL(was.url);
+  }
+
+  /** The 360° views for whereViews: a room's own; for an item, the ones it can be seen in (its own room's, or else one looking into it). */
+  function panosFor(v, item) {
+    const all = state.project.panoramas || {};
+    const of = name => (all[name] || []).map(p => ({ key: 'o:' + p.file, pano: p, room: name, spots: item ? panoSpots(p, item.selection) : [] })).filter(x => !item || x.spots.length);
+    const own = v.room ? of(v.room) : [];
+    return own.length || !item || !v.room ? own : Object.keys(all).flatMap(of).slice(0, 1);
+  }
+
+  /** Where a selection is in a 360° view: [[turn, tilt], …] in degrees from the picture's middle. */
+  function panoSpots(p, s) {
+    const out = [];
+    (s.keys || []).forEach(k => { const at = p.spots[k] || []; for (let i = 0; i + 1 < at.length; i += 2) out.push([at[i], at[i + 1]]); });
+    return out;
+  }
+
+  /** The picture as a file the viewer can open, made smaller when it's wider than the phone's graphics can take. */
+  async function panoFile(src) {
+    const blob = await (await fetch(src)).blob(), gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) throw new Error('This browser can\'t show 360° views.');
+    const most = gl.getParameter(gl.MAX_TEXTURE_SIZE), end = gl.getExtension('WEBGL_lose_context');
+    if (end) end.loseContext();
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.src = url;
+    await img.decode();
+    if (img.naturalWidth <= most) return url;
+    const c = el('canvas');
+    c.width = most;
+    c.height = most / 2;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    return URL.createObjectURL(await new Promise(done => c.toBlob(done, 'image/jpeg', 0.85)));
+  }
+
+  /** A room all the way around: drag to look, tap a dot for the item there. For an item: only its spots, starting at the first. */
+  function renderPano(main, v, view) {
+    const item = v.item ? findSelection(v.item) : null, p = view.pano;
+    setHeader(view.label, item ? 'Where ' + item.selection.label + ' goes' : roomTitle(view.room));
+    main.appendChild(el('p', { class: 'hint' }, item
+      ? 'The marked spot' + (view.spots.length === 1 ? ' is' : 's are') + ' where ' + item.selection.label + (view.spots.length === 1 ? ' goes' : ' go') + (view.room !== v.room ? ', seen from ' + roomTitle(view.room) : '') + '. Drag to look around.'
+      : 'Drag to look around. Tap a dot to see what goes there.'));
+    const dots = item ? view.spots.map(at => ({ s: item.selection, at: at }))
+      : allRooms().flatMap(r => (r.selections || []).flatMap(s => panoSpots(p, s).map(at => ({ s: s, at: at }))));
+    const wait = el('div', { class: 'panowait' }, loadingLogo(), 'Loading the 360° view…'), box = el('div', { class: 'panoview', tabindex: '0', 'aria-label': '360° view of ' + roomTitle(view.room) + '. Drag, swipe or use the arrow keys to look around.' });
+    const card = el('div', { class: 'panocard', role: 'status', hidden: '' }), holder = el('div', { class: 'panowrap' }, box, wait, card), controls = el('div', { class: 'planctl' });
+    main.append(controls, holder, el('p', { class: 'hint', style: 'margin-top:10px' }, 'It shows the house as designed' + (p.taken ? ' on ' + friendlyDate(p.taken) : '') + ', not your picks.'));
+    const show = s => {
+      card.hidden = false;
+      card.replaceChildren(el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, { done: 'Decided', waiting: 'Waiting for approval', pick: 'To pick' }[stage(s)])),
+        el('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'item', id: s.id }) }, 'Open'),
+        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Close', onclick: () => { card.hidden = true; } }, '✕'));
+    };
+    const dot = d => node => {
+      const name = itemName(d.s), press = () => { if (!item) show(d.s); };
+      node.classList.add(stage(d.s));
+      Object.assign(node, { title: name, onclick: press, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } } });
+      node.setAttribute('aria-label', name);
+      node.setAttribute('role', item ? 'img' : 'button');
+      if (!item) node.tabIndex = 0;
+    };
+    Promise.all([loadPicture('apiPanorama', p.file), loadPannellum()]).then(async ([src]) => {
+      if (!holder.isConnected) return;
+      if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No picture for this yet.')); return; }
+      const url = await panoFile(src);
+      if (!holder.isConnected) { URL.revokeObjectURL(url); return; }
+      const start = item ? dots[0].at : [p.front || 0, -5], wide = isNarrow() ? 75 : 100;
+      const viewer = window.pannellum.viewer(box, { type: 'equirectangular', panorama: url, autoLoad: true, showControls: false, ignoreGPanoXMP: true, yaw: start[0], pitch: start[1], hfov: wide, minHfov: 35, maxHfov: 115, friction: 0.2,
+        hotSpots: dots.map(d => ({ yaw: d.at[0], pitch: d.at[1], cssClass: 'panodot', createTooltipFunc: dot(d) })) });
+      panoOpen = { viewer: viewer, url: url };
+      viewer.on('load', () => wait.remove());
+      viewer.on('error', () => { if (holder.isConnected) holder.replaceChildren(retryBox('The 360° view couldn\'t start in this browser.')); });
+      const zoom = by => viewer.setHfov(viewer.getHfov() * by);
+      controls.replaceChildren(...[
+        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Zoom out', onclick: () => zoom(1.25) }, '−'),
+        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Zoom in', onclick: () => zoom(0.8) }, '+'),
+        item ? el('button', { class: 'btn ghost', type: 'button', onclick: () => viewer.lookAt(start[1], start[0], wide) }, 'Show the spot') : null,
+        !item && dots.length ? el('button', { class: 'btn ghost', type: 'button', onclick: e => {
+          const off = box.classList.toggle('nodots');
+          e.currentTarget.textContent = off ? 'Show items' : 'Hide items';
+          card.hidden = true;
+        } }, 'Hide items') : null,
+        document.fullscreenEnabled ? el('button', { class: 'btn ghost', type: 'button', onclick: () => { holder.requestFullscreen().catch(() => {}); } }, 'Full screen') : null].filter(Boolean));
+    }).catch(err => { if (holder.isConnected) holder.replaceChildren(retryBox('The 360° view didn\'t load. ' + errorText(err))); });
+  }
+
   // ───────────── 3D walk-through (Enscape) ─────────────
 
   function walkCard(text) {
@@ -5808,7 +5931,7 @@ function bdSendToSelections(base, token, toApp) {
   /** A picture from _Web (cover / plans / elevations / 3D views) as a data URL. Kept on the phone until Ballew Studio Sync
    *  saves a new one (the project lists when each changed), so it's fetched once, not every visit. */
   function loadPicture(fn, file) {
-    const path = ({ apiCover: '', apiPlan: 'plans/', apiElevation: 'elevations/', apiView3d: 'views3d/' })[fn] + file;
+    const path = ({ apiCover: '', apiPlan: 'plans/', apiElevation: 'elevations/', apiView3d: 'views3d/', apiPanorama: 'panoramas/' })[fn] + file;
     const stamp = (state.project.pictures || {})[path] || 0;
     const key = pictureKey(state.project, path);
     if (!state.picCache[key]) {
@@ -8583,6 +8706,9 @@ function bdSendToSelections(base, token, toApp) {
       }
       const views = whereViews({ level: room.level, room: room.name }).filter(x => x.fn === 'apiView3d');
       if (views.length) strip('3D views', views.map(x => picture(x.fn, x.file, x.label, x.alt, () => go({ view: 'plan', level: room.level, room: room.name, show: x.key }))));
+      const panos = panosFor({ room: room.name }, null);   // the picture is a big one, so it waits for a tap
+      if (panos.length) strip('360° view', panos.map((x, n) => el('button', { class: 'elevcard', onclick: () => go({ view: 'plan', level: room.level, room: room.name, show: x.key }) },
+        el('div', { class: 'elevpic panopic', 'aria-hidden': 'true' }, '360°'), el('div', { class: 'elevname' }, 'Look around' + (panos.length > 1 ? ' ' + (n + 1) : '')))));
       if (electricalIn(room).length) strip('Electrical', [electricalPicture(room)]);
       const elevs = room.elevations || [];
       if (elevs.length) strip('Elevations', elevs.map((e, n) => picture('apiElevation', e.file, e.name, e.name, () => go({ view: 'elev', room: room.name, index: n }))));
@@ -12960,8 +13086,13 @@ function bdSendToSelections(base, token, toApp) {
     let rows = d ? [one(null, d.title, d.kind)] : v.files.map(f => one(f, f.name.replace(/\.[^.]*$/, ''), docKind(f.name)));
     const note = el('textarea', { rows: 2, maxlength: 600, placeholder: 'e.g. Use with the CD-3 framing plan' }), box = on => el('input', { type: 'checkbox', checked: on || null });
     note.value = d ? d.note : '';
-    const builder = box(d && d.builder), owners = box(d && d.owners), errorBox = el('div'), save = el('button', { class: 'btn primary', type: 'submit' }, d ? 'Save' : 'Add');
+    const builder = box(d && d.builder), owners = box(d && d.owners), tell = box(false), errorBox = el('div'), save = el('button', { class: 'btn primary', type: 'submit' }, d ? 'Save' : 'Add');
     const failed = err => { errorBox.replaceChildren(el('div', { class: 'error' }, errorText(err))); };
+    const tellRow = el('label', { class: 'fav doctell' }, tell, ' Email them about ' + (rows.length > 1 ? 'these' : 'this') + '. You\'ll see the email first.');
+    const canTell = () => { tellRow.hidden = !builder.checked && !owners.checked; if (tellRow.hidden) tell.checked = false; };
+    [builder, owners].forEach(b => b.addEventListener('change', canTell));
+    canTell();
+    const added = [];   // what went in: { id, title }
     const swap = el('input', { type: 'file', accept: DOC_ACCEPT, 'aria-label': 'Replace the file' });
     if (d) swap.addEventListener('change', () => { rows[0].file = (swap.files || [])[0] || null; });
     const holder = el('div', null, rows.map(r => r.box = el('div', { class: 'docnew' }, d ? null : el('div', { class: 'meta' }, r.file.name + ', ' + megabytes(r.file.size)), fieldRow('Name', r.title), fieldRow('What it is', r.kind), r.error)));
@@ -12977,18 +13108,28 @@ function bdSendToSelections(base, token, toApp) {
         r.error.replaceChildren();
         try {
           if (r.file) fields.upload = { name: r.file.name, data: await docData(r.file) };
-          project.documents = (await call('apiSaveDocument', BOOT.token, project.folderId, fields, myName())).documents;
+          const saved = await call('apiSaveDocument', BOOT.token, project.folderId, fields, myName());
+          project.documents = saved.documents;
+          added.push({ id: saved.id, title: saved.title, newer: !!(d && r.file) });
           if (!d) r.box.remove();
         } catch (err) { left.push(r); r.error.replaceChildren(el('div', { class: 'error' }, errorText(err))); }
       }
       if (current() !== v) return;   // they've gone on to something else
-      if (!left.length) { toast(d ? 'Saved.' : all === 1 ? 'Added.' : all + ' documents added.'); state.typed = false; back(); return; }
+      if (!left.length) { toast(d ? 'Saved.' : all === 1 ? 'Added.' : all + ' documents added.'); state.typed = false;
+        if (!tell.checked) { back(); return; }
+        const one = added.length === 1, names = added.map(a => a.title);
+        state.stack.pop();   // Back from the email goes to the list
+        go({ view: 'tell', about: { docs: added.map(a => a.id), roles: [builder.checked ? 'builder' : '', owners.checked ? 'owner' : ''].filter(Boolean),
+          text: (added[0].newer ? 'There\'s a newer version of a document on your project: ' : d ? 'There\'s a document for you on your project: ' : one ? 'I added a document to your project: ' : 'I added documents to your project:\n') +
+            (one ? names[0] + '.' : names.map(n => '- ' + n).join('\n')) + '\n\nOpen Documents on the Overview to see ' + (one ? 'it.' : 'them.') } });
+        return;
+      }
       if (!d) { rows = left; v.files = left.map(r => r.file); }   // what went in isn't sent again
       if (left.length < all) toast(all - left.length + ' added. ' + left.length + ' didn\'t go in.');
       save.disabled = false;
       save.textContent = 'Try again';
     } }, holder, fieldRow('Note' + (rows.length > 1 ? ' on each' : '') + ' (whoever sees the file sees this too)', note),
-      el('div', { class: 'mlabel' }, 'Who sees ' + (rows.length > 1 ? 'them' : 'it') + ', besides your team'), el('label', { class: 'fav' }, builder, ' The builder'), el('label', { class: 'fav' }, owners, ' The owners'),
+      el('div', { class: 'mlabel' }, 'Who sees ' + (rows.length > 1 ? 'them' : 'it') + ', besides your team'), el('label', { class: 'fav' }, builder, ' The builder'), el('label', { class: 'fav' }, owners, ' The owners'), tellRow,
       d ? fieldRow('Replace the file (now ' + d.file + ')', swap) : null, save));
     if (d) main.appendChild(el('button', { type: 'button', class: 'btn ghost danger', style: 'margin-top:10px', onclick: ev => {
       if (!confirm('Delete "' + d.title + '" from this project? The file stays in Google Drive\'s trash for 30 days.')) return;
@@ -13761,11 +13902,11 @@ function bdSendToSelections(base, token, toApp) {
       ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'], ['elecask', 'Questions on the electrical plan', 'Asking about an outlet, a switch or a light. The builder doesn\'t see these.'], ['moods', 'Mood boards', 'The boards you\'ve shared with them.'], ['schedule', 'Schedule and deadlines', 'When each pick is due.'],
       ['estimate', 'Budget from the builder\'s estimate', 'What each item was budgeted at, and how the picks compare.'],
       ['specs', 'Exterior and construction', 'Siding, windows, roofing and the structure.'], ['comments', 'Comments on exterior and construction', 'Their questions, and your replies.'],
-      ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
+      ['vendors', 'Where to shop', 'Showrooms and suppliers.'], ['walk', '3D walk-through', 'The Enscape link.'], ['panoramas', '360° room views', 'The Enscape panoramas, with the items marked. Off until you turn it on.'], ['colors', 'Color book button', 'On the overview. They can still use the book when picking a paint.']],
     builder: [['documents', 'Documents', 'Only the files you\'ve shared with the builder.'], ['plans', 'Plan set', 'The drawings you send from Ballew Studio Sync.'], ['measure', 'Measuring on the plans', 'Distances, areas and counts.'], ['questions', 'Questions on the plans', 'Pins on the sheets, with replies and photos.'], ['compare', 'Comparing with the last set', 'What changed since the issue before. They can open the older sheets too.'], ['electrical', 'Electrical plan', 'Outlets, switches and lights on each floor and room.'],
       ['elecask', 'Questions on the electrical plan', 'Asking about an outlet, a switch or a light. The owners don\'t see these.'],
       ['estimate', 'Their estimate', 'What each item was budgeted at.'], ['lumber', 'Lumber estimate', 'Sizes, counts and board feet.'], ['specs', 'Exterior and construction', 'Products, sizes and quantities.'],
-      ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.']]
+      ['vendors', 'Suppliers', 'Who to order from.'], ['walk', '3D walk-through', 'The Enscape link.'], ['panoramas', '360° room views', 'The Enscape panoramas, with the items marked. Off until you turn it on.']]
   };
 
   function featuresCard(folderId) {
@@ -13782,7 +13923,7 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(box);
     const draw = set => box.replaceChildren(...['owner', 'builder'].map(role => el('section', null, el('h2', { style: 'margin-top:20px' }, role === 'owner' ? 'Owners' : 'Builders'),
       FEATURES[role].map(([key, name, about]) => {
-        const all = (set.all[role] || {})[key] !== false, own = one ? (set.project[role] || {})[key] : null;
+        const set1 = (set.all[role] || {})[key], all = typeof set1 === 'boolean' ? set1 : !(set.startsOff || []).includes(key), own = one ? (set.project[role] || {})[key] : null;
         const needs = /^(measure|questions|compare)$/.test(key) ? 'Needs the plan set on.' : role === 'owner' && key === 'comments' ? 'Needs exterior and construction on.' : '';
         const save = (control, on) => {
           control.disabled = true;
@@ -13814,8 +13955,8 @@ function bdSendToSelections(base, token, toApp) {
         'Your link is your way in. There\'s no password, so keep it private.',
         'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.',
         'Tap Refresh at the top to get the latest. If it says a new version is ready, tap Update.']],
-      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
-        looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.']],
+      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', may('panoramas') && p.panoramas && 'A room with a 360° view lets you look all the way around. Drag to turn, and tap a dot to see what goes there.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
+        looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.'].filter(Boolean)],
       !looking() && ['Picking a product', ['Open the item, then add an option with a link, a photo or a description.', 'Ballew Designs reviews it. Nothing changes in the drawings until then.', 'Open an item with several options to compare them side by side.']],
       has('plans', !!p.planSet) && ['The plan set', [(looking() ? 'The Plans box is the first thing on the Overview.' : 'The Plans box is under the house picture on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top.' + (owner ? '' : ' Always build from the current one.')]],
       has('plans', !!p.planSet) && has('measure') && ['Measuring on a sheet', ['Tap Measure, then choose Length, Area or Count. Zoom in first for a closer answer.', 'Length: tap two points. The size stays on the line. Drag either end to adjust it, or tap two more points for another.',
@@ -13830,7 +13971,7 @@ function bdSendToSelections(base, token, toApp) {
         : ['Open the sheet, tap Ask, then tap the spot you mean.', 'To circle an area or point at something, choose Cloud or Arrow first, then tap both ends. Drag an end to adjust it before you send.', 'Type the question and add a photo from the site if it helps.', 'The Plans box says when there\'s an answer. If it isn\'t settled, reply again.', 'Sent it by mistake? Open it, tap the × beside it, and ask again.', 'To take the questions to a meeting, tap Print beside Questions. You can save it as a PDF from the print window.', 'For anything urgent, call. Nobody is alerted the moment you send it.'], commentExamples()],
       has('documents', !!(p.documents && p.documents.length)) && ['Documents', team
         ? ['Structural references, installation details and specs, the RESCheck, and other files for the house. Open Documents on the Overview, then tap Add files or drop them in.', 'Check the name and what kind it is. Up to 25 MB each: PDF, JPG, PNG, Word, Excel or DWG.',
-          'Only your team sees a file until you tick The builder or The owners. Tap Edit beside it to change that later, replace the file with a newer one, or delete it.', 'The files are in the Documents folder inside the project\'s Selections folder in Google Drive. Add and change them here, not there, so the page knows about them.']
+          'Only your team sees a file until you tick The builder or The owners. Tick “Email them about this” to tell them, and check the email before it goes. Without it, nobody is emailed. Tap Edit beside it to change that later, replace the file with a newer one, or delete it.', 'The files are in the Documents folder inside the project\'s Selections folder in Google Drive. Add and change them here, not there, so the page knows about them.']
         : ['Open Documents on the Overview to see the files Ballew Designs has shared with you, such as installation details or specs.', 'Tap one to open it, and use Prev and Next for its pages. Download keeps a copy or prints it.', 'One you\'ve opened stays on your device, so it opens without a signal.']],
       has('designs', !!p.designs) && !looking() && ['Room designs', ['Open Room designs, or the room itself, to see each wall from the front and the room from above.', team || p.canDesign ? 'Tap Change this design, there or on the room\'s own page, to try a layout, then send it. It\'s checked before it goes in the drawings.' : 'These are to look at. Ask Ballew Designs if you\'d like to try changes yourself.',
         (team || p.canDesign) && 'Changes you haven\'t sent stay on your device, so you can come back to them.',
@@ -13871,7 +14012,7 @@ function bdSendToSelections(base, token, toApp) {
       team && ['Setting up a project', ['In Revit, run Ballew Studio Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
         '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Ballew Studio Sync. The set before it is kept for comparing.']],
       (team || !!state.me) && ['Email updates', team ? ['Add an email beside a person under Your team, or under Links in a project. Choose as it happens, once a day or off.', 'You hear about new options, comments, designs and plan questions. Owners hear about replies and whether a design was used. Builders hear about new plan sets and answers.',
-        'New options never email the owners by themselves. When you\'re ready, open Links and tap “Tell the owners or builder”.', 'Prices are never added to an email, but what people type is sent as written.', '“Pause all emails” is under Your team.']
+        'New options never email the owners by themselves. When you\'re ready, open Links and tap “Tell the owners or builder”. It shows the email before you send it.', 'Emails that went out are in the Sent folder of the Gmail account Ballew Studio runs on.', 'Prices are never added to an email, but what people type is sent as written.', '“Pause all emails” is under Your team.']
         : ['Ballew Designs can email you when there\'s something new. The button in the email opens your page.', 'To change how often, or turn them off, tap “Email updates” at the bottom of the Overview.', 'The email has your own link in it, so don\'t forward it.']],
       !team && ['Something wrong?', ['If the page won\'t load, check your signal and tap Refresh.', 'If your link stops working, ask Ballew Designs for a new one.']]
     ].filter(Boolean);
@@ -14093,25 +14234,50 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Team: a message to the owners and builders of this project who get emails. */
   function renderTell(main) {
-    setHeader('Tell the owners or builder', projectTitle());
+    const v = current(), about = v.about || null;   // about: { docs: [id], text, roles } from adding documents
+    setHeader(about ? 'Email them about ' + (about.docs.length > 1 ? 'these' : 'this') : 'Tell the owners or builder', projectTitle());
+    if (about) main.appendChild(el('p', { class: 'hint' }, 'The ' + (about.docs.length > 1 ? 'documents are' : 'document is') + ' saved. Nothing is emailed until you tap Send.'));
     const folderId = state.project.folderId, box = el('div', null, el('p', { class: 'hint' }, 'Looking…'));
     main.appendChild(box);
     call('apiPeople', BOOT.token).then(view => {
       if (!box.isConnected) return;
-      const here = view.people.filter(p => !p.off && p.role !== 'team' && p.folderId === folderId), can = here.filter(p => p.mail && p.mail.how !== 'off');
+      const here = view.people.filter(p => !p.off && p.role !== 'team' && p.folderId === folderId && (!about || about.roles.includes(p.role))), can = here.filter(p => p.mail && p.mail.how !== 'off');
       if (!view.mail || view.mail.on !== 'yes') { box.replaceChildren(el('p', null, 'Email updates are off. Turn them on under Your team first.')); return; }
       if (!can.length) { box.replaceChildren(el('p', null, 'Nobody on this project gets emails yet. Add an email beside an owner or builder under Links.')); return; }
-      const ticks = can.map(p => ({ p: p, box: el('input', { type: 'checkbox', checked: p.role === 'owner' }) }));
-      const text = el('textarea', { rows: 5, maxlength: 2000, 'aria-label': 'Message', placeholder: 'The kitchen lights are ready for you to choose.' }), problem = el('div');
-      const send = el('button', { class: 'btn primary', type: 'button', onclick: () => {
-        const to = ticks.filter(t => t.box.checked).map(t => t.p.id);
+      const ticks = can.map(p => ({ p: p, box: el('input', { type: 'checkbox', checked: about ? true : p.role === 'owner' }) }));
+      const text = el('textarea', { rows: 5, maxlength: 2000, 'aria-label': 'Message', placeholder: 'The kitchen lights are ready for you to choose.' }), problem = el('div'), preview = el('div'), docIds = about ? about.docs : [];
+      text.value = about ? about.text : '';
+      const chosen = () => ticks.filter(t => t.box.checked).map(t => t.p.id);
+      const send = el('button', { class: 'btn primary', type: 'button', disabled: true, onclick: () => {
+        const to = chosen();
         problem.replaceChildren();
         send.disabled = true;
-        call('apiTell', BOOT.token, folderId, to, text.value).then(r => { toast('It goes to ' + r.told.join(' and ') + ' within about 15 minutes.'); back(); })
+        call('apiTell', BOOT.token, folderId, to, text.value, docIds).then(r => { state.typed = false; toast('It goes to ' + r.told.join(' and ') + ' within about 15 minutes.'); back(); })
           .catch(err => { send.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
       } }, 'Send');
+      // The email as it will look, made by the script. Send waits for it, so what goes out is what was shown.
+      let turn = 0, timer = 0;
+      const look = wait => {
+        const mine = ++turn;
+        clearTimeout(timer);
+        send.disabled = true;
+        problem.replaceChildren();
+        if (!text.value.trim() || !chosen().length) { preview.replaceChildren(el('p', { class: 'hint' }, chosen().length ? 'Write a message to see the email.' : 'Tick at least one person.')); return; }
+        timer = setTimeout(() => {
+          if (!preview.firstChild || !preview.querySelector('iframe')) preview.replaceChildren(el('p', { class: 'hint' }, 'Making the preview…'));
+          call('apiTellPreview', BOOT.token, folderId, chosen(), text.value, docIds).then(m => {
+            if (mine !== turn) return;
+            preview.replaceChildren(el('div', { class: 'mailview' }, el('div', { class: 'meta' }, 'To: ' + m.to.map(p => p.name + ' (' + p.mail + ')').join(', ') + (m.to.length > 1 ? ', each their own email' : '')),
+              el('div', { class: 'title' }, m.subject), el('iframe', { srcdoc: m.html, sandbox: '', title: 'The email', tabindex: '-1' })));
+            send.disabled = false;
+          }).catch(err => { if (mine === turn) { preview.replaceChildren(); problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); } });
+        }, wait);
+      };
+      text.addEventListener('input', () => { state.typed = true; look(700); });
+      ticks.forEach(t => t.box.addEventListener('change', () => look(0)));
       box.replaceChildren(ticks.map(t => el('label', { class: 'candesign' }, t.box, el('span', null, t.p.name), el('span', { class: 'meta' }, (t.p.role === 'owner' ? 'owner, ' : 'builder, ') + t.p.mail.to))).reduce((d, x) => { d.appendChild(x); return d; }, el('div', { style: 'margin-bottom:14px' })),
-        text, el('p', { class: 'hint' }, 'The email has a button that opens their page.'), problem, send);
+        text, el('p', { class: 'hint' }, 'The email has a button that opens their page. If other updates are waiting for them, they go in the same email.'), el('div', { class: 'mlabel' }, 'Preview'), preview, problem, send);
+      look(0);
       const without = here.filter(p => can.indexOf(p) < 0);
       if (without.length) box.appendChild(el('p', { class: 'hint' }, 'Not getting emails: ' + without.map(p => p.name).join(', ') + '.'));
     }).catch(err => box.replaceChildren(el('div', { class: 'error' }, errorText(err))));
