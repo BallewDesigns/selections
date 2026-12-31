@@ -578,10 +578,13 @@
   .panoview { position: absolute; inset: 0; } .panoview.pnlm-container { position: absolute; background: none; font-family: var(--sans); }
   .panoview .pnlm-load-box, .panoview .pnlm-about-msg { display: none !important; }
   .panowait { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--fill); color: var(--muted); }
-  .panodot { width: 44px; height: 44px; cursor: pointer; }
-  .panodot::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 6px #0007; }
-  .panodot.done::before { background: var(--done); } .panodot.waiting::before { background: var(--wait); } .nodots .panodot { display: none; }
-  .panodot:focus-visible { outline: 3px solid #fff; border-radius: 50%; }
+  .panodot { width: 32px; height: 32px; pointer-events: none; }
+  .panodot .face { position: absolute; top: 0; left: 0; width: 32px; height: 32px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid #fff; background: var(--brand); color: #fff; box-shadow: 0 1px 6px #0007; cursor: pointer; pointer-events: auto; }
+  .panodot .face .icon { width: 18px; height: 18px; margin: 0; } .panodot .face::after { content: ""; position: absolute; inset: -6px -1px; }
+  .panodot .face.done { background: var(--done); } .panodot .face.waiting { background: #94661a; } .nodots .panodot, .panodot.left { display: none; }
+  .panodot:focus-visible { outline: none; } .panodot:focus-visible .face { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .panokinds .icon { width: 17px; height: 17px; margin-right: 5px; vertical-align: -3px; }
+  .panokey .key.waiting { background: #94661a; } .panokey .key.pick { background: var(--brand); } .panokey .key.done { background: var(--done); }
   .panocard { position: absolute; z-index: 4; left: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border-radius: var(--radius); box-shadow: 0 6px 24px #0003; }
   .panocard[hidden] { display: none; } .panocard .grow { flex: 1; min-width: 0; } .panocard .title { font-weight: 600; } .panocard .btn { margin: 0; width: auto; flex: none; }
   .panopic { font: 500 26px var(--serif); color: var(--brand); background: var(--tint); }
@@ -961,7 +964,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-0cddaec506.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8d017dfcb4.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3535,6 +3538,20 @@ function bdSendToSelections(base, token, toApp) {
 
   // Line icons (24 × 24, drawn in the text color around them).
   const ICONS = {
+    bulb: 'M9 17.5h6M10 20.5h4M9.3 15c-1.8-1.2-2.8-3-2.8-5a5.5 5.5 0 0 1 11 0c0 2-1 3.8-2.8 5z',
+    outlet: 'M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM10 8v3.5M14 8v3.5M12 15v1.5',
+    faucet: 'M5 20.5h8M9 20.5V9a4.5 4.5 0 0 1 9 0v2.5M16 11.5h4M9 14H5M5 12v4',
+    cabinet: 'M4.5 4h15v16h-15zM12 4v16M9.5 10.5v3M14.5 10.5v3',
+    counter: 'M2.5 8h19v3.5h-19zM5 11.5V20M19 11.5V20',
+    door: 'M6.5 3.5h11v17h-11zM3.5 20.5h17M14.5 11.5v1.5',
+    window: 'M4.5 4h15v16h-15zM12 4v16M4.5 12h15',
+    curtain: 'M3 4h18M5 4v16c3.5-2 5-8 5.5-16M19 4v16c-3.5-2-5-8-5.5-16',
+    range: 'M4.5 4h15v16h-15zM4.5 9h15M8 6.5h.1M12 6.5h.1M16 6.5h.1M7.5 12h9v5h-9z',
+    mirror: 'M12 3.5c3.6 0 6 3.3 6 7.5s-2.4 7.5-6 7.5-6-3.3-6-7.5 2.4-7.5 6-7.5zM9 21h6M9.5 11.5l4-4',
+    flame: 'M12 3c.5 4 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 2 2.5.5-3-.5-5 1-8z',
+    stairs: 'M3.5 20v-4H8v-4h4.5V8H17V4h3.5',
+    sofa: 'M5.5 11V7.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V11M3.5 12a2 2 0 0 1 4 0v2h9v-2a2 2 0 0 1 4 0v6h-17zM6 18v2M18 18v2',
+    tag: 'M4 4h8l8.5 8.5-8 8L4 12zM8 8h.1',
     bolt: 'M13 3L5.5 13.5H11.5L10.5 21L18.5 10.5H12.5Z',
     crop: 'M7 3v14h14M3 7h14v14',
     drop: 'M12 3.5c3.6 4.3 5.8 7.4 5.8 10.3a5.8 5.8 0 0 1-11.6 0c0-2.9 2.2-6 5.8-10.3z',
@@ -5786,6 +5803,12 @@ function bdSendToSelections(base, token, toApp) {
     return own.length || !item || !v.room ? own : Object.keys(all).flatMap(of).slice(0, 1);
   }
 
+  /** The kinds of item marked in a 360° view: [package, its icon, its short name]. Any other package goes with "Other". */
+  const PANO_KINDS = [['Lighting', 'bulb', 'Lights'], ['Electrical', 'outlet', 'Outlets and switches'], ['Plumbing Fixtures', 'faucet', 'Plumbing'], ['Appliances', 'range', 'Appliances'], ['Cabinets', 'cabinet', 'Cabinets'],
+    ['Countertops', 'counter', 'Countertops'], ['Doors & Hardware', 'door', 'Doors'], ['Windows', 'window', 'Windows'], ['Window Treatments', 'curtain', 'Window treatments'], ['Mirrors & Accessories', 'mirror', 'Mirrors and accessories'],
+    ['Fireplace', 'flame', 'Fireplace'], ['Stairs & Railings', 'stairs', 'Stairs'], ['Furniture', 'sofa', 'Furniture'], ['', 'tag', 'Other']];
+  function panoKind(s) { return PANO_KINDS.find(k => k[0] === s.package) || PANO_KINDS[PANO_KINDS.length - 1]; }
+
   /** Where a selection is in a 360° view: [[turn, tilt], …] in degrees from the picture's middle. */
   function panoSpots(p, s) {
     const out = [];
@@ -5817,21 +5840,45 @@ function bdSendToSelections(base, token, toApp) {
     setHeader(view.label, item ? 'Where ' + item.selection.label + ' goes' : roomTitle(view.room));
     main.appendChild(el('p', { class: 'hint' }, item
       ? 'The marked spot' + (view.spots.length === 1 ? ' is' : 's are') + ' where ' + item.selection.label + (view.spots.length === 1 ? ' goes' : ' go') + (view.room !== v.room ? ', seen from ' + roomTitle(view.room) : '') + '. Drag to look around.'
-      : 'Drag to look around. Tap a dot to see what goes there.'));
+      : 'Drag to look around. Tap a dot to see what goes there, or a kind of item to see only those.'));
     const dots = item ? view.spots.map(at => ({ s: item.selection, at: at }))
       : allRooms().flatMap(r => (r.selections || []).flatMap(s => panoSpots(p, s).map(at => ({ s: s, at: at }))));
     const wait = el('div', { class: 'panowait' }, loadingLogo(), 'Loading the 360° view…'), box = el('div', { class: 'panoview', tabindex: '0', 'aria-label': '360° view of ' + roomTitle(view.room) + '. Drag, swipe or use the arrow keys to look around.' });
     const card = el('div', { class: 'panocard', role: 'status', hidden: '' }), holder = el('div', { class: 'panowrap' }, box, wait, card), controls = el('div', { class: 'planctl' });
     main.append(controls, holder, el('p', { class: 'hint', style: 'margin-top:10px' }, 'It shows the house as designed' + (p.taken ? ' on ' + friendlyDate(p.taken) : '') + ', not your picks.'));
+    // Two on the same spot (a window and its treatment) go side by side.
+    dots.forEach(d => {
+      const same = dots.filter(o => Math.abs(o.at[0] - d.at[0]) < 1 && Math.abs(o.at[1] - d.at[1]) < 1);
+      if (same.length > 1) d.aside = (same.indexOf(d) - (same.length - 1) / 2) * 34;
+    });
+    // One button for each kind of item here; the colors say how far along each one is.
+    const kinds = item ? [] : PANO_KINDS.map(k => ({ icon: k[1], name: k[2], n: dots.filter(d => panoKind(d.s) === k).length, k: k })).filter(k => k.n);
+    const stages = item ? [] : [['pick', looking() ? 'Not picked yet' : 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']].filter(([key]) => dots.some(d => stage(d.s) === key));
+    const pills = el('div', { class: 'seg panokinds', role: 'group', 'aria-label': 'Kinds of item' });
+    const only = kind => {
+      card.hidden = true;
+      dots.forEach(d => { d.off = !!kind && panoKind(d.s) !== kind; if (d.node) d.node.classList.toggle('left', d.off); });
+      pills.querySelectorAll('button').forEach((b, i) => { const on = (i ? kinds[i - 1].k : null) === kind; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', String(on)); });
+    };
+    if (kinds.length > 1) {
+      pills.append(...[{ name: 'All', n: dots.length, k: null }].concat(kinds).map(k => el('button', { type: 'button', onclick: () => only(k.k) }, k.icon ? icon(k.icon) : null, k.name + ' ', el('span', { class: 'n' }, String(k.n)))));
+      holder.before(pills);
+      only(null);
+    }
+    if (stages.length) holder.after(el('div', { class: 'legend panokey' }, stages.flatMap(([key, name]) => [el('span', { class: 'key ' + key }), name])));
     const show = s => {
       card.hidden = false;
-      card.replaceChildren(el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, { done: 'Decided', waiting: 'Waiting for approval', pick: 'To pick' }[stage(s)])),
+      card.replaceChildren(el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, (s.package ? s.package + ' · ' : '') + { done: 'Decided', waiting: 'Waiting for approval', pick: 'To pick' }[stage(s)])),
         el('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'item', id: s.id }) }, 'Open'),
         el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Close', onclick: () => { card.hidden = true; } }, '✕'));
     };
     const dot = d => node => {
       const name = itemName(d.s), press = () => { if (!item) show(d.s); };
-      node.classList.add(stage(d.s));
+      const face = el('span', { class: 'face ' + stage(d.s) }, icon(panoKind(d.s)[1]));
+      if (d.aside) face.style.left = d.aside + 'px';
+      node.appendChild(face);
+      d.node = node;
+      if (d.off) node.classList.add('left');
       Object.assign(node, { title: name, onclick: press, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } } });
       node.setAttribute('aria-label', name);
       node.setAttribute('role', item ? 'img' : 'button');
