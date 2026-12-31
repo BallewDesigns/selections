@@ -481,7 +481,7 @@
   .planwrap.older .pin, .planwrap.older .measdot, .planwrap.older .measline, .planwrap.older .measkept, .planwrap.older .meastag { display: none; }
   .cmpbar { margin: 0 0 10px; } .cmpbar[hidden] { display: none; } .cmppick { display: flex; flex-wrap: wrap; gap: 6px; } .cmppick .btn { width: auto; margin: 0; padding: 6px 12px; font-size: 14px; }
   .cmppick .btn[aria-pressed="true"] { background: var(--brand); color: #fff; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 14px; } .legend span::before { content: ''; display: inline-block; width: 16px; height: 4px; margin-right: 6px; vertical-align: middle; background: #8c8c8c; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 14px; } .legend span:not(.key)::before { content: ''; display: inline-block; width: 16px; height: 4px; margin-right: 6px; vertical-align: middle; background: #8c8c8c; }
   .legend .was::before { background: #db2b24; } .legend .now::before { background: #1261e0; }
   .chip.changed { background: #fff3bf; color: #6b4e00; } .banner.changes { margin-top: 12px; } .changes .btn { width: auto; margin: 0; } .changes .meta { margin-top: 6px; }
   .planctl .btn:disabled { opacity: .45; } .planctl .btn[hidden] { display: none; }
@@ -583,10 +583,13 @@
   .panodot .face .icon { width: 18px; height: 18px; margin: 0; } .panodot .face::after { content: ""; position: absolute; inset: -6px -1px; }
   .panodot .face.done { background: var(--done); } .panodot .face.waiting { background: #94661a; } .nodots .panodot, .panodot.left { display: none; }
   .panodot:focus-visible { outline: none; } .panodot:focus-visible .face { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .panodot.picked { z-index: 2; } .panodot.picked .face { box-shadow: 0 0 0 3px #e4572e, 0 1px 6px #0007; }
   .panokinds .icon { width: 17px; height: 17px; margin-right: 5px; vertical-align: -3px; }
-  .panokey .key.waiting { background: #94661a; } .panokey .key.pick { background: var(--brand); } .panokey .key.done { background: var(--done); }
+  .legend.panokey .key { border: 0; border-radius: 50%; } .legend.panokey .key.waiting { background: #94661a; } .legend.panokey .key.pick { background: var(--brand); } .legend.panokey .key.done { background: var(--done); }
   .panocard { position: absolute; z-index: 4; left: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border-radius: var(--radius); box-shadow: 0 6px 24px #0003; }
   .panocard[hidden] { display: none; } .panocard .grow { flex: 1; min-width: 0; } .panocard .title { font-weight: 600; } .panocard .btn { margin: 0; width: auto; flex: none; }
+  .elevdot { position: absolute; margin: -16px 0 0 -16px; } .elevdot:focus-visible { z-index: 2; } .panocard.under { position: sticky; left: auto; bottom: 12px; width: auto; max-width: 520px; margin-top: 10px; }
+  @media (max-width: 699px) { .elevdot { width: 26px; height: 26px; margin: -13px 0 0 -13px; } .elevdot .face { width: 26px; height: 26px; } .elevdot .face .icon { width: 15px; height: 15px; } .elevdot .face::after { inset: -3px; } }
   .panopic { font: 500 26px var(--serif); color: var(--brand); background: var(--tint); }
   .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
   .legend .key { width: 14px; height: 14px; border-radius: 3px; margin-left: 8px; }
@@ -964,7 +967,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8d017dfcb4.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a73ea09e2d.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -4723,6 +4726,9 @@ function bdSendToSelections(base, token, toApp) {
   function renderWherePicture(main, v, view) {
     const item = v.item ? findSelection(v.item) : null;
     const is3d = view.fn === 'apiView3d';
+    // From where one item goes to the wall with a dot on each item, when there's more on it.
+    const room = is3d ? null : state.project.rooms.find(r => r.name === v.room), wall = room ? (room.elevations || []).findIndex(e => e.file === view.file) : -1;
+    const onWall = wall >= 0 && elevationDots(room, room.elevations[wall]).some(d => d.s !== (item && item.selection)) ? () => go({ view: 'elev', room: room.name, index: wall }) : null;
     setHeader(view.label, item ? 'Where ' + item.selection.label + ' goes' : roomTitle(v.room));
     main.appendChild(el('p', { class: 'hint' }, (item
       ? (view.spots.length === 1 ? 'The marked spot is' : 'The ' + view.spots.length + ' marked spots are') + ' where ' + item.selection.label +
@@ -4764,7 +4770,8 @@ function bdSendToSelections(base, token, toApp) {
         el('button', { class: 'btn ghost', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.6, ...centre()) }, '−'),
         el('button', { class: 'btn ghost', 'aria-label': 'Zoom in', onclick: () => setZoom(zoom * 1.6, ...centre()) }, '+'),
         view.spots.length ? el('button', { class: 'btn ghost', onclick: () => setZoom(1, 0.5, 0.5) }, is3d ? 'Whole room' : 'Whole wall') : null,
-        view.spots.length ? el('button', { class: 'btn ghost', onclick: showSpots }, view.spots.length > 1 ? 'Show the spots' : 'Show the spot') : null].filter(Boolean));
+        view.spots.length ? el('button', { class: 'btn ghost', onclick: showSpots }, view.spots.length > 1 ? 'Show the spots' : 'Show the spot') : null,
+        onWall ? el('button', { class: 'btn ghost', type: 'button', onclick: onWall }, 'Everything on this wall') : null].filter(Boolean));
       holder.replaceChildren(stage);
       if (view.spots.length && isNarrow()) { if (img.complete && img.naturalWidth) showSpots(); else img.addEventListener('load', showSpots, { once: true }); }
     }).catch(err => { if (holder.isConnected) holder.replaceChildren(retryBox("The picture didn't load. " + errorText(err))); });
@@ -5809,6 +5816,82 @@ function bdSendToSelections(base, token, toApp) {
     ['Fireplace', 'flame', 'Fireplace'], ['Stairs & Railings', 'stairs', 'Stairs'], ['Furniture', 'sofa', 'Furniture'], ['', 'tag', 'Other']];
   function panoKind(s) { return PANO_KINDS.find(k => k[0] === s.package) || PANO_KINDS[PANO_KINDS.length - 1]; }
 
+  /**
+   * What goes with dots on a picture (a 360° view or an elevation). dots: [{ s: selection, … }]. still: they only mark one item, so they don't open.
+   * pills: a button for each kind of item there, null when there's only one; legend: what the colors mean; card: the item tapped, with
+   * Open; dot(d)(node): makes node the dot. The kind picked stays on v, for coming back from an item.
+   */
+  function itemMarks(dots, v, still) {
+    const card = el('div', { class: 'panocard', role: 'status', hidden: '' });
+    const kinds = still ? [] : PANO_KINDS.map(k => ({ icon: k[1], name: k[2], n: dots.filter(d => panoKind(d.s) === k).length, k: k })).filter(k => k.n);
+    const stages = still ? [] : [['pick', looking() ? 'Not picked yet' : 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']].filter(([key]) => dots.some(d => stage(d.s) === key));
+    const pills = kinds.length > 1 ? el('div', { class: 'seg panokinds', role: 'group', 'aria-label': 'Kinds of item' }) : null;
+    const close = () => { card.hidden = true; dots.forEach(d => { if (d.node) d.node.classList.remove('picked'); }); };
+    const only = kind => {
+      v.kind = kind;
+      close();
+      dots.forEach(d => { d.off = !!kind && panoKind(d.s) !== kind; if (d.node) d.node.classList.toggle('left', d.off); });
+      pills.querySelectorAll('button').forEach((b, i) => { const on = (i ? kinds[i - 1].k : null) === kind; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', String(on)); });
+    };
+    if (pills) {
+      pills.append(...[{ name: 'All', n: dots.length, k: null }].concat(kinds).map(k => el('button', { type: 'button', onclick: () => only(k.k) }, k.icon ? icon(k.icon) : null, k.name + ' ', el('span', { class: 'n' }, String(k.n)))));
+      only(kinds.some(k => k.k === v.kind) ? v.kind : null);
+    }
+    const show = d => {
+      const s = d.s;
+      close();
+      card.hidden = false;
+      d.node.classList.add('picked');
+      card.replaceChildren(el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, (s.package ? s.package + ' · ' : '') + { done: 'Decided', waiting: 'Waiting for approval', pick: looking() ? 'Not picked yet' : 'To pick' }[stage(s)])),
+        el('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'item', id: s.id }) }, 'Open'),
+        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Close', onclick: close }, '✕'));
+      // Below an elevation the card can come up over the dot: move the page so both show.
+      const under = card.classList.contains('under') ? d.node.getBoundingClientRect().bottom + 12 - card.getBoundingClientRect().top : 0;
+      if (under > 0) window.scrollBy({ top: under, behavior: 'smooth' });
+    };
+    const dot = d => node => {
+      const name = itemName(d.s), press = () => { if (!still) show(d); };
+      const face = el('span', { class: 'face ' + stage(d.s) }, icon(panoKind(d.s)[1]));
+      if (d.aside) face.style.left = d.aside + 'px';
+      node.appendChild(face);
+      d.node = node;
+      if (d.off) node.classList.add('left');
+      Object.assign(node, { title: name, onclick: press, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } } });
+      node.setAttribute('aria-label', name);
+      node.setAttribute('role', still ? 'img' : 'button');
+      if (!still) node.tabIndex = 0;
+    };
+    return { pills: pills, legend: stages.length ? el('div', { class: 'legend panokey' }, stages.flatMap(([key, name]) => [el('span', { class: 'key ' + key }), name])) : null, card: card, close: close, dot: dot };
+  }
+
+  /** Dots that would cover each other, moved just far enough apart to tap, and none cut off at the edge. at: [[x, y], …] and the picture's size, in pixels; gap: from middle to middle. */
+  function spreadDots(at, width, height, gap) {
+    const keep = (n, most) => Math.max(gap / 2, Math.min(most - gap / 2, n)), out = at.map(p => [keep(p[0], width), keep(p[1], height)]);
+    for (let round = 0, moved = true; moved && round < 60; round++) {
+      moved = false;
+      out.forEach((a, i) => out.slice(0, i).forEach(b => {
+        let x = a[0] - b[0], y = a[1] - b[1], far = Math.hypot(x, y);
+        if (far >= gap - 0.5) return;
+        if (far < 1) { x = 1; y = 0; far = 1; }   // the same spot (a window and its shade): side by side
+        if (round > 8 && Math.abs(y) < 1) { y = (i % 2 ? 1 : -1) * gap / 3; far = Math.hypot(x, y); }   // a full row: every other one up or down
+        const by = (gap - Math.hypot(a[0] - b[0], a[1] - b[1])) / 2 / far;
+        a[0] = keep(a[0] + x * by, width); a[1] = keep(a[1] + y * by, height);
+        b[0] = keep(b[0] - x * by, width); b[1] = keep(b[1] - y * by, height);
+        moved = true;
+      }));
+    }
+    return out;
+  }
+
+  /** Everything marked on an elevation: [{ s: selection, at: [x, y] }] as fractions of the picture. */
+  function elevationDots(room, e) {
+    return ((room && room.selections) || []).flatMap(s => (s.keys || []).flatMap(k => {
+      const p = (e.spots || {})[k] || [], out = [];
+      for (let i = 0; i + 1 < p.length; i += 2) out.push({ s: s, at: [p[i], p[i + 1]] });
+      return out;
+    }));
+  }
+
   /** Where a selection is in a 360° view: [[turn, tilt], …] in degrees from the picture's middle. */
   function panoSpots(p, s) {
     const out = [];
@@ -5844,46 +5927,17 @@ function bdSendToSelections(base, token, toApp) {
     const dots = item ? view.spots.map(at => ({ s: item.selection, at: at }))
       : allRooms().flatMap(r => (r.selections || []).flatMap(s => panoSpots(p, s).map(at => ({ s: s, at: at }))));
     const wait = el('div', { class: 'panowait' }, loadingLogo(), 'Loading the 360° view…'), box = el('div', { class: 'panoview', tabindex: '0', 'aria-label': '360° view of ' + roomTitle(view.room) + '. Drag, swipe or use the arrow keys to look around.' });
-    const card = el('div', { class: 'panocard', role: 'status', hidden: '' }), holder = el('div', { class: 'panowrap' }, box, wait, card), controls = el('div', { class: 'planctl' });
+    const holder = el('div', { class: 'panowrap' }, box, wait), controls = el('div', { class: 'planctl' });
     main.append(controls, holder, el('p', { class: 'hint', style: 'margin-top:10px' }, 'It shows the house as designed' + (p.taken ? ' on ' + friendlyDate(p.taken) : '') + ', not your picks.'));
     // Two on the same spot (a window and its treatment) go side by side.
     dots.forEach(d => {
       const same = dots.filter(o => Math.abs(o.at[0] - d.at[0]) < 1 && Math.abs(o.at[1] - d.at[1]) < 1);
       if (same.length > 1) d.aside = (same.indexOf(d) - (same.length - 1) / 2) * 34;
     });
-    // One button for each kind of item here; the colors say how far along each one is.
-    const kinds = item ? [] : PANO_KINDS.map(k => ({ icon: k[1], name: k[2], n: dots.filter(d => panoKind(d.s) === k).length, k: k })).filter(k => k.n);
-    const stages = item ? [] : [['pick', looking() ? 'Not picked yet' : 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']].filter(([key]) => dots.some(d => stage(d.s) === key));
-    const pills = el('div', { class: 'seg panokinds', role: 'group', 'aria-label': 'Kinds of item' });
-    const only = kind => {
-      card.hidden = true;
-      dots.forEach(d => { d.off = !!kind && panoKind(d.s) !== kind; if (d.node) d.node.classList.toggle('left', d.off); });
-      pills.querySelectorAll('button').forEach((b, i) => { const on = (i ? kinds[i - 1].k : null) === kind; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', String(on)); });
-    };
-    if (kinds.length > 1) {
-      pills.append(...[{ name: 'All', n: dots.length, k: null }].concat(kinds).map(k => el('button', { type: 'button', onclick: () => only(k.k) }, k.icon ? icon(k.icon) : null, k.name + ' ', el('span', { class: 'n' }, String(k.n)))));
-      holder.before(pills);
-      only(null);
-    }
-    if (stages.length) holder.after(el('div', { class: 'legend panokey' }, stages.flatMap(([key, name]) => [el('span', { class: 'key ' + key }), name])));
-    const show = s => {
-      card.hidden = false;
-      card.replaceChildren(el('div', { class: 'grow' }, el('div', { class: 'title' }, itemName(s)), el('div', { class: 'meta' }, (s.package ? s.package + ' · ' : '') + { done: 'Decided', waiting: 'Waiting for approval', pick: 'To pick' }[stage(s)])),
-        el('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'item', id: s.id }) }, 'Open'),
-        el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Close', onclick: () => { card.hidden = true; } }, '✕'));
-    };
-    const dot = d => node => {
-      const name = itemName(d.s), press = () => { if (!item) show(d.s); };
-      const face = el('span', { class: 'face ' + stage(d.s) }, icon(panoKind(d.s)[1]));
-      if (d.aside) face.style.left = d.aside + 'px';
-      node.appendChild(face);
-      d.node = node;
-      if (d.off) node.classList.add('left');
-      Object.assign(node, { title: name, onclick: press, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } } });
-      node.setAttribute('aria-label', name);
-      node.setAttribute('role', item ? 'img' : 'button');
-      if (!item) node.tabIndex = 0;
-    };
+    const marks = itemMarks(dots, v, !!item), card = marks.card, dot = marks.dot;
+    holder.appendChild(card);
+    if (marks.pills) holder.before(marks.pills);
+    if (marks.legend) holder.after(marks.legend);
     Promise.all([loadPicture('apiPanorama', p.file), loadPannellum()]).then(async ([src]) => {
       if (!holder.isConnected) return;
       if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No picture for this yet.')); return; }
@@ -5903,7 +5957,7 @@ function bdSendToSelections(base, token, toApp) {
         !item && dots.length ? el('button', { class: 'btn ghost', type: 'button', onclick: e => {
           const off = box.classList.toggle('nodots');
           e.currentTarget.textContent = off ? 'Show items' : 'Hide items';
-          card.hidden = true;
+          marks.close();
         } }, 'Hide items') : null,
         document.fullscreenEnabled ? el('button', { class: 'btn ghost', type: 'button', onclick: () => { holder.requestFullscreen().catch(() => {}); } }, 'Full screen') : null].filter(Boolean));
     }).catch(err => { if (holder.isConnected) holder.replaceChildren(retryBox('The 360° view didn\'t load. ' + errorText(err))); });
@@ -5998,7 +6052,7 @@ function bdSendToSelections(base, token, toApp) {
       el('button', { class: 'btn ghost', onclick: () => render() }, 'Try again'));
   }
 
-  /** One interior elevation, full width: − / + to zoom, ‹ › to step through the room's walls. */
+  /** One interior elevation, full width: − / + to zoom, ‹ › to step through the room's walls. A dot on each item, as in the 360° views: tap one to see what goes there. */
   function renderElevation(main, v) {
     const room = state.project.rooms.find(r => r.name === v.room);
     const elevs = v.room === SPEC_ROOM ? state.project.exterior || [] : (room && room.elevations) || [];
@@ -6006,6 +6060,8 @@ function bdSendToSelections(base, token, toApp) {
     if (!e) { back(); return; }
     setHeader(e.name, (room ? roomTitle(room.name) : 'Exterior') + ' · ' + (v.index + 1) + ' of ' + elevs.length);
 
+    const dots = elevationDots(room, e), marks = dots.length ? itemMarks(dots, v) : null;
+    if (marks) main.appendChild(el('p', { class: 'hint' }, 'Tap a dot to see what goes there' + (marks.pills ? ', or a kind of item to see only those' : '') + '. Zoom in where they\'re close together.'));
     const holder = el('div', { class: 'planwrap' }, el('div', { class: 'center' }, loadingLogo(), 'Loading the elevation…'));
     const stage = el('div', { class: 'planstage' });
     let zoom = 1;
@@ -6021,22 +6077,42 @@ function bdSendToSelections(base, token, toApp) {
       });
     };
     // Stepping swaps this screen (Back still returns to the room).
-    const step = d => { state.stack[state.stack.length - 1] = { view: 'elev', room: v.room, index: (v.index + d + elevs.length) % elevs.length }; render(); };
+    const step = d => { state.stack[state.stack.length - 1] = { view: 'elev', room: v.room, index: (v.index + d + elevs.length) % elevs.length, kind: v.kind, bare: v.bare }; render(); };
 
     main.appendChild(el('div', { class: 'planctl' },
       elevs.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(-1) }, '‹ Prev') : null,
       elevs.length > 1 ? el('button', { class: 'btn ghost', onclick: () => step(1) }, 'Next ›') : null,
-      el('button', { class: 'btn ghost', onclick: () => setZoom(zoom / 1.6) }, '−'),
-      el('button', { class: 'btn ghost', onclick: () => setZoom(zoom * 1.6) }, '+')));
+      el('button', { class: 'btn ghost', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.6) }, '−'),
+      el('button', { class: 'btn ghost', 'aria-label': 'Zoom in', onclick: () => setZoom(zoom * 1.6) }, '+'),
+      marks ? el('button', { class: 'btn ghost', type: 'button', onclick: ev => {
+        v.bare = stage.classList.toggle('nodots');
+        ev.currentTarget.textContent = v.bare ? 'Show items' : 'Hide items';
+        marks.close();
+      } }, v.bare ? 'Show items' : 'Hide items') : null));
+    if (marks && marks.pills) main.appendChild(marks.pills);
     main.appendChild(holder);
+    if (marks) {
+      marks.card.classList.add('under');
+      main.append(marks.card, marks.legend);
+    }
+    // Set out again at each size, since zooming in makes room for them.
+    const place = () => {
+      const w = stage.offsetWidth, h = stage.offsetHeight, seen = dots.filter(d => d.node && !d.off);
+      if (!w || !h) return;
+      spreadDots(seen.map(d => [d.at[0] * w, d.at[1] * h]), w, h, isNarrow() ? 28 : 34).forEach((p, i) => { seen[i].node.style.left = p[0] + 'px'; seen[i].node.style.top = p[1] + 'px'; });
+    };
 
     loadPicture('apiElevation', e.file).then(src => {
       if (current() !== v) return;
       if (!src) { holder.replaceChildren(el('div', { class: 'center' }, 'No picture for this elevation yet.')); return; }
       const img = el('img', { class: 'plan', src: src, alt: e.name });
       img.addEventListener('click', () => setZoom(zoom > 1 ? 1 : 2.5));
-      stage.replaceChildren(img);
+      stage.replaceChildren(img, ...(marks ? dots.map(d => { const node = el('div', { class: 'panodot elevdot' }); marks.dot(d)(node); return node; }) : []));
+      stage.classList.toggle('nodots', !!v.bare);
       holder.replaceChildren(stage);
+      if (!marks) return;
+      new ResizeObserver(place).observe(stage);
+      if (marks.pills) marks.pills.addEventListener('click', place);
     }).catch(err => { if (current() === v) holder.replaceChildren(retryBox("The elevation didn't load. " + errorText(err))); });
   }
 
@@ -14002,7 +14078,7 @@ function bdSendToSelections(base, token, toApp) {
         'Your link is your way in. There\'s no password, so keep it private.',
         'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.',
         'Tap Refresh at the top to get the latest. If it says a new version is ready, tap Update.']],
-      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', may('panoramas') && p.panoramas && 'A room with a 360° view lets you look all the way around. Drag to turn, and tap a dot to see what goes there.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
+      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', p.rooms.some(r => (r.elevations || []).some(e => elevationDots(r, e).length)) && 'An elevation has a dot on each item. Tap one to see what goes there.', may('panoramas') && p.panoramas && 'A room with a 360° view lets you look all the way around. Drag to turn, and tap a dot to see what goes there.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
         looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.'].filter(Boolean)],
       !looking() && ['Picking a product', ['Open the item, then add an option with a link, a photo or a description.', 'Ballew Designs reviews it. Nothing changes in the drawings until then.', 'Open an item with several options to compare them side by side.']],
       has('plans', !!p.planSet) && ['The plan set', [(looking() ? 'The Plans box is the first thing on the Overview.' : 'The Plans box is under the house picture on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top.' + (owner ? '' : ' Always build from the current one.')]],
