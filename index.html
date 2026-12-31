@@ -967,7 +967,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-a73ea09e2d.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-1e2f39e124.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -14066,6 +14066,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The guide for this link: [heading, [steps], pictures of how it's done]. Only what's on for them. */
   function helpText() {
     const p = state.project || {}, team = state.role === 'team', owner = state.role === 'owner', has = (key, there) => team || (may(key) && there !== false);
+    const dots = team || (p.rooms || []).some(room => (room.elevations || []).some(e => elevationDots(room, e).length)), around = has('panoramas', !!p.panoramas);
     const versions = !!(p.stage || {}).early || !!(p.concepts && p.concepts.options.some(o => o.version));
     if (earlyOnly() && !team) return [
       ['Getting started', ['Your link is your way in. There\'s no password, so keep it private.', 'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.', 'Tap Refresh at the top to get the latest.']],
@@ -14078,10 +14079,18 @@ function bdSendToSelections(base, token, toApp) {
         'Your link is your way in. There\'s no password, so keep it private.',
         'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.',
         'Tap Refresh at the top to get the latest. If it says a new version is ready, tap Update.']],
-      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', p.rooms.some(r => (r.elevations || []).some(e => elevationDots(r, e).length)) && 'An elevation has a dot on each item. Tap one to see what goes there.', may('panoramas') && p.panoramas && 'A room with a 360° view lets you look all the way around. Drag to turn, and tap a dot to see what goes there.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
-        looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.'].filter(Boolean)],
+      ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
+        looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.']],
+      (dots || around) && ['Dots on the pictures', [
+        (dots && around ? 'Elevations and 360° views have' : dots ? 'Elevations have' : '360° views have') + ' a dot on each item. Open the picture from its room and tap a dot to see what goes there, then Open for the item itself.',
+        'The color says how far along it is: blue is ' + (looking() ? 'not picked yet' : 'still to pick') + ', amber is waiting, and green is decided.',
+        'The buttons above the picture show one kind at a time, such as Lights or Cabinets. Hide items takes the dots off.',
+        dots && 'Where dots are close together on an elevation, zoom in and they spread out.',
+        dots && 'On an item\'s Elevation tab, “Everything on this wall” shows what else goes there.',
+        around && 'In a 360° view, drag to look around, and use + and − to zoom. It shows the house as designed, not the products that were picked.'].filter(Boolean)],
       !looking() && ['Picking a product', ['Open the item, then add an option with a link, a photo or a description.', 'Ballew Designs reviews it. Nothing changes in the drawings until then.', 'Open an item with several options to compare them side by side.']],
-      has('plans', !!p.planSet) && ['The plan set', [(looking() ? 'The Plans box is the first thing on the Overview.' : 'The Plans box is under the house picture on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top.' + (owner ? '' : ' Always build from the current one.')]],
+      has('plans', !!p.planSet) && ['The plan set', [(looking() ? 'The Plans box is the first thing on the Overview.' : 'The Plans box is under the house picture on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top.' + (owner ? '' : ' Always build from the current one.'),
+        team && 'Owners see the set you send the builder, once the project is past early design. To change that, turn off “Plan set” for them under “What owners and builders see”.'].filter(Boolean)],
       has('plans', !!p.planSet) && has('measure') && ['Measuring on a sheet', ['Tap Measure, then choose Length, Area or Count. Zoom in first for a closer answer.', 'Length: tap two points. The size stays on the line. Drag either end to adjust it, or tap two more points for another.',
         'Area: tap each corner, going around the edge, for the square feet and the length around. Tap New area for the next one.', 'Count: tap each one, such as lights or outlets. Tap a number to take it off. Tap New count for something else.',
         (team ? 'Everything you measure is saved on the sheet for our team. The builder or the owners see it only if you tap Share with the builder or Share with the owners. You see everything they measure.' : 'Everything you measure is saved on the sheet. Only you and Ballew Designs see it. Ballew Designs can also share measurements with you.') + ' Give an area or a count a name so it\'s easy to find.', 'Tap a size to change or delete it' + (team ? '.' : '. You can only change your own.') + ' Hide sizes clears the view.',
@@ -14134,6 +14143,17 @@ function bdSendToSelections(base, token, toApp) {
       has('schedule') && !looking() && ['Schedule', ['Shows when each pick is due, so nothing holds up the builder.']],
       team && ['Setting up a project', ['In Revit, run Ballew Studio Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
         '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Ballew Studio Sync. The set before it is kept for comparing.']],
+      team && ['Running Ballew Studio Sync', ['Save your model first. If Enscape is open, close it before you start: it can crash Revit while a sync runs.',
+        'Ballew Studio Sync sends the model to this page and brings back what people sent. Get Updates only brings things back, so it\'s quicker when nothing in the model has changed.',
+        'Tick Refresh pictures when walls, cabinets or views have changed.', 'Save the model afterward. Approved picks are written on its items.']],
+      team && ['Several projects at once', ['Batch Push in Revit syncs projects one after another. Each has to have been synced on its own once.', 'Close Enscape, and close the project files on other computers. Tick the projects and click Push. The ones saved since their last push start ticked. Revit is busy until it\'s done.',
+        '“Needs you” means there\'s something to decide, such as an option to approve. Nothing in that project was changed. Click “Open and sync”, then save the model afterward.', 'It never accepts a design or sends a plan set, so nobody is emailed.']],
+      team && ['Making 360° room views', ['In Revit, click Room Cameras and tick the rooms. In an open plan, one camera can be enough for several rooms. Each is a 3D view whose name starts with 360. Move one if you\'d like a better spot, before you render.',
+        'Save the model once the cameras are in. If a camera is gone at the next sync, its picture comes off this page.', 'In Enscape, click Render and turn on Batch rendering. Tick the views that start with 360, choose Panorama and Mono, and turn off Upload to Cloud.',
+        'When they\'ve all finished, close Enscape and run Ballew Studio Sync or Batch Push. It finds the pictures by itself. Render a room again to replace its picture.',
+        'Only your team sees them until you turn on “360° room views” for the owners or the builder under “What owners and builders see”.']],
+      team && ['Countertops by the square foot', ['Tops made with Casework Layout are listed by their area. It counts the whole top with its overhangs. Sink and cooktop cutouts aren\'t taken off, and a backsplash or waterfall end isn\'t included.',
+        'Price an option per square foot and the total follows the area. A price entered as each is for the whole top.', 'The Room Finishes export in Revit lists the square feet too.']],
       (team || !!state.me) && ['Email updates', team ? ['Add an email beside a person under Your team, or under Links in a project. Choose as it happens, once a day or off.', 'You hear about new options, comments, designs and plan questions. Owners hear about replies and whether a design was used. Builders hear about new plan sets and answers.',
         'New options never email the owners by themselves. When you\'re ready, open Links and tap “Tell the owners or builder”. It shows the email before you send it.', 'Emails that went out are in the Sent folder of the Gmail account Ballew Studio runs on.', 'Prices are never added to an email, but what people type is sent as written.', '“Pause all emails” is under Your team.']
         : ['Ballew Designs can email you when there\'s something new. The button in the email opens your page.', 'To change how often, or turn them off, tap “Email updates” at the bottom of the Overview.', 'The email has your own link in it, so don\'t forward it.']],
