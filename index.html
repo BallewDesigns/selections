@@ -949,6 +949,26 @@
   .lookpart { display: block; } .lookpart .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .lookpart .chip { white-space: normal; } .lookpart .check { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .lookpart .check input { width: auto; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .duo section { min-width: 0; } .duo select { width: 100%; margin-bottom: 8px; } .duopic { min-height: 140px; border-radius: 10px; } .duopic img { max-width: 100%; display: block; }
   .conceptpics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .conceptpic .readypic { height: 110px; } .conceptpic .row { display: flex; gap: 6px; } .conceptpic .btn { width: auto; }
+
+  /* Bidding */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bidfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 24px; margin: 14px 0 0; }
+  .bidfacts dt { font-size: 13px; color: var(--muted); } .bidfacts dd { margin: 2px 0 0; overflow-wrap: anywhere; } .bidfacts .due { font: 500 20px/1.25 var(--serif); }
+  .bidsteps { list-style: none; margin: 0; padding: 0; } .bidsteps li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--line); } .bidsteps li:first-child { border-top: 0; }
+  .bidsteps .grow { flex: 1 1 200px; } .bidsteps .btn { width: auto; margin: 0; } .bidstep { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--tint); color: var(--brand-dark); display: grid; place-items: center; font-weight: 600; }
+  .bidhow { margin: 14px 0; } .bidtable .meta, .bidprice .meta { font-size: 13px; color: var(--muted); }
+  .bidmine { border-top: 1px solid var(--line); padding-top: 14px; }
+  .bidscope h3, .bidgroup h3, .bidprices h3 { font: 600 13px/1.4 var(--sans); color: var(--muted); margin: 18px 0 4px; }
+  .bidscope details { border-top: 1px solid var(--line); } .bidscope summary { padding: 10px 2px; min-height: 44px; cursor: pointer; font-weight: 500; } .bidscope .chip { margin-left: 8px; } .bidscope ul { margin: 0 0 12px; padding-left: 22px; color: var(--soft-ink); font-size: 15px; }
+  .bidhead { font: 600 15px/1.4 var(--sans); margin: 20px 0 0; }
+  .bidtwo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
+  .bidprice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); } .bidprice .grow { flex: 1 1 150px; } .bidprice .cash { width: 130px; margin: 0; text-align: right; } .bidprice label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; } .bidprice label input { width: auto; margin: 0; }
+  .bidline { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin-top: 8px; } .bidline.off { background: none; } .bidline.off .scope { display: none; }
+  .bidlinehead { display: flex; align-items: center; gap: 8px; } .bidlinehead label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0; font-size: 16px; color: var(--ink); } .bidlinehead input { width: 20px; height: 20px; flex: none; margin: 0; } .bidlinehead .btn { width: auto; margin: 0; }
+  .bidline .meta { font-size: 14px; color: var(--muted); }
+  .bidtable thead th:first-child, .bidtable tbody th[scope] { position: sticky; left: 0; background: var(--card); min-width: 130px; max-width: 240px; z-index: 1; } .bidtable tbody th[scope] { font-weight: 400; } .bidtable .lgroup th[scope] { background: #faf8f4; font-weight: 500; }
+  .bidtable .lgroup .num { font: 600 14px var(--sans); } .bidtable thead .num { white-space: normal; min-width: 130px; } .bidtable thead .btn { margin: 0; width: auto; font-weight: 600; } .bidtable thead .chip { display: inline-block; margin: 4px 0 0 4px; }
+  .bidtable td.num { white-space: normal; min-width: 110px; } .bidtable .low { background: var(--approved); font-weight: 600; } .bidtable .gap { color: var(--alert); } .bidtable .gaps td { color: var(--alert); } .bidtable .bidtotal th[scope], .bidtable .bidtotal td { font-size: 18px; font-weight: 600; }
 </style>
 
   <style>
@@ -967,7 +987,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-20d40fc84b.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-7e6792972e.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3447,6 +3467,340 @@ const BDDraw = (() => {
   return { closetFront: closetFront, closetPlan: closetPlan, kitchenFront: kitchenFront, kitchenPlan: kitchenPlan, hexOf: hexOf };
 })();
 </script>
+<script>
+/*
+ * Bidding, without the screens: the bid list made from what's in the design, and the bid form, a PDF that can be filled in and read back.
+ * The divisions are the ones on Ballew Designs' own Request to Bid. App.html draws the screens; Bids.gs keeps what's sent.
+ */
+window.BDBid = (() => {
+  'use strict';
+
+  const DIVISIONS = { '01': 'General requirements', '02': 'Existing conditions', '03': 'Concrete', '04': 'Masonry', '05': 'Metals', '06': 'Wood and trim', '07': 'Thermal and moisture protection', '08': 'Openings', '09': 'Finishes',
+    '10': 'Specialties', '11': 'Equipment', '12': 'Cabinets and furnishings', '22': 'Plumbing', '23': 'Heating and cooling', '26': 'Electrical', '27': 'Communications', '28': 'Safety and security', '31': 'Earthwork', '32': 'Exterior improvements', '33': 'Utilities', '99': 'Other' };
+
+  // ───────────── the list, from the design ─────────────
+
+  /**
+   * every: on each bid, in the model or not ('new': not on a remodel). pkg: selection packages. sys: headings on the exterior and construction list. re: words to look
+   * for in everything. scope: what's always part of it. Anything not found is offered, not ticked.
+   */
+  const RULES = [
+    { id: 'general', div: '01', name: 'General requirements', every: true, scope: ['Supervision and coordination', 'Permits and inspections', 'Insurance, temporary facilities and protection', 'Cleanup, debris removal and final cleaning'] },
+    { id: 'demo', div: '02', name: 'Demolition', remodel: true, scope: ['Demolition and removal', 'Protection of what stays'] },
+    { id: 'concrete', div: '03', name: 'Foundation and concrete', every: 'new', sys: ['Foundation'], scope: ['Footings, foundation walls and slabs', 'Vapor barrier and slab insulation'] },
+    { id: 'masonry', div: '04', name: 'Stone and brick', sys: ['Stone & brick'], scope: ['Veneer, lintels, flashing and accessories'] },
+    { id: 'steel', div: '05', name: 'Structural steel', re: /\bsteel\b|\bW ?\d+ ?x ?\d+|\bHSS\b|lally/i, scope: ['Beams, columns and connections'] },
+    { id: 'framing', div: '06', name: 'Framing', every: true, sys: ['Floors', 'Walls', 'Beams & posts', 'Roof framing', 'Other construction'], lumber: true, skip: /\bsteel\b|\bW ?\d+ ?x ?\d+|\bHSS\b|lally/i, scope: ['Walls, floors and roof, with sheathing, blocking and hardware'] },
+    { id: 'trim', div: '06', name: 'Interior trim and millwork', pkg: ['Trim & Millwork'], scope: ['Furnish and install'] },
+    { id: 'stairs', div: '06', name: 'Stairs and railings', pkg: ['Stairs & Railings'], scope: ['Furnish and install'] },
+    { id: 'roofing', div: '07', name: 'Roofing and gutters', every: 'new', sys: ['Roofing', 'Gutters'], scope: ['Underlayment, flashing and ventilation'] },
+    { id: 'siding', div: '07', name: 'Siding and exterior trim', sys: ['Siding', 'Trim & fascia', 'Soffits', 'Columns & brackets', 'Other exterior'], pkg: ['Exterior'], scope: ['House wrap, flashing and caulking'] },
+    { id: 'insulation', div: '07', name: 'Insulation and air sealing', every: true, scope: ['As noted on the drawings and the energy report', 'Foundation damp-proofing or waterproofing'] },
+    { id: 'windows', div: '08', name: 'Windows', pkg: ['Windows'], scope: ['Furnish and install, with flashing and air sealing'] },
+    { id: 'doors', div: '08', name: 'Doors and hardware', pkg: ['Doors & Hardware'], skip: /garage|overhead/i, scope: ['Furnish and install'] },
+    { id: 'garage', div: '08', name: 'Garage doors', re: /(garage|overhead)[^.]{0,20}door|door[^.]{0,20}(garage|overhead)/i, scope: ['Doors, tracks and openers'] },
+    { id: 'drywall', div: '09', name: 'Drywall', every: true, scope: ['Hang, tape and finish, ready for paint'] },
+    { id: 'tile', div: '09', name: 'Tile', pkg: ['Tile'], scope: ['Material, setting materials, waterproofing and labor'] },
+    { id: 'flooring', div: '09', name: 'Flooring', pkg: ['Flooring'], scope: ['Material, underlayment and labor'] },
+    { id: 'paint', div: '09', name: 'Painting', every: true, pkg: ['Paint'], scope: ['Interior and exterior, primed and two coats'] },
+    { id: 'accessories', div: '10', name: 'Mirrors and bath accessories', pkg: ['Mirrors & Accessories'], scope: ['Furnish and install'] },
+    { id: 'closets', div: '10', name: 'Closets and shelving', room: 'closet', scope: ['Furnish and install'] },
+    { id: 'fireplace', div: '10', name: 'Fireplace', pkg: ['Fireplace'], scope: ['Unit, venting, surround and gas connection'] },
+    { id: 'appliances', div: '11', name: 'Appliances', pkg: ['Appliances'], scope: ['Delivery, installation and hookup'] },
+    { id: 'cabinets', div: '12', name: 'Cabinets', pkg: ['Cabinets'], scope: ['Furnish and install, with hardware'] },
+    { id: 'counters', div: '12', name: 'Countertops', pkg: ['Countertops'], scope: ['Template, fabricate and install, with sink cutouts'] },
+    { id: 'shades', div: '12', name: 'Window treatments', pkg: ['Window Treatments'], scope: ['Furnish and install'] },
+    { id: 'plumbing', div: '22', name: 'Plumbing', every: true, scope: ['Water, waste, vent and gas piping', 'Water heater', 'Setting the fixtures'] },
+    { id: 'fixtures', div: '22', name: 'Plumbing fixtures', pkg: ['Plumbing Fixtures'], scope: ['Fixtures, faucets and valves, delivered'] },
+    { id: 'hvac', div: '23', name: 'Heating and cooling', every: true, pkg: ['Mechanical & Equipment'], scope: ['Equipment, ductwork, ventilation and controls', 'Bath and kitchen exhaust'] },
+    { id: 'electrical', div: '26', name: 'Electrical', every: true, pkg: ['Electrical'], devices: true, scope: ['Service, panel, wiring and devices', 'Setting the light fixtures'] },
+    { id: 'lights', div: '26', name: 'Light fixtures', pkg: ['Lighting'], scope: ['Fixtures and bulbs, delivered'] },
+    { id: 'lowvolt', div: '27', name: 'Low-voltage wiring', re: /\b(data|ethernet|cat ?6|coax|speaker|TV outlet|low.?voltage)\b/i, scope: ['Data, TV and audio rough-in'] },
+    { id: 'security', div: '28', name: 'Security system', re: /\b(security|alarm panel|camera)\b/i, scope: ['Wiring, devices and setup'] },
+    { id: 'earth', div: '31', name: 'Excavation and grading', every: 'new', scope: ['Clearing, excavation, backfill and grading', 'Hauling spoils'] },
+    { id: 'site', div: '32', name: 'Driveway, walks, decks and landscaping', sys: ['Site & landscape'], re: /\b(deck|patio|driveway|walkway|paver|pergola)s?\b/i, scope: ['As shown on the drawings'] },
+    { id: 'utilities', div: '33', name: 'Utilities', every: 'new', scope: ['Water, sewer or septic, gas and electric services'] },
+    { id: 'furniture', div: '99', name: 'Built-in furniture', pkg: ['Furniture'], scope: ['Furnish and install'], offer: true },
+    { id: 'other', div: '99', name: 'Other items', pkg: ['Miscellaneous'], scope: ['As listed'] }
+  ];
+
+  const plainLabel = s => String(s.label || '').replace(/ ×\d+$/, '').trim();
+  const amount = (n, unit) => { const q = unit === 'EA' || n >= 100 ? Math.round(n) : Math.round(n * 10) / 10; return q ? q.toLocaleString('en-US') + (unit && unit !== 'EA' ? ' ' + unit : '') : ''; };
+
+  /** "Floor — Hex tile, 245 SF": the same things added up, the largest groups first, and how many kinds were left out. */
+  function summed(list, most) {
+    const by = new Map();
+    list.forEach(x => { const k = x.name.toLowerCase() + '|' + x.unit, had = by.get(k); if (had) had.n += x.n; else by.set(k, Object.assign({}, x)); });
+    const all = Array.from(by.values()), out = all.slice(0, most).map(x => { const q = amount(x.n, x.unit); return x.name + (q && !(x.unit === 'EA' && Math.round(x.n) === 1) ? (x.unit === 'EA' ? ' (' + q + ')' : ', ' + q) : ''); });
+    if (all.length > most) out.push('And ' + (all.length - most) + ' more on the selections list');
+    return out;
+  }
+
+  /** Everything in the project, once: a room's item that follows a whole-house pick is counted there. */
+  function itemsOf(project) {
+    const house = new Set((project.house || []).map(h => h.id)), out = [];
+    (project.rooms || []).forEach(r => (r.selections || []).forEach(s => { if (!(s.house && s.separate !== true && house.has(s.house))) out.push({ s: s, room: r.title || r.name }); }));
+    (project.house || []).forEach(s => out.push({ s: s, room: '' }));
+    return out;
+  }
+
+  /**
+   * The bid list for a project: one line for each trade, in division order. { id, div, name, scope (a line for each thing), found (why it's ticked), on, allowance, set, edited }.
+   * was: the list so far. Lines the team typed, ticked or reworded stay as they made them; the rest follow the design.
+   */
+  function listFor(project, was) {
+    const items = itemsOf(project), specs = (project.specs || []).filter(l => l.hidden !== true), before = {};
+    const devices = ((project.electrical || {}).floors || []).reduce((all, f) => all.concat(f.devices || []), []);
+    const remodel = devices.some(d => d.old) || /remodel|renovation|addition/i.test(project.name || '');
+    const parts = items.reduce((all, { s }) => all.concat((s.parts || []).length ? s.parts.map(p => ({ label: p.label, package: p.package, quantity: p.quantity, unit: p.unit })) : [s]), []);
+    (was || []).forEach(l => { before[l.id] = l; });
+    const lines = RULES.map(r => {
+      const found = [];
+      if (r.pkg) summed(parts.filter(s => r.pkg.includes(s.package) && !(r.skip && r.skip.test(s.label))).map(s => ({ name: plainLabel(s), n: Number(s.quantity) || 1, unit: s.unit || 'EA' })), 8).forEach(x => found.push(x));
+      if (r.sys) summed(specs.filter(l => r.sys.includes(l.system) && !(r.skip && r.skip.test(l.name || l.shown || ''))).map(l => ({ name: [l.section === 'Construction' ? l.name || l.shown : l.shown || l.name, l.mark ? '(' + l.mark + ')' : ''].filter(Boolean).join(' '), n: Number(l.quantity) || 0, unit: l.unit || '' })), 10).forEach(x => found.push(x));
+      if (r.re) summed(parts.map(s => ({ name: plainLabel(s), n: Number(s.quantity) || 1, unit: s.unit || 'EA' })).concat(specs.map(l => ({ name: l.name || l.shown || '', n: Number(l.quantity) || 0, unit: l.unit || '' })), devices.map(d => ({ name: d.what || '', n: 1, unit: 'EA' })))
+        .filter(x => r.re.test(x.name) && !(r.sys && found.some(f => f.indexOf(x.name) === 0))), 6).forEach(x => found.push(x));
+      if (r.room) summed((project.rooms || []).filter(x => new RegExp('\\b' + r.room, 'i').test(x.title || x.name)).map(x => ({ name: (x.title || x.name).replace(/^\d+[A-Z]? | ?\d+[A-Z]?$/g, ''), n: 1, unit: 'EA' })), 8).forEach(x => found.push(x));
+      if (r.devices && devices.length) {
+        const count = re => devices.filter(d => re.test(d.kind || '') && !d.old).length, say = (n, word) => (n ? n + ' ' + word + (n === 1 ? '' : 's') : '');
+        const text = [say(count(/outlet/), 'outlet'), say(count(/switch/), 'switch').replace(/switchs$/, 'switches'), say(devices.filter(d => !/outlet|switch|detector/.test(d.kind || '') && !d.old).length, 'light'), say(count(/detector/), 'detector')].filter(Boolean).join(', ');
+        if (text) found.push(text);
+      }
+      const inModel = found.length > 0 || (r.remodel && remodel);
+      if (r.lumber && project.lumber && project.lumber.boardFeet) found.push('About ' + Number(project.lumber.boardFeet).toLocaleString('en-US') + ' board feet of lumber, from our estimate');
+      const every = r.every === true || (r.every === 'new' && !remodel), had = before[r.id];
+      const line = { id: r.id, div: r.div, name: r.name, scope: r.scope.concat(found).join('\n'), found: inModel ? 'In the design' : every ? 'On every bid' : 'Not seen in the design', on: (inModel || every) && !r.offer, allowance: null, set: false, edited: false };
+      if (!had) return line;
+      if (had.edited) { line.name = had.name; line.scope = had.scope; line.edited = true; }
+      if (had.set) { line.on = had.on; line.set = true; }
+      line.allowance = had.allowance == null ? null : had.allowance;
+      return line;
+    });
+    const own = (was || []).filter(l => !RULES.some(r => r.id === l.id));
+    return lines.concat(own).sort((a, b) => Number(a.div) - Number(b.div));
+  }
+
+  const divisionName = div => DIVISIONS[div] || DIVISIONS['99'];
+  /** [{ div, name, lines }] in order. */
+  function byDivision(lines) {
+    const out = [];
+    lines.forEach(l => { const last = out[out.length - 1]; if (last && last.div === l.div) last.lines.push(l); else out.push({ div: l.div, name: divisionName(l.div), lines: [l] }); });
+    return out;
+  }
+
+  // ───────────── money ─────────────
+
+  /** "$12,500.00" → 12500; null when it isn't an amount. */
+  function amountOf(text) {
+    const t = String(text == null ? '' : text).replace(/[$,\s]/g, '');
+    return /^\d+(\.\d+)?$|^\.\d+$/.test(t) ? Math.round(Number(t) * 100) / 100 : null;
+  }
+  const sumOf = prices => Math.round(Object.keys(prices).reduce((n, k) => n + (prices[k].out ? 0 : prices[k].price || 0), 0) * 100) / 100;
+
+  // ───────────── the form, as a PDF ─────────────
+
+  const HELV = '278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584'.split(',').map(Number);
+  const BOLD = '278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584'.split(',').map(Number);
+  const WIN = { '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '″': 0x22, '′': 0x27, '…': 0x85, '™': 0x99, '−': 0x2d, '\u2011': 0x2d, '\u00a0': 0x20 };
+
+  /** Text as the font's own codes; a letter it doesn't have loses its accent, or becomes "?". */
+  function codes(text) {
+    const out = [];
+    for (const ch of String(text)) {
+      const c = ch.codePointAt(0), plain = ch.normalize('NFD').charCodeAt(0);
+      out.push(WIN[ch] || ((c >= 32 && c < 127) || (c >= 161 && c <= 255) ? c : plain >= 32 && plain < 127 ? plain : 63));
+    }
+    return out;
+  }
+  const literal = text => '(' + codes(text).map(c => (c === 40 || c === 41 || c === 92 ? '\\' + String.fromCharCode(c) : c < 127 ? String.fromCharCode(c) : '\\' + c.toString(8).padStart(3, '0'))).join('') + ')';
+  const wide = (text, size, bold) => codes(text).reduce((n, c) => n + (c < 127 ? (bold ? BOLD : HELV)[c - 32] : c === 0x97 ? 1000 : c === 0x95 ? 350 : 600), 0) * size / 1000;
+
+  function wrapped(text, size, width, bold) {
+    const out = [];
+    String(text == null ? '' : text).split('\n').forEach(para => {
+      let line = '';
+      para.split(/\s+/).filter(Boolean).forEach(word => {
+        while (wide(word, size, bold) > width) {   // longer than a line by itself
+          let n = word.length - 1;
+          while (n > 1 && wide(word.slice(0, n), size, bold) > width) n--;
+          if (line) { out.push(line); line = ''; }
+          out.push(word.slice(0, n));
+          word = word.slice(n);
+        }
+        const more = line ? line + ' ' + word : word;
+        if (wide(more, size, bold) > width) { out.push(line); line = word; } else line = more;
+      });
+      out.push(line);
+    });
+    return out;
+  }
+
+  /**
+   * The bid form as a PDF (Uint8Array). pack: { project, mark (the project's and the update's, so the right form is known when it comes back), issue, set: what it's based on [text],
+   * info: { address, type, area, due (words), contact, intro, owner }, lines }. who: the builder's name, filled in.
+   */
+  function form(pack, who) {
+    const W = 612, H = 792, L = 42, R = 570, pages = [], fields = [], calc = [], n1 = v => Math.round(v * 100) / 100;
+    let page = null, y = 0;
+    const draw = s => { page.ops.push(s); };
+    const text = (t, x, at, size, bold, gray) => draw('BT ' + (gray || 0) + ' g /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + n1(x) + ' ' + n1(at) + ' Td ' + literal(t) + ' Tj ET');
+    const right = (t, x, at, size, bold, gray) => text(t, x - wide(t, size, bold), at, size, bold, gray);
+    const rule = (at, gray, from, to) => draw((gray == null ? 0.8 : gray) + ' G 0.6 w ' + (from || L) + ' ' + n1(at) + ' m ' + (to || R) + ' ' + n1(at) + ' l S');
+    const fill = (x, at, w, h, gray) => draw(gray + ' g ' + n1(x) + ' ' + n1(at) + ' ' + n1(w) + ' ' + n1(h) + ' re f');
+    const newPage = () => {
+      page = { ops: [], widgets: [] };
+      pages.push(page);
+      y = H - 46;
+      if (pages.length > 1) { text('Bid form: ' + pack.project, L, y, 9, true, 0.35); y -= 18; }
+    };
+    const room = h => { if (y - h < 52) newPage(); };
+    const para = (t, size, opt) => {
+      const o = opt || {}, lead = size * 1.35;
+      wrapped(t, size, (o.width || R - L) - (o.in || 0), o.bold).forEach(line => { room(lead); y -= lead; text(line, (o.x || L) + (o.in || 0), y + size * 0.25, size, o.bold, o.gray); });
+    };
+    const heading = (t, keep) => { room(30 + (keep || 30)); y -= 24; text(t, L, y, 12.5, true); y -= 6; rule(y, 0.35); y -= 4; };
+    /** kind: '' one line, 'area' several, 'money' an amount, 'tick' a box. */
+    const field = (name, x, at, w, h, kind, label, value) => { const f = { name: name, rect: [x, at, x + w, at + h].map(n1), kind: kind || '', label: label || name, value: value || '', page: pages.length - 1 }; fields.push(f); page.widgets.push(f);
+      draw('1 g 0.55 G 0.6 w ' + n1(x - 0.7) + ' ' + n1(at - 0.7) + ' ' + n1(w + 1.4) + ' ' + n1(h + 1.4) + ' re B');   // on the paper too, for a program that doesn't draw the boxes itself
+      return f; };
+    /** Labeled boxes side by side: [[name, label, width share, value]]. */
+    const row = (list, h) => {
+      room(h + 16);
+      y -= 12;
+      let x = L;
+      const gap = 10, all = R - L - gap * (list.length - 1);
+      list.forEach(([name, label, share, value, kind]) => { const w = all * share; text(label, x, y, 8, false, 0.35); field(name, x, y - 4 - h, w, h, kind, label, value); x += w + gap; });
+      y -= h + 6;
+    };
+
+    newPage();
+    text('BALLEW DESIGNS', L, y, 9, true, 0.35);
+    y -= 26;
+    text('Bid form', L, y, 24, true);
+    y -= 8;
+    para(pack.project, 15, { bold: true });
+    const info = pack.info || {}, facts = [['Address', info.address], ['Project', [info.type, info.area].filter(Boolean).join(', ')], ['Bids due', info.due], ['Questions', info.contact], ['Based on', (pack.set || []).join('\n')]].filter(f => f[1]);
+    y -= 6;
+    facts.forEach(([k, v]) => {
+      const lines = wrapped(v, 10, R - L - 80);
+      lines.forEach((t, i) => { room(14); y -= 14; if (!i) text(k, L, y, 10, true, 0.35); text(t, L + 80, y, 10); });
+    });
+
+    heading('Your company');
+    row([['company', 'Company', 0.6, who || ''], ['license', 'License number', 0.4]], 20);
+    row([['contact', 'Contact', 0.36], ['phone', 'Phone', 0.24], ['email', 'Email', 0.4]], 20);
+
+    if (info.intro) { heading('What to include'); para(info.intro, 10); }
+    if (info.owner) { heading('Not in this bid: by the owner'); para(info.owner, 10); }
+
+    heading('Your prices', 90);
+    para('Give a price for each line, with labor and materials. Where an allowance is shown, include that amount. If a line isn\'t part of your bid, tick “Not included”. The selections list has each product, room and quantity. Quantities are from the model and are for reference; please check them against the drawings.', 9, { gray: 0.25 });
+    const priceX = R - 42 - 92, allowX = priceX - 8, nameW = allowX - 62 - L, head = () => { y -= 14; text('Work', L, y, 8, true, 0.35); right('Allowance', allowX, y, 8, true, 0.35); text('Price', priceX, y, 8, true, 0.35); right('Not incl.', R, y, 8, true, 0.35); y -= 4; };
+    y -= 2;
+    head();
+    const prices = [];
+    byDivision(pack.lines).forEach(d => {
+      d.lines.forEach((l, i) => {
+        const name = wrapped(l.name, 10, nameW, true), scope = String(l.scope || '').split('\n').filter(s => s.trim()).reduce((all, s) => all.concat(wrapped(s, 8, nameW - 8).map((t, k) => [k ? '' : '•', t])), []);
+        const all = Math.max(26, name.length * 13 + scope.length * 10.4 + 8), band = i ? 0 : 20, pagesNow = pages.length;
+        room(band + Math.min(all, 120));   // a long one may run on to the next page
+        if (pages.length > pagesNow) head();
+        if (!i) { y -= 16; fill(L, y - 4, R - L, 16, 0.92); text('Division ' + d.div + '  ' + d.name, L + 5, y, 9, true, 0.2); y -= 6; }
+        const top = y;
+        field('p_' + l.id, priceX, top - 22, 92, 18, 'money', l.name + ', price');
+        field('x_' + l.id, R - 20, top - 20, 13, 13, 'tick', l.name + ', not included');
+        prices.push('p_' + l.id);
+        if (l.allowance != null && l.allowance !== '') right('$' + Number(l.allowance).toLocaleString('en-US'), allowX, top - 15, 9.5);
+        const here = pages.length;
+        name.forEach(t => { y -= 13; text(t, L + 5, y, 10, true); });
+        scope.forEach(([dot, t]) => { room(11); y -= 10.4; text(dot, L + 6, y, 8, false, 0.3); text(t, L + 14, y, 8, false, 0.2); });
+        y = pages.length === here ? Math.min(y - 8, top - 26) : y - 8;
+        rule(y, 0.85);
+      });
+    });
+    room(44);
+    y -= 30;
+    fill(L, y - 8, R - L, 32, 0.92);
+    text('TOTAL BID', L + 8, y + 4, 12, true);
+    const total = field('total', priceX - 30, y - 3, 122, 22, 'money', 'Total bid');
+    total.sum = prices;
+    calc.push(total);
+    y -= 14;
+    para('The total adds itself in Adobe Acrobat and most browsers. If yours doesn\'t, type it in.', 8, { gray: 0.35 });
+
+    heading('Schedule');
+    row([['start', 'Could start', 0.35], ['weeks', 'Weeks to build', 0.25], ['valid', 'Price good until', 0.4]], 20);
+    row([['leads', 'Long lead times to order early (windows, equipment, cabinets)', 1, '', 'area']], 36);
+    heading('Assumptions and exclusions', 90);
+    row([['notes', 'Anything you assumed, left out, or would do differently, and the makers you priced', 1, '', 'area']], 96);
+
+    heading('Signature', 90);
+    y -= 18;
+    field('insured', L, y - 3, 13, 13, 'tick', 'Licensed and insured');
+    text('We are licensed, and carry liability and workers\' compensation insurance.', L + 20, y, 10);
+    y -= 2;
+    row([['signed', 'Name and title (typing it here signs the bid)', 0.65], ['date', 'Date', 0.35]], 22);
+    y -= 2;
+    para('When it\'s filled in, save it and upload it on your bid page. You can send your own bid as a PDF instead.', 9, { gray: 0.35 });
+    pages.forEach((p, i) => { page = p; text('Page ' + (i + 1) + ' of ' + pages.length, L, 30, 8, false, 0.45); });
+    page = pages[pages.length - 1];
+    right('Form', R - 104, 30, 8, false, 0.45);
+    fields.push(Object.assign({ name: 'form', rect: [R - 100, 25, R, 38], kind: 'mark', label: 'Form', value: pack.mark, page: pages.length - 1 }));
+    page.widgets.push(fields[fields.length - 1]);
+
+    // ── put together ──
+    const objects = [], add = body => { objects.push(body); return objects.length; }, ref = n => n + ' 0 R';
+    const catalog = add(''), tree = add(''), font = (name) => add('<< /Type /Font /Subtype /Type1 /BaseFont /' + name + ' /Encoding /WinAnsiEncoding >>');
+    const f1 = font('Helvetica'), f2 = font('Helvetica-Bold'), zapf = add('<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>'), fonts = '<< /F1 ' + ref(f1) + ' /F2 ' + ref(f2) + ' /Helv ' + ref(f1) + ' /ZaDb ' + ref(zapf) + ' >>';
+    const stream = (body, more) => '<< ' + (more || '') + '/Length ' + body.length + ' >>\nstream\n' + body + '\nendstream', script = js => '<< /S /JavaScript /JS ' + literal(js) + ' >>';
+    const numbers = pages.map(() => add(''));
+    fields.forEach(f => {
+      const w = n1(f.rect[2] - f.rect[0]), h = n1(f.rect[3] - f.rect[1]), box = '/BBox [0 0 ' + w + ' ' + h + '] /Resources << /Font ' + fonts + ' >> /Type /XObject /Subtype /Form ';
+      const back = '1 g 0 0 ' + w + ' ' + h + ' re f 0.55 G 0.6 w 0.3 0.3 ' + n1(w - 0.6) + ' ' + n1(h - 0.6) + ' re S', size = f.kind === 'mark' ? 7.5 : 10;
+      const common = '/Type /Annot /Subtype /Widget /F 4 /P ' + ref(numbers[f.page]) + ' /Rect [' + f.rect.join(' ') + '] /T ' + literal(f.name) + ' /TU ' + literal(f.label) + ' ';
+      if (f.kind === 'tick') {
+        const off = add(stream(back, box)), yes = add(stream(back + ' q BT 0 g /ZaDb ' + n1(h - 2) + ' Tf 2 2.4 Td (4) Tj ET Q', box));
+        f.number = add('<< ' + common + '/FT /Btn /V /Off /AS /Off /MK << /CA (4) /BC [0.55] /BG [1] >> /DA (/ZaDb 0 Tf 0 g) /AP << /N << /Yes ' + ref(yes) + ' /Off ' + ref(off) + ' >> >> >>');
+        return;
+      }
+      const look = add(stream((f.kind === 'mark' ? '' : back + ' ') + '/Tx BMC ' + (f.value ? 'q BT 0 g /Helv ' + size + ' Tf 3 ' + n1((h - size) / 2 + 1.6) + ' Td ' + literal(f.value) + ' Tj ET Q ' : '') + 'EMC', box));
+      const acts = f.kind !== 'money' ? '' : '/AA << /K ' + script('AFNumber_Keystroke(2, 0, 0, 0, "$", true);') + ' /F ' + script('AFNumber_Format(2, 0, 0, 0, "$", true);') + (f.sum ? ' /C ' + script('AFSimple_Calculate("SUM", new Array(' + f.sum.map(s => '"' + s + '"').join(', ') + '));') : '') + ' >> ';
+      f.number = add('<< ' + common + '/FT /Tx /Ff ' + (f.kind === 'area' ? 4096 : f.kind === 'mark' ? 1 : 0) + ' /Q ' + (f.kind === 'money' ? 2 : 0) + ' /DA (/Helv ' + size + ' Tf 0 g) /V ' + literal(f.value) + ' ' + (f.kind === 'mark' ? '' : '/MK << /BC [0.55] /BG [1] >> ') + acts + '/AP << /N ' + ref(look) + ' >> >>');
+    });
+    pages.forEach((p, i) => { const body = add(stream(p.ops.join('\n')));
+      objects[numbers[i] - 1] = '<< /Type /Page /Parent ' + ref(tree) + ' /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font ' + fonts + ' >> /Contents ' + ref(body) + ' /Tabs /S /Annots [' + p.widgets.map(f => ref(f.number)).join(' ') + '] >>'; });
+    objects[tree - 1] = '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + numbers.map(ref).join(' ') + '] >>';
+    objects[catalog - 1] = '<< /Type /Catalog /Pages ' + ref(tree) + ' /Lang (en-US) /ViewerPreferences << /DisplayDocTitle true >> /AcroForm << /NeedAppearances true /DA (/Helv 10 Tf 0 g) /DR << /Font ' + fonts + ' >> /Fields [' + fields.map(f => ref(f.number)).join(' ') + '] /CO [' + calc.map(f => ref(f.number)).join(' ') + '] >> >>';
+    const about = add('<< /Title ' + literal('Bid form - ' + pack.project) + ' /Author (Ballew Designs) >>');
+    let out = '%PDF-1.7\n%\xe2\xe3\xcf\xd3\n';
+    const at = objects.map((o, i) => { const p = out.length; out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; return p; }), xref = out.length;
+    out += 'xref\n0 ' + (at.length + 1) + '\n0000000000 65535 f \n' + at.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + (at.length + 1) + ' /Root ' + ref(catalog) + ' /Info ' + ref(about) + ' >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return Uint8Array.from(out, c => c.charCodeAt(0));
+  }
+
+  /**
+   * What was filled in, from pdf.js's list of everything that can be typed in on each page. null: it isn't our form (or it was flattened or scanned, so there's nothing to read).
+   * { mark, lines: { id: { price, out } }, total (as typed, or null), odd: [names of prices that aren't amounts], and the rest by name }.
+   */
+  function read(annotations, lines) {
+    const by = {};
+    annotations.forEach(a => { if (a && a.fieldName) by[a.fieldName] = a; });
+    if (!by.form || !by.total) return null;
+    const value = name => { const v = by[name] && by[name].fieldValue; return String(Array.isArray(v) ? v[0] || '' : v == null ? '' : v).trim(); }, ticked = name => { const v = value(name); return !!v && v !== 'Off'; };
+    const out = { mark: value('form'), lines: {}, odd: [], total: amountOf(value('total')) };
+    lines.forEach(l => {
+      const typed = value('p_' + l.id), price = amountOf(typed), off = ticked('x_' + l.id);
+      if (typed && price == null) out.odd.push(l.name);
+      if (price != null || off) out.lines[l.id] = { price: off ? null : price, out: off };
+    });
+    ['company', 'license', 'contact', 'phone', 'email', 'start', 'weeks', 'valid', 'leads', 'notes', 'signed', 'date'].forEach(k => { out[k] = value(k); });
+    out.insured = ticked('insured');
+    return out;
+  }
+
+  return { listFor: listFor, byDivision: byDivision, divisionName: divisionName, DIVISIONS: DIVISIONS, amountOf: amountOf, sumOf: sumOf, form: form, read: read };
+})();
+</script>
 
   <script>
 /**
@@ -3549,7 +3903,8 @@ function bdSendToSelections(base, token, toApp) {
   const UNITS = ['EA', 'SF', 'LF', 'SY', 'Box', 'Set'];
 
   const state = {
-    role: null,          // 'team' | 'owner' | 'builder' (looks, never changes anything)
+    role: null,          // 'team' | 'owner' | 'builder' (looks, never changes anything) | 'bidder' (the same, while builders are bidding)
+    preview: null,       // the team looking at what bidders will see: { project, stack } to go back to
     projects: [],
     project: null,
     stack: [],           // views: {view, ...}
@@ -3652,7 +4007,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Requests that only look something up; everything else saves.
-  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Document|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook|TellPreview)$/;
+  const READ_ONLY = /^api(Home|RefreshProjects|Project|Photo|Plan|PlanSet|Document|Elevation|View3d|Cover|Schedule|Thumbs|Lookup|Version|VersionDesigns|Colors|VendorBook|Who|People|Usage|History|Features|MyMail|LookBook|TellPreview|BidPreview|BidFile)$/;
 
   /**
    * A request to the Google script. Inside the script's own page that's google.script.run; in the
@@ -3829,7 +4184,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Puts the waiting fresh copy in place (from render, on a screen that can take it). */
   function takeNewer() {
-    if (!newer) return;
+    if (!newer || state.preview) return;
     const got = newer;
     if (!state.project || got.value.folderId !== state.project.folderId) { newer = null; return; }
     if (got.asked <= kept.changedAt(got.value.folderId)) { newer = null; missed = true; return; }
@@ -3939,7 +4294,7 @@ function bdSendToSelections(base, token, toApp) {
     switch (status) {
       case 'Needs Selection': return 'needs';
       case 'Options Sent': return 'sent';
-      case 'Client Selected': return 'picked';
+      case 'Client Selected': case 'Preliminary': return 'picked';
       case 'Approved': return 'approved';
       case 'Ordered': case 'Installed': return 'done';
       case 'Waiting for review': return 'pending';
@@ -3964,6 +4319,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Where a selection stands, for grouping and filtering: decided, waiting on Ballew Designs, or still to pick. */
   function stage(s) {
+    if (s.prelim) return 'done';   // only on a bidder's link: something to price, though it may change
     if (!(s.open || s.status === 'Client Selected')) return 'done';
     if (s.status === 'Client Selected' || pendingFor(s).length > 0) return 'waiting';
     return 'pick';
@@ -3980,7 +4336,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** What was picked, in one line: the workbook's pick, else the approved option. */
   function selectedText(s) {
-    const approved = (s.options || []).find(o => o.status === 'Approved');
+    const approved = (s.options || []).find(o => o.status === 'Approved' || o.status === 'Preliminary');
     return s.selected || (approved && approved.summary) || '';
   }
 
@@ -4179,7 +4535,7 @@ function bdSendToSelections(base, token, toApp) {
     header.replaceChildren(...[
       el('img', { class: 'heron' + (deep ? ' deep' : ''), src: HERON, alt: '' }),
       deep ? el('button', { onclick: back, 'aria-label': 'Back' }, '‹ Back') : null,
-      word, nav, ...(actions || []), compact || /^(help|loading|link)$/.test(view) ? null : el('button', { onclick: () => go({ view: 'help' }) }, 'Help'), inProject && !state.capture && !NO_REFRESH.test(view) ? refreshButton() : null
+      word, nav, ...(actions || []), compact || /^(help|loading|link)$/.test(view) ? null : el('button', { onclick: () => go({ view: 'help' }) }, 'Help'), inProject && !state.capture && !state.preview && !NO_REFRESH.test(view) ? refreshButton() : null
     ].filter(Boolean));
 
     main.querySelectorAll('.pagehead').forEach(x => x.remove());
@@ -4189,7 +4545,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // Screens with something half done on them (typed, ticked or read in) don't offer Refresh: it would be lost.
-  const NO_REFRESH = /^(docedit|lookedit|conceptedit|designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|mymail|tell|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
+  const NO_REFRESH = /^(docedit|bidsetup|bidsend|lookedit|conceptedit|designedit|loading|error|link|quote|colors|form|combine|across|acrossname|sent|handed|share|people|features|help|mymail|tell|usage|install|appinstall|phase|leads|import|vendorsetup|vendorbook|vendoredit|walk|walksetup|specedit)$/;
 
   function refreshButton() {
     return el('button', { class: 'refresh' + (checking && state.project && checking === state.project.folderId ? ' busy' : ''), type: 'button', 'aria-label': 'Refresh', title: 'Get the latest', onclick: e => refreshProject(e.currentTarget) }, icon('refresh'), el('span', null, 'Refresh'));
@@ -4214,9 +4570,9 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // The project's main screens, always one tap apart.
-  const NAV_VIEWS = /^(rooms|looks|concepts|planset|documents|moods|packages|schedule|vendors|specs|lumber)$/;
+  const NAV_VIEWS = /^(rooms|bidding|looks|concepts|planset|documents|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
-    if (earlyOnly() || (view === 'rooms' && designFirst())) return null;   // the designs are the whole page
+    if (earlyOnly() || (view === 'rooms' && designFirst()) || (bidder() && !(state.project.bid || {}).lines)) return null;   // the designs are the whole page
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
     if (planSet()) items.splice(1, 0, ['planset', 'Plans']);
     if (docs() && docs().length) items.push(['documents', 'Documents']);
@@ -4227,6 +4583,7 @@ function bdSendToSelections(base, token, toApp) {
     if (specs().length) items.push(['specs', 'Exterior & construction']);
     if (vendorLines().length || state.role === 'team') items.push(['vendors', looking() ? 'Suppliers' : 'Where to shop']);
     if (lumber()) items.push(['lumber', 'Lumber']);
+    if (bids() && bids().stage) items.push(['bidding', 'Bidding']);
     const bar = el('nav', { class: 'nav', 'aria-label': 'This project' }, items.map(([to, text]) =>
       el('button', { type: 'button', 'aria-current': to === view ? 'page' : null, onclick: () => navTo(to) }, text)));
     requestAnimationFrame(() => { const on = bar.querySelector('[aria-current]'); if (on) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 40); });
@@ -4241,11 +4598,11 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(docedit|lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(docedit|bidsetup|bidsend|bidding|bidone|lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change but questions on the plans. (The server refuses changes too.) */
-  function looking() { return state.role === 'builder'; }
-  const CHANGES = /^(docedit|looks|look|lookedit|lookparts|lookbook|concepts|concept|conceptedit|conceptduo|conceptrooms|conceptroom|moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|tell|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
+  function looking() { return state.role === 'builder' || state.role === 'bidder'; }
+  const CHANGES = /^(docedit|bidsetup|bidding|bidone|bidcompare|looks|look|lookedit|lookparts|lookbook|concepts|concept|conceptedit|conceptduo|conceptrooms|conceptroom|moods|mood|quote|assign|colors|form|combine|across|acrossname|sent|designedit|share|people|features|tell|usage|install|phase|leads|import|vendorsetup|vendorbook|vendoredit|walksetup|specedit|schedule|compare)$/;
 
   function render() {
     const main = document.getElementById('main');
@@ -4256,6 +4613,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!v) return;
     if (looking() && CHANGES.test(v.view)) { back(); return; }
     main.className = NARROW.test(v.view) ? 'narrow' : '';
+    if (state.preview) main.appendChild(el('div', { class: 'banner visiting' }, el('div', null, 'This is what a builder will see when you send it out. Nothing has been sent from here.'), el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: endPreview }, '‹ Back')));
 
     if (state.capture && v.view !== 'form') {
       main.appendChild(el('div', { class: 'banner' },
@@ -4292,6 +4650,11 @@ function bdSendToSelections(base, token, toApp) {
       case 'sheet': return renderSheet(main, v);
       case 'documents': return renderDocuments(main);
       case 'document': return renderDocument(main, v);
+      case 'bidding': return renderBidding(main);
+      case 'bidsetup': return renderBidSetup(main, v);
+      case 'bidsend': return renderBidSend(main, v);
+      case 'bidone': return renderBidOne(main, v);
+      case 'bidcompare': return renderBidCompare(main);
       case 'docedit': return renderDocEdit(main, v);
       case 'elev': return renderElevation(main, v);
       case 'designs': return renderDesigns(main, v);
@@ -5856,7 +6219,7 @@ function bdSendToSelections(base, token, toApp) {
   function itemMarks(dots, v, still) {
     const card = el('div', { class: 'panocard', role: 'status', hidden: '' });
     const kinds = still ? [] : PANO_KINDS.map(k => ({ icon: k[1], name: k[2], n: dots.filter(d => panoKind(d.s) === k).length, k: k })).filter(k => k.n);
-    const stages = still ? [] : [['pick', looking() ? 'Not picked yet' : 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']].filter(([key]) => dots.some(d => stage(d.s) === key));
+    const stages = still ? [] : [['pick', looking() ? 'Not picked yet' : 'To pick'], ['waiting', 'Waiting'], ['done', bidder() ? 'With a product' : 'Decided']].filter(([key]) => dots.some(d => stage(d.s) === key));
     const pills = kinds.length > 1 ? el('div', { class: 'seg panokinds', role: 'group', 'aria-label': 'Kinds of item' }) : null;
     const close = () => { card.hidden = true; dots.forEach(d => { if (d.node) d.node.classList.remove('picked'); }); };
     const only = kind => {
@@ -6305,7 +6668,7 @@ function bdSendToSelections(base, token, toApp) {
         el('div', { class: 'grow' },
           el('div', { class: 'title' }, displayName(p.name), jobNumber(p.name) ? el('span', { class: 'jobno' }, jobNumber(p.name)) : null),
           el('div', { class: 'meta' }, 'Synced ' + friendlyDate(p.updated) + (p.designs ? ' · ' + p.designs + (p.designs === 1 ? ' design' : ' designs') : ''))),
-        p.early ? el('span', { class: 'chip' }, 'Early design') : p.openCount ? el('span', { class: 'count', title: 'Still to pick' }, p.openCount) : el('span', { class: 'chip approved' }, 'All picked'),
+        /^(out|closed)$/.test(p.bidding) ? el('span', { class: 'chip sent' }, p.bidding === 'out' ? 'Out for bid' : 'Bids closed') : p.early ? el('span', { class: 'chip' }, 'Early design') : p.openCount ? el('span', { class: 'count', title: 'Still to pick' }, p.openCount) : el('span', { class: 'chip approved' }, 'All picked'),
         el('span', { class: 'chev' }, '›')))));
     if (!state.capture && canInstallApp()) main.appendChild(appCard());
     if (!state.capture && !isPhone()) main.appendChild(installCard());
@@ -6324,13 +6687,16 @@ function bdSendToSelections(base, token, toApp) {
       BOOT.api && !window.bdLook ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'link' }) }, 'Use a different link') : null);
   }
 
+  /** For a bidder, an item with a preliminary product counts too. */
+  function decidedWord() { return bidder() ? 'with a product' : 'decided'; }
+  function allDecided() { return bidder() ? 'All have a product' : 'All decided'; }
   function toPickText() { return looking() ? ' not picked yet' : ' to pick'; }
 
   /** You're looking at someone else's link: says so, with the way back. */
   function visitingBanner(main) {
     if (state.role !== 'team' && (window.bdLook || BOOT.visiting)) {
       main.appendChild(el('div', { class: 'banner visiting' },
-        el('div', null, looking() ? 'You\'re looking at the builder\'s link for this project.' : 'You\'re looking at the owners\' link for this project.'),
+        el('div', null, bidder() ? 'You\'re looking at a builder\'s bidding link for this project.' : looking() ? 'You\'re looking at the builder\'s link for this project.' : 'You\'re looking at the owners\' link for this project.'),
         el('button', { class: 'btn secondary', style: 'margin:8px 0 0', onclick: () => location.reload() }, '‹ Back to all projects')));
     }
   }
@@ -6347,6 +6713,7 @@ function bdSendToSelections(base, token, toApp) {
         : !all ? 'The design is still being worked out. Selections, plans and quantities open here when Ballew Designs starts design development.'
         : all.options.length ? 'Your latest design is first. Open it to see the drawings and leave comments.' + (all.options.length > 1 ? ' The others are under Design options.' : '') : 'Your first design will show here when Ballew Designs shares it with you.'))));
     if (team) main.appendChild(stageCard());
+    if (team && (bidCard() || bidSwitch())) main.appendChild(bidCard() || bidSwitch());
     if (all) conceptGrid(main, all, true);
     if (team) main.appendChild(el('button', { class: 'btn secondary', onclick: () => go({ view: 'conceptedit' }) }, 'Add an idea with your own pictures'));
     if (designFirst() && state.project.stage.full) main.appendChild(el('button', { class: 'btn ghost', type: 'button', onclick: () => { state.fullPage = state.project.folderId; render(); window.scrollTo(0, 0); } }, 'See the rooms and selections from the full sync on ' + friendlyDate(state.project.generatedAt)));
@@ -6389,6 +6756,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   function renderRooms(main) {
+    if (bidder()) { renderBidHome(main); return; }
     if (earlyOnly() || designFirst()) { renderEarly(main); return; }
     const project = state.project;
     setHeader(projectTitle(), 'Rooms', state.role === 'team' ? [el('button', { onclick: () => go({ view: 'share' }) }, 'Links')]
@@ -6422,12 +6790,13 @@ function bdSendToSelections(base, token, toApp) {
       left.appendChild(el('div', { class: 'pkggrid' }, packages.map(packageCard)));
     }
 
-    [toChoose ? null : conceptsCard(), toChoose ? null : looksCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), docsCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
+    [toChoose ? null : conceptsCard(), toChoose ? null : looksCard(), designsCard(), estimateCard(), budgetCard(), looking() || !may('schedule') ? null : scheduleCard(), bidCard(), docsCard(), specsCard(), vendorsCard(), lumberCard(), listsCard(), recentlyDecided()].filter(Boolean).forEach(c => side.appendChild(c));
     if (!looking() && may('colors')) side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'colors' }) }, icon('drop'), 'Sherwin-Williams color book'));
     if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
     else if (state.role === 'team') {
       side.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'walksetup' }) }, icon('cube'), 'Add a 3D walk-through (Enscape)'));
     }
+    if (bidSwitch()) side.appendChild(bidSwitch());
     if (state.role !== 'team' && canInstallApp()) side.appendChild(appCard());
     if (state.role === 'owner' && !isPhone()) side.appendChild(installCard());
     if (state.role !== 'team') side.appendChild(whoseLink());
@@ -6490,8 +6859,8 @@ function bdSendToSelections(base, token, toApp) {
           about ? el('div', { class: 'meta' }, about) : null,
           meta ? el('div', { class: 'meta' }, meta) : null,
           urgent ? el('div', { class: 'meta urgent' }, urgent + ' to decide first') : null,
-          all && !waiting ? null : el('div', { class: 'roomprog' }, twoBar(done, waiting, sels.length + extra), el('span', null, done + ' of ' + sels.length + ' decided'))),
-        all ? el('span', { class: 'chip approved' }, 'All decided') : null,
+          all && !waiting ? null : el('div', { class: 'roomprog' }, twoBar(done, waiting, sels.length + extra), el('span', null, done + ' of ' + sels.length + ' ' + decidedWord()))),
+        all ? el('span', { class: 'chip approved' }, allDecided()) : null,
         el('span', { class: 'chev' }, '›'));
     };
 
@@ -6514,7 +6883,7 @@ function bdSendToSelections(base, token, toApp) {
     if (!shown) return;
     const c = counts(shown);
     head.appendChild(el('span', { class: 'meta' }, shown.rooms.length + (shown.rooms.length === 1 ? ' room' : ' rooms') + (floors.length > 1 ? ' on this floor' : '') + ' · ' +
-      (c.toPick ? c.toPick + ' still open' : 'all decided')));
+      (c.toPick ? c.toPick + (bidder() ? ' not picked yet' : ' still open') : allDecided().toLowerCase())));
     if (planFor(shown.name)) head.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'plan', level: shown.name }) }, icon('map'), 'Floor plan'));
     if (electricalFor(shown.name)) head.appendChild(el('button', { class: 'btn ghost planbtn', onclick: () => go({ view: 'electrical', level: shown.name }) }, icon('bolt'), 'Electrical'));
     main.appendChild(el('div', { class: 'list cols' }, shown.rooms.map(room => roomCard(room.name, roomTitle(room.name), room.selections || [], newItemsPending(room.name).length, ''))));
@@ -6590,7 +6959,7 @@ function bdSendToSelections(base, token, toApp) {
       el('div', { class: 'grow' },
         el('div', { class: 'title' }, p.name),
         twoBar(p.done, p.waiting, p.all),
-        el('div', { class: 'pkgline' }, el('span', { class: 'meta' }, left || 'All decided'),
+        el('div', { class: 'pkgline' }, el('span', { class: 'meta' }, left || allDecided()),
           p.budget ? el('span', { class: 'meta num' + (isOver(p.budget) ? ' over' : '') }, budgetLine(p.budget)) : null)));
   }
 
@@ -6600,7 +6969,7 @@ function bdSendToSelections(base, token, toApp) {
       main.appendChild(el('div', { class: 'pkggrid' }, packageStats().map(packageCard)));
       return;
     }
-    main.appendChild(el('p', { class: 'hint' }, looking() ? 'Everything in the house by kind: what\'s decided, and what isn\'t yet.'
+    main.appendChild(el('p', { class: 'hint' }, looking() ? (bidder() ? 'Everything in the house by kind, with the products picked so far.' : 'Everything in the house by kind: what\'s decided, and what isn\'t yet.')
       : 'Everything in the house by kind, room by room. Green is decided, amber is waiting for approval.'));
     const keep = listButtons(selectionsList);
     if (keep) main.appendChild(keep);
@@ -6612,7 +6981,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The "All / To pick / Waiting / Decided" pills; counts = { all, first, pick, waiting, done }. */
   function filterPills(counts) {
     const filters = [['all', 'All']].concat(counts.first ? [['first', 'Decide first']] : [],
-      looking() ? [['done', 'Decided'], ['pick', 'Not picked yet']] : [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
+      looking() ? [['done', bidder() ? 'With a product' : 'Decided'], ['pick', 'Not picked yet']] : [['pick', 'To pick'], ['waiting', 'Waiting'], ['done', 'Decided']]);
     return el('div', { class: 'seg', role: 'tablist' }, filters.map(([key, text]) =>
       el('button', {
         role: 'tab', 'aria-selected': String(state.filter === key), class: state.filter === key ? 'on' : '',
@@ -6629,7 +6998,7 @@ function bdSendToSelections(base, token, toApp) {
     const p = packageStats().find(x => x.name === v.name);
     main.appendChild(el('div', { class: 'roomhead' },
       twoBar(p.done, p.waiting, p.all),
-      el('div', { class: 'meta' }, p.done + ' of ' + p.all + ' decided' + (p.waiting ? ' · ' + p.waiting + ' waiting for approval' : ''),
+      el('div', { class: 'meta' }, p.done + ' of ' + p.all + ' ' + decidedWord() + (p.waiting ? ' · ' + p.waiting + ' waiting for approval' : ''),
         p.budget ? el('span', { class: isOver(p.budget) ? 'over' : '' }, ' · ' + budgetLine(p.budget) +
           (isOver(p.budget) ? ', ' + money(p.budget.committed - p.budget.allowance) + ' over' : '')) : null)));
 
@@ -8265,13 +8634,15 @@ function bdSendToSelections(base, token, toApp) {
     return roomTitle(room.name) + (rooms.length ? ': ' + rooms.join(', ') : '');
   }
 
+  const NOT_PICKED_BID = 'Not picked yet. Price what you\'d expect for a house like this, and say what you assumed in your bid.';
+
   function pickStatus(s) {
-    return stage(s) !== 'done' ? 'Not picked yet' : s.changing ? 'Being changed: check before ordering' : s.noted ? 'Decided: ask about the note before ordering' : 'Decided';
+    return s.prelim ? 'Preliminary: may change' : bidder() && stage(s) === 'done' ? 'Selected' : stage(s) !== 'done' ? 'Not picked yet' : s.changing ? 'Being changed: check before ordering' : s.noted ? 'Decided: ask about the note before ordering' : 'Decided';
   }
 
   /** A pick's product details. Two approved products on one item share its line. */
   function pickDetails(s) {
-    const chosen = stage(s) === 'done' ? (s.options || []).filter(o => o.status === 'Approved') : [];
+    const chosen = stage(s) === 'done' ? (s.options || []).filter(o => o.status === 'Approved' || o.status === 'Preliminary') : [];
     const all = name => Array.from(new Set(chosen.map(o => o[name]).filter(Boolean))).join('; ');
     return {
       picked: stage(s) === 'done' ? s.selected || all('summary') : '', manufacturer: all('manufacturer'), product: all('product'),
@@ -8286,7 +8657,7 @@ function bdSendToSelections(base, token, toApp) {
     const picks = everyItem().filter(x => !x.room.spec)   // the exterior picks are on their own sheet, with sizes
       .sort((a, b) => rank(a.s.package) - rank(b.s.package) || String(a.s.package).localeCompare(String(b.s.package)));
     const sheets = [{
-      name: 'Selections', notes: ['Don\'t order anything marked Not picked yet: a product named under Item is only a stand-in from the model until something is Selected.',
+      name: 'Selections', notes: bidder() ? ['For pricing. Preliminary products are what the design is based on and may still change. Where nothing is picked yet, a product named under Item is only a stand-in from the model.', 'Quantities are from the model, without waste. Check them against the drawings.'] : ['Don\'t order anything marked Not picked yet: a product named under Item is only a stand-in from the model until something is Selected.',
         'Quantities are from the model, without waste. Check them before ordering.'],
       cols: [{ name: 'Package', width: 20 }, { name: 'Item', width: 38 }, { name: 'Where', width: 26 }, { name: 'Status', width: 18 }, { name: 'Selected', width: 34 },
         { name: 'Manufacturer', width: 18, print: false }, { name: 'Product', width: 28, print: false }, { name: 'Finish', width: 18 }, { name: 'Size', width: 16 },
@@ -9625,7 +9996,7 @@ function bdSendToSelections(base, token, toApp) {
     const live = opts.filter(o => o.status !== 'Not Chosen');
     // Waiting: lead with what was just sent (not reviewed yet), else the owner's pick.
     const sent = pendingFor(s);
-    const lead = st === 'done' ? (s.options || []).find(o => o.status === 'Approved' && !isRemoved(o))
+    const lead = st === 'done' ? (s.options || []).find(o => /^(Approved|Preliminary)$/.test(o.status) && !isRemoved(o))
       : st === 'waiting' ? (sent[sent.length - 1] || live.find(o => o.role === 'owner' && o.favorite) || live.find(o => o.role === 'owner') || live[0])
         : null;
 
@@ -9634,6 +10005,8 @@ function bdSendToSelections(base, token, toApp) {
       line = el('div', { class: 'meta urgent' }, selectedText(s) || 'Decided', ' — being changed, check first');
     } else if (st === 'done' && removedPick(s)) {
       line = el('div', { class: 'meta' }, 'Pick removed — opens again at the next update');
+    } else if (s.prelim) {
+      line = el('div', { class: 'meta strong' }, selectedText(s));
     } else if (st === 'done') {
       line = el('div', { class: 'picked' }, '✓ ', selectedText(s) || 'Decided');
     } else if (st === 'waiting' && (lead || !followsHouse(s))) {
@@ -9660,7 +10033,7 @@ function bdSendToSelections(base, token, toApp) {
     }
 
     // Short chips so names have room on a phone; decided items say it with the green ✓ line instead.
-    const short = st === 'done' ? null
+    const short = s.prelim ? chip('Preliminary') : st === 'done' ? null
       : st === 'waiting' ? el('span', { class: 'chip pending' }, 'Waiting')
         : s.status === 'Options Sent' ? el('span', { class: 'chip sent' }, 'Options')
           : el('span', { class: 'chip needs' }, looking() ? 'Not yet' : 'To pick');
@@ -9697,7 +10070,7 @@ function bdSendToSelections(base, token, toApp) {
     setHeader(itemName(selection), roomTitle(room.name));
     const st = stage(selection);
 
-    main.appendChild(el('div', { class: 'hint' }, [selection.package, selection.parts ? selection.parts.length + ' items in one selection' : selection.spread || qty(selection)].filter(Boolean).join(' · '), ' ', chip(selection.status)));
+    main.appendChild(el('div', { class: 'hint' }, [selection.package, selection.parts ? selection.parts.length + ' items in one selection' : selection.spread || qty(selection)].filter(Boolean).join(' · '), ' ', chip(selection.prelim ? 'Preliminary' : selection.status)));
     const allowance = estAllowance(selection);
     if (allowance) main.appendChild(allowance);
     const waitingCombine = combinePending(selection);
@@ -9773,8 +10146,9 @@ function bdSendToSelections(base, token, toApp) {
     if (looking()) {
       const picks = optionsFor(selection);
       if (selection.changing) main.appendChild(el('div', { class: 'error' }, el('strong', null, 'This pick is being changed. '), 'Check with Ballew Designs before ordering.'));
-      if (st !== 'done') { main.appendChild(el('div', { class: 'banner' }, 'Not picked yet. Please don\'t order this one until it\'s decided.')); return; }
-      main.appendChild(el('div', { class: 'opthead' }, el('h2', null, 'Selected')));
+      if (st !== 'done') { main.appendChild(el('div', { class: 'banner' }, bidder() ? NOT_PICKED_BID : 'Not picked yet. Please don\'t order this one until it\'s decided.')); return; }
+      main.appendChild(el('div', { class: 'opthead' }, el('h2', null, selection.prelim ? 'What to price for now' : 'Selected')));
+      if (selection.prelim) main.appendChild(el('p', { class: 'hint' }, 'The design is based on this product. It isn\'t final and may still change.'));
       if (picks.length) main.appendChild(el('div', { class: 'list' }, picks.map(o => optionCard(o, selection))));
       else main.appendChild(el('div', { class: 'option approved' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, '✓ ' + (selectedText(selection) || 'Decided')))));
       if (selection.noted) main.appendChild(el('p', { class: 'hint', style: 'margin-top:12px' }, 'Ballew Designs has a note about this one. Ask before ordering.'));
@@ -12971,11 +13345,11 @@ function bdSendToSelections(base, token, toApp) {
     main.appendChild(info);
 
     if (looking() && (l.undecided || (pick && stage(pick) !== 'done'))) {
-      main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, 'Not picked yet. Please don\'t order this one until it\'s decided.'));
+      main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, bidder() ? NOT_PICKED_BID : 'Not picked yet. Please don\'t order this one until it\'s decided.'));
     } else if (pick) {
       const st = stage(pick), options = optionsFor(pick).filter(o => o.status !== 'Not Chosen').length;
       main.appendChild(el('div', { class: 'banner house', style: 'margin-top:12px' },
-        el('div', null, st === 'done' ? el('span', null, el('strong', null, 'Selected: '), selectedText(pick) || 'decided')
+        el('div', null, st === 'done' ? el('span', null, el('strong', null, pick.prelim ? 'Preliminary: ' : 'Selected: '), selectedText(pick) || 'decided')
           : team ? 'The owners may pick this one.' : 'This one is yours to pick.'),
         el('button', { class: 'btn ' + (st === 'done' ? 'ghost' : 'primary'), style: 'margin:0', onclick: () => go({ view: 'item', id: pick.id }) },
           looking() ? 'See the product ›' : st === 'done' ? 'See the options ›' : options ? 'Look at ' + options + ' option' + (options === 1 ? '' : 's') + ' ›' : team ? 'Add options ›' : 'Send what you like ›')));
@@ -13301,7 +13675,7 @@ function bdSendToSelections(base, token, toApp) {
   function docBytes(d, told) {
     const folderId = state.project.folderId, key = 'doc:' + folderId + ':' + d.id;
     let got = 0;
-    return picStore.get(key).then(hit => (hit && hit.stamp === d.stamp ? hit.bytes : Promise.all(Array.from({ length: d.parts }, (x, n) => picCall('apiDocument', BOOT.token, folderId, d.id, d.stamp, n).then(r => {
+    return picStore.get(key).then(hit => (hit && hit.stamp === d.stamp ? hit.bytes : Promise.all(Array.from({ length: d.parts }, (x, n) => (d.get ? d.get(folderId, n) : picCall('apiDocument', BOOT.token, folderId, d.id, d.stamp, n)).then(r => {
       const raw = atob(r.data), out = Uint8Array.from(raw, c => c.charCodeAt(0));
       got += out.length;
       if (told) told(Math.min(99, Math.round(got / d.bytes * 100)));
@@ -13320,7 +13694,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** One document: a PDF a page at a time, or a picture. Anything else is to download. */
   function renderDocument(main, v) {
-    const d = (docs() || []).find(x => x.id === v.id);
+    const d = v.bid ? bidFile(v) : (docs() || []).find(x => x.id === v.id);
     if (!d) { back(); return; }
     setHeader(d.title, d.type.toUpperCase() + ', added ' + friendlyDate(d.at));
     const shown = /^(pdf|jpg|png)$/.test(d.type), pic = /^(jpg|png)$/.test(d.type), bar = el('div', { class: 'planctl' }), stage = el('div'), wait = el('div', null, 'Getting the file…');
@@ -14103,6 +14477,12 @@ function bdSendToSelections(base, token, toApp) {
     const p = state.project || {}, team = state.role === 'team', owner = state.role === 'owner', has = (key, there) => team || (may(key) && there !== false);
     const dots = team || (p.rooms || []).some(room => (room.elevations || []).some(e => elevationDots(room, e).length)), around = has('panoramas', !!p.panoramas);
     const versions = !!(p.stage || {}).early || !!(p.concepts && p.concepts.options.some(o => o.version));
+    if (state.role === 'bidder') return [
+      ['Getting started', ['Your link is your way in, for this project only. There\'s no password, so keep it private.', 'The due date, who to ask, and everything you need to price the house are on this page.', 'If Ballew Designs sends an update, it\'s in a box at the top. Tap Refresh to be sure you have the latest.']],
+      ['Plans and documents', ['Tap Open the plans, then a sheet. Use + and − to zoom, and Prev and Next to go through them.', 'Download the PDF to print the set or do your takeoff in your own program.', 'Anything else that goes with the bid, such as engineering, is under Documents.']],
+      ['Selections', ['Selected means it\'s decided. Preliminary is what the design is based on, and may still change. Where nothing is picked yet, price what you\'d expect and say what you assumed.', 'Under Lists to keep, Excel saves every item with its quantity. Quantities come from the model, without waste, so check them against the drawings.']],
+      ['Your bid', ['Tap Download the bid form. It\'s a PDF you can type in, with a line for each trade in this house.', 'Give one price for each line, or tick Not included. Save the file.', 'Tap Send your bid and choose the file. The prices are read from it, so you only check them.', 'Your own proposal works too: choose its PDF and type the total.', 'You can send a newer bid until bidding closes. Only Ballew Designs sees what you send.']]
+    ];
     if (earlyOnly() && !team) return [
       ['Getting started', ['Your link is your way in. There\'s no password, so keep it private.', 'On a phone, add the page to your home screen so it opens like an app. On a computer, bookmark it.', 'Tap Refresh at the top to get the latest.']],
       owner ? ['Looking at the designs', ['Your current design is at the top. Tap “Open the drawings” to see its floor plans and elevations, and use + and − to zoom.', 'Tap “Floor plan and rooms” to see which rooms are part of the project. Tap a room on the plan, or its picture, to see it in 3D.', '“Download the PDF” saves the drawings to your phone or computer, to keep or print.', 'Any other designs you\'ve been sent are below it, under Design options.', '“See two side by side” compares them. Use the lists at the top to change the design or the sheet.',
@@ -14177,6 +14557,8 @@ function bdSendToSelections(base, token, toApp) {
       has('moods', !!p.moods) && !looking() && ['Mood boards', [team ? 'Arrange a board for a room, then share it when it\'s ready for the owners.' : 'Boards from Ballew Designs, showing how a room\'s finishes go together.']],
       (team || vendorLines().length > 0) && [looking() ? 'Suppliers' : 'Where to shop', ['Lists the showrooms and suppliers for this project, with who to ask for and their phone numbers.']],
       has('schedule') && !looking() && ['Schedule', ['Shows when each pick is due, so nothing holds up the builder.']],
+      team && ['Getting bids from builders', ['Bidding is off until you need it. Open the project and tap “Turn on bidding” on the Overview. It has its own page from then on, and can be turned off at the bottom of it. Nothing is deleted.', 'The list to price is made from what\'s in the design. Tick, reword or add lines, set the due date, and choose which selections, documents and pictures go with it.', '“See what builders will see” shows their page before anything goes out. Then tap “Send it out for bid”.', 'Add each builder there, and copy their link or email them. Each has their own, and never sees who else is bidding. Owners don\'t see any of it.',
+        'They download the bid form, fill it in and send it back, or send their own PDF. For one that came by email, tap “Add theirs”.', '“Compare them side by side” shows every price on every line, and what each one left out. Excel keeps a copy.', 'They keep pricing what you sent, even while you go on designing. If something matters to the price, say what changed and send an update.', '“Choose” makes that builder\'s link the project\'s builder link. The others say that bidding has ended. You can undo it.']],
       team && ['Setting up a project', ['In Revit, run Ballew Studio Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
         '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Ballew Studio Sync. The set before it is kept for comparing.']],
       team && ['Running Ballew Studio Sync', ['Save your model first. If Enscape is open, close it before you start: it can crash Revit while a sync runs.',
@@ -14250,7 +14632,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   function renderHelp(main) {
-    setHeader('Help', state.role === 'team' ? 'For the team' : looking() ? 'For the builder' : 'For owners');
+    setHeader('Help', state.role === 'team' ? 'For the team' : state.role === 'bidder' ? 'For builders bidding' : looking() ? 'For the builder' : 'For owners');
     const parts = helpText();
     main.appendChild(el('button', { class: 'btn secondary', onclick: () => printHelp(parts) }, 'Print or save as a PDF'));
     main.appendChild(el('div', { class: 'help' }, parts.map(([title, steps, examples]) => el('section', null, el('h2', null, title), el('ul', null, steps.map(t => el('li', null, t))), examples || []))));
@@ -14414,15 +14796,15 @@ function bdSendToSelections(base, token, toApp) {
   /** Team: a message to the owners and builders of this project who get emails. */
   function renderTell(main) {
     const v = current(), about = v.about || null;   // about: { docs: [id], text, roles } from adding documents
-    setHeader(about ? 'Email them about ' + (about.docs.length > 1 ? 'these' : 'this') : 'Tell the owners or builder', projectTitle());
-    if (about) main.appendChild(el('p', { class: 'hint' }, 'The ' + (about.docs.length > 1 ? 'documents are' : 'document is') + ' saved. Nothing is emailed until you tap Send.'));
+    setHeader(about && about.title ? about.title : about ? 'Email them about ' + (about.docs.length > 1 ? 'these' : 'this') : 'Tell the owners or builder', projectTitle());
+    if (about) main.appendChild(el('p', { class: 'hint' }, about.lead || 'The ' + (about.docs.length > 1 ? 'documents are' : 'document is') + ' saved. Nothing is emailed until you tap Send.'));
     const folderId = state.project.folderId, box = el('div', null, el('p', { class: 'hint' }, 'Looking…'));
     main.appendChild(box);
     call('apiPeople', BOOT.token).then(view => {
       if (!box.isConnected) return;
-      const here = view.people.filter(p => !p.off && p.role !== 'team' && p.folderId === folderId && (!about || about.roles.includes(p.role))), can = here.filter(p => p.mail && p.mail.how !== 'off');
+      const here = view.people.filter(p => !p.off && p.role !== 'team' && (about || p.role !== 'bidder') && p.folderId === folderId && (!about || about.roles.includes(p.role))), can = here.filter(p => p.mail && p.mail.how !== 'off');
       if (!view.mail || view.mail.on !== 'yes') { box.replaceChildren(el('p', null, 'Email updates are off. Turn them on under Your team first.')); return; }
-      if (!can.length) { box.replaceChildren(el('p', null, 'Nobody on this project gets emails yet. Add an email beside an owner or builder under Links.')); return; }
+      if (!can.length) { box.replaceChildren(el('p', null, 'Nobody on this project gets emails yet. ' + (about && about.title ? 'Add an email beside each builder on the Bidding page.' : 'Add an email beside an owner or builder under Links.'))); return; }
       const ticks = can.map(p => ({ p: p, box: el('input', { type: 'checkbox', checked: about ? true : p.role === 'owner' }) }));
       const text = el('textarea', { rows: 5, maxlength: 2000, 'aria-label': 'Message', placeholder: 'The kitchen lights are ready for you to choose.' }), problem = el('div'), preview = el('div'), docIds = about ? about.docs : [];
       text.value = about ? about.text : '';
@@ -14478,6 +14860,443 @@ function bdSendToSelections(base, token, toApp) {
     return box;
   }
 
+  // ───────────── bidding ─────────────
+  // Between the design and construction. The team sets up what goes out and compares what comes back (project.bidding, which no other link gets). Each builder has
+  // a link of their own (role 'bidder') with what was sent (project.bid), a form to fill in, and their own bids. Nobody learns who else is bidding. See Bids.gs; the
+  // list and the form are made in BidForm.html.
+
+  /** A builder pricing the house. Everything a builder's link doesn't change, this one doesn't either. */
+  function bidder() { return state.role === 'bidder'; }
+  function bids() { return (state.role === 'team' && state.project && state.project.bidding) || null; }
+  const BID_INTRO = 'Price everything needed to complete the work shown on the drawings.\nList anything you left out, any substitutions, and any amounts you assumed.';
+  const BID_STAGES = { setup: ['Not sent yet', 'needs'], out: ['Out for bid', 'sent'], closed: ['Closed to new bids', 'pending'], chosen: ['Builder chosen', 'approved'] };
+  function bidCents(n) { return '$' + Number(n).toLocaleString('en-US', n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); }
+  function bidDay(ymd) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''; }
+  function bidDue(info) { const day = bidDay(info && info.due); return day + (day && info.time ? ' at ' + info.time : ''); }
+  function bidPast(info) { const d = new Date(), two = n => String(n).padStart(2, '0'); return !!(info && info.due) && info.due < d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); }
+  const bidRev = n => (n ? 'update ' + n : 'the first package');
+  /** What the server sent back after a change, in place of what was there. */
+  function bidsNow(project, r) { const next = Object.assign({}, r); delete next.from; project.bidding = next; }
+
+  /** Download the form for what's out now. who: the builder's name, filled in. */
+  function saveBidForm(button, b, who) {
+    const p = state.project, info = b.info || {}, set = [b.plan ? 'Plan set ' + b.plan.issue + ', sent ' + friendlyDate(b.plan.sentAt) : '', 'Preliminary selections, ' + friendlyDate(b.at), b.rev ? 'Update ' + b.rev : ''].filter(Boolean);
+    saveFile(button, Promise.resolve().then(() => BDBid.form({ project: projectTitle(), mark: b.mark, set: set, info: Object.assign({}, info, { address: info.address || p.address || '', due: bidDue(info) }), lines: b.lines }, who || '')),
+      (projectTitle() + ' - Bid form' + (b.rev ? ', update ' + b.rev : '') + '.pdf').replace(/[\\/:*?"<>|]+/g, ' '), 'The form didn\'t download. ');
+  }
+
+  /** What to price, by division. */
+  function bidScope(lines) {
+    return el('div', { class: 'bidscope' }, BDBid.byDivision(lines).map(d => el('section', null, el('h3', null, d.div === '99' ? d.name : d.div + '  ' + d.name), d.lines.map(l => el('details', null,
+      el('summary', null, l.name, l.allowance == null ? null : el('span', { class: 'chip' }, 'Allowance ' + bidCents(l.allowance))), el('ul', null, String(l.scope || '').split('\n').filter(Boolean).map(t => el('li', null, t))))))));
+  }
+
+  // ── a builder's page ──
+
+  function renderBidHome(main) {
+    const project = state.project, b = project.bid || { stage: 'soon' }, info = b.info || {}, open = /^(out|closed)$/.test(b.stage);
+    setHeader(projectTitle(), 'Bidding');
+    visitingBanner(main);
+    const pic = el('div', { class: 'coverpic' }), fact = (name, text, cls) => (text ? el('div', null, el('dt', null, name), el('dd', { class: cls || '' }, text)) : null);
+    if (open && (project.pictures || {})[COVER]) loadPicture('apiCover', COVER).then(src => { if (src) pic.replaceChildren(el('img', { src: src, alt: 'Picture of the house' })); else pic.remove(); }).catch(() => pic.remove());
+    main.appendChild(el('section', { class: 'cover', 'aria-label': projectTitle() }, open && (project.pictures || {})[COVER] ? el('div', { class: 'covertop' }, pic) : null,
+      el('div', { class: 'coverbody' }, el('div', { class: 'eyebrow' }, 'Request for bid'), el('h1', { class: 'covername' }, projectTitle()),
+        open ? el('dl', { class: 'bidfacts' }, fact(bidPast(info) ? 'Bids were due' : 'Bids are due', bidDue(info), 'due'), fact('Address', info.address), fact('Project', [info.type, info.area].filter(Boolean).join(', ')), fact('Questions', info.contact))
+          : el('p', null, b.stage === 'off' ? 'This project isn\'t open for bids now. Contact Ballew Designs if you have a question.' : b.stage === 'over' ? 'Bidding for this project has ended. Thank you for your time.' : 'This project isn\'t ready to bid on yet. Everything you need will be here when Ballew Designs sends it out.'))));
+    if (!open) { main.appendChild(whoseLink()); return; }
+
+    if (b.rev) main.appendChild(el('div', { class: 'banner' }, el('strong', null, 'Update ' + b.rev + ', sent ' + friendlyDate(b.at) + '. '), b.note || 'Everything here is current.'));
+    const mine = b.mine || [], last = mine[mine.length - 1], closed = b.stage === 'closed';
+    const step = (n, title, text, ...buttons) => el('li', null, el('span', { class: 'bidstep', 'aria-hidden': 'true' }, String(n)), el('div', { class: 'grow' }, el('div', { class: 'title' }, title), el('div', { class: 'meta' }, text)), buttons);
+    main.appendChild(el('section', { class: 'panel bidhow' }, closed ? [el('div', { class: 'title' }, 'Bidding has closed'), el('div', { class: 'meta' }, 'You can still look through everything here. To send or change a bid, contact Ballew Designs.')]
+      : el('ol', { class: 'bidsteps' }, step(1, 'Look through the plans and selections', 'The plans, documents and products are all on this page.'),
+        step(2, 'Fill in the bid form', 'A PDF you can type in on a computer, made for this house. Save it when you\'re done.', el('button', { class: 'btn ' + (last ? 'secondary' : 'primary'), type: 'button', onclick: e => saveBidForm(e.currentTarget, b, state.me && state.me.name) }, 'Download the bid form')),
+        step(3, 'Send it back', 'The form, or your own proposal as a PDF.', el('button', { class: 'btn ' + (last ? 'secondary' : 'primary'), type: 'button', disabled: !!state.preview, onclick: () => go({ view: 'bidsend' }) }, last ? 'Send a newer bid' : 'Send your bid'))),
+      mine.length ? el('div', { class: 'bidmine' }, el('div', { class: 'eyebrow' }, 'What you\'ve sent'), mine.slice().reverse().map((x, i) => el('div', { class: 'docrow' }, el('button', { class: 'card', type: 'button', onclick: () => go({ view: 'document', bid: x, who: '' }) }, cardIcon('file'),
+        el('div', { class: 'grow' }, el('div', { class: 'title' }, bidCents(x.total)), el('div', { class: 'meta' }, 'Sent ' + whenText(x.at) + (x.by ? ', added by Ballew Designs' : '') + (i ? '. Replaced by the newer one.' : '.'))), i ? null : el('span', { class: 'chip ' + (x.rev < b.rev ? 'pending' : 'approved') }, x.rev < b.rev ? 'From before update ' + b.rev : 'Received'))))) : null));
+    if (!closed && last && last.rev < b.rev) main.appendChild(el('div', { class: 'banner' }, 'Your bid was for ' + bidRev(last.rev) + '. Check what changed, and send a newer one if your price is different.'));
+
+    const left = el('div', { class: 'homemain' }), side = el('aside', { class: 'homeside' });
+    const plans = planBand();
+    if (plans) main.appendChild(plans);
+    main.appendChild(el('div', { class: 'home' }, left, side));
+    if (info.intro) left.append(el('h2', { class: 'section' }, 'Notes from Ballew Designs'), el('p', { class: 'pre' }, info.intro));
+    if (info.owner) left.append(el('h2', { class: 'section' }, 'Not part of this bid'), el('p', { class: 'pre' }, info.owner));
+    left.append(el('h2', { class: 'section' }, 'What to price'), el('p', { class: 'hint' }, 'These are the lines on the bid form. Tap one to see what it covers.'), bidScope(b.lines || []));
+    left.append(el('h2', { class: 'section' }, 'Preliminary selections'), el('p', { class: 'hint' }, 'Products marked Preliminary are what the design is based on and may still change. Where nothing is picked yet, price what you\'d expect for a house like this and say what you assumed.'));
+    roomList(left);
+    const packages = packageStats();
+    if (packages.length) left.append(el('h2', { class: 'section' }, 'Packages'), el('div', { class: 'pkggrid' }, packages.map(packageCard)));
+    [docsCard(), specsCard(), lumberCard(), listsCard()].filter(Boolean).forEach(c => side.appendChild(c));
+    if (project.walkthrough) side.appendChild(walkCard('See the whole house as it\'s designed.'));
+    if (canInstallApp()) side.appendChild(appCard());
+    side.appendChild(whoseLink());
+  }
+
+  /** A PDF's pages are read for our own form's boxes. { read: what's in them, or null when it isn't our form } */
+  async function readBid(file, lines) {
+    let lib = null;
+    try { lib = await loadPdfReader(); } catch (err) { return { read: null }; }   // it can still be sent, with the total typed
+    let doc = null;
+    try { doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise; } catch (err) {
+      throw new Error(err && err.name === 'PasswordException' ? 'That PDF has a password. Save a copy without one and try again.' : 'That file couldn\'t be opened as a PDF.');
+    }
+    try {
+      const all = [];
+      for (let i = 1; i <= Math.min(doc.numPages, 60); i++) all.push(...await (await doc.getPage(i)).getAnnotations());
+      return { read: BDBid.read(all, lines) };
+    } finally { doc.destroy(); }
+  }
+
+  /** Sending a bid: a builder's own, or (team) one that came another way for the builder in v.who. */
+  function renderBidSend(main, v) {
+    const project = state.project, team = state.role === 'team', b = team ? bids() : project.bid;
+    if (!b || (!team && (!bidder() || b.stage !== 'out' || state.preview)) || (team && !v.who)) { back(); return; }
+    setHeader(team ? 'Add a bid from ' + v.who.name : 'Send your bid', projectTitle());
+    const input = el('input', { type: 'file', accept: '.pdf,application/pdf', style: 'display:none', 'aria-label': 'The bid, as a PDF' }), body = el('div'), box = el('div', { class: 'docdrop' });
+    const take = async file => {
+      if (!file) return;
+      v.file = v.got = null;
+      body.replaceChildren(el('p', { class: 'hint' }, 'Reading it…'));
+      try {
+        if (!/\.pdf$/i.test(file.name)) throw new Error('Send the bid as a PDF. Most programs can save one under Print or Export.');
+        if (file.size > DOC_MB * 1048576) throw new Error('It\'s ' + megabytes(file.size) + ', and the most is ' + DOC_MB + ' MB. Save a smaller copy and try again.');
+        const { read } = await readBid(file, b.lines);
+        if (current() !== v) return;
+        if (read && read.mark.replace(/^u\d+-/, '') !== b.mark.replace(/^u\d+-/, '')) throw new Error('That form is for a different project. Check the file and try again.');
+        v.file = file;
+        v.got = read;
+        state.typed = true;
+        draw();
+      } catch (err) { body.replaceChildren(el('div', { class: 'error' }, errorText(err))); }
+    };
+    const choose = () => box.replaceChildren(el('button', { class: 'btn ' + (v.file ? 'secondary' : 'primary'), type: 'button', onclick: () => input.click() }, v.file ? 'Choose a different PDF' : 'Choose the PDF'),
+      el('div', { class: 'meta' }, v.file ? v.file.name + ', ' + megabytes(v.file.size) : (isPhone() ? '' : 'Or drop it here. ') + 'The bid form filled in, or any other proposal as a PDF, up to ' + DOC_MB + ' MB.'));
+    input.addEventListener('change', () => { take(input.files[0]); input.value = ''; });
+    box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
+    box.addEventListener('dragleave', () => box.classList.remove('over'));
+    box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); take(e.dataTransfer.files[0]); });
+    const draw = () => {
+      choose();
+      if (!v.file) return;
+      const got = v.got, r = got || { lines: {}, odd: [] }, rev = got ? Math.min(b.rev, Number((/^u(\d+)-/.exec(got.mark) || [0, b.rev])[1])) : b.rev, problem = el('div'), sum = el('p', { class: 'hint' });
+      const text = (key, name, more) => { const i = el('input', Object.assign({ type: 'text', value: r[key] || '', maxlength: 120, autocomplete: 'off' }, more)); i.dataset.key = key; return fieldRow(name, i); };
+      const long = (key, name, rows) => { const i = el('textarea', { rows: rows, maxlength: key === 'notes' ? 5000 : 1500 }); i.value = r[key] || ''; i.dataset.key = key; return fieldRow(name, i); };
+      const cash = (value, label) => el('input', { type: 'text', inputmode: 'decimal', value: value == null ? '' : bidCents(value), placeholder: '$', 'aria-label': label, autocomplete: 'off', class: 'cash' });
+      const total = cash(r.total, 'Total bid'), rows = b.lines.map(l => { const x = r.lines[l.id] || {}; return { l: l, price: cash(x.price, l.name), out: el('input', { type: 'checkbox', checked: x.out || null, 'aria-label': l.name + ' is not included' }) }; });
+      const add = () => {
+        const all = Math.round(rows.reduce((n, x) => n + (x.out.checked ? 0 : BDBid.amountOf(x.price.value) || 0), 0) * 100) / 100, t = BDBid.amountOf(total.value);
+        rows.forEach(x => { x.price.disabled = x.out.checked; });
+        sum.replaceChildren(...(!all ? [] : [t != null && Math.abs(all - t) < 1 ? 'The lines add up to the total.' : 'The lines add up to ' + bidCents(all) + (t == null ? '. ' : ', which isn\'t the same as the total. '), t != null ? null : el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { total.value = bidCents(all); add(); } }, 'Use it as the total')].filter(Boolean)));
+      };
+      [total].concat(rows.map(x => x.price), rows.map(x => x.out)).forEach(i => i.addEventListener('input', add));
+      const send = el('button', { class: 'btn primary', type: 'submit' }, team ? 'Add this bid' : 'Send to Ballew Designs');
+      const form = el('form', { novalidate: true, onsubmit: async e => {
+        e.preventDefault();
+        problem.replaceChildren();
+        const stop = (i, words) => { problem.replaceChildren(el('div', { class: 'error' }, words)); const d = i.closest('details'); if (d) d.open = true; i.focus(); }, lines = {};
+        if (!BDBid.amountOf(total.value)) { stop(total, 'Enter the total bid as an amount, such as $612,500.'); return; }
+        for (const x of rows) {
+          const price = BDBid.amountOf(x.price.value);
+          if (!x.out.checked && x.price.value.trim() && price == null) { stop(x.price, 'The price for ' + x.l.name + ' can\'t be read. Enter an amount, or leave it empty.'); return; }
+          if (x.out.checked || price != null) lines[x.l.id] = { price: x.out.checked ? null : price, out: x.out.checked };
+        }
+        const bid = { total: BDBid.amountOf(total.value), lines: lines, rev: rev, form: !!got, license: r.license, signed: r.signed, date: r.date, insured: r.insured, by: team ? myName() : '' };
+        form.querySelectorAll('[data-key]').forEach(i => { bid[i.dataset.key] = i.value.trim(); });
+        send.disabled = true;
+        send.textContent = 'Sending…';
+        try {
+          bid.upload = { name: v.file.name, data: await docData(v.file) };
+          const back1 = await call('apiSendBid', BOOT.token, project.folderId, bid, team ? v.who.id : '');
+          if (team) bidsNow(project, back1); else project.bid.mine = back1.mine;
+          state.typed = false;
+          if (current() !== v) return;
+          toast(team ? 'Added.' : 'Your bid is in. Thank you.');
+          back();
+        } catch (err) { send.disabled = false; send.textContent = 'Try again'; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); }
+      } },
+      el('div', { class: 'banner' + (got ? ' done-banner' : '') }, got ? 'This is what the form says. Check it, fix anything that\'s off, then ' + (team ? 'add' : 'send') + ' it.' : 'The prices in this PDF can\'t be read here, so type the total. Prices by trade make it easier to compare, but you can leave them out.'),
+      got && got.odd.length ? el('div', { class: 'error' }, 'These prices weren\'t amounts, so they\'re empty: ' + got.odd.join(', ') + '.') : null,
+      got && rev < b.rev ? el('div', { class: 'error' }, 'This form is from before update ' + b.rev + '. ' + (team ? 'It will be marked that way.' : 'You can send it, but it\'s better to download the new form.')) : null,
+      fieldRow('Total bid', total), sum, text('company', 'Company'), el('div', { class: 'bidtwo' }, text('contact', 'Contact'), text('phone', 'Phone', { type: 'tel', maxlength: 60 }), text('email', 'Email', { type: 'email' })),
+      el('div', { class: 'bidtwo' }, text('start', 'Could start', { maxlength: 80 }), text('weeks', 'Weeks to build', { maxlength: 40 }), text('valid', 'Price is good for', { maxlength: 80 })),
+      el('details', { class: 'decided', open: got || null }, el('summary', null, 'Prices by trade (' + rows.length + ')'), BDBid.byDivision(b.lines).map(d => el('div', { class: 'bidprices' }, el('h3', null, d.name), d.lines.map(l => { const x = rows.find(q => q.l === l);
+        return el('div', { class: 'bidprice' }, el('div', { class: 'grow' }, l.name, l.allowance == null ? null : el('div', { class: 'meta' }, 'Allowance ' + bidCents(l.allowance))), x.price, el('label', null, x.out, ' Not included')); })))),
+      long('notes', 'Left out, substitutions and other notes', 4), long('leads', 'Long lead times', 2), problem, send);
+      body.replaceChildren(form);
+      add();
+    };
+    main.append(el('p', { class: 'hint' }, team ? 'For a bid that came by email or on paper. ' + v.who.name + ' sees it on their link too.' : 'Only Ballew Designs sees it. You can send a newer one until bidding closes.'), box, input, body);
+    choose();
+    if (v.file) draw();
+  }
+
+  // ── the team's side ──
+
+  function bidCard() {
+    const b = bids();
+    if (!b) return null;
+    if (b.broken) return el('div', { class: 'card' }, cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Bidding'), el('div', { class: 'meta urgent' }, 'The bids file in Google Drive can\'t be read. Restore an earlier version of bids.json, in Selections, _Web.')));
+    if (!b.stage) return null;   // off: see bidSwitch
+    const full = !early() || state.project.stage.full, n = Object.keys(b.bids).filter(k => b.bids[k].length).length, info = (b.sent && b.sent.info) || {};
+    const about = !full ? 'Run a full Ballew Studio Sync first, so there\'s a list to price.' : b.stage === 'chosen' ? (b.names[b.chosen] || 'A builder') + ' was chosen.'
+      : b.stage === 'out' || b.stage === 'closed' ? (n ? n + (n === 1 ? ' bid in' : ' bids in') : 'No bids yet') + (b.stage === 'closed' ? '. Closed to new bids.' : bidPast(info) ? '. They were due ' + friendlyDate(info.due) + '.' : ', due ' + friendlyDate(info.due) + '.')
+        : b.stage === 'setup' ? 'Started, and not sent to builders yet.' : 'Share the plans and preliminary selections with several builders, and compare their prices.';
+    const words = [cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Bidding'), el('div', { class: 'meta' }, about)), BID_STAGES[b.stage] ? el('span', { class: 'chip ' + BID_STAGES[b.stage][1] }, BID_STAGES[b.stage][0]) : null];
+    return full ? el('button', { class: 'card sched', type: 'button', onclick: () => go({ view: 'bidding' }) }, words, el('span', { class: 'chev' }, '›')) : el('div', { class: 'card sched' }, words);
+  }
+
+  /** Bidding is off until the team turns it on for a project. */
+  function bidSwitch() {
+    const b = bids(), project = state.project;
+    if (!b || b.broken || b.stage || (early() && !project.stage.full)) return null;
+    return el('button', { class: 'btn ghost planbtn', type: 'button', onclick: e => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      call('apiSetBidding', BOOT.token, project.folderId, true).then(r => { bidsNow(project, r); if (state.project !== project) return; go({ view: 'bidding' }); if (!r.setup) go({ view: 'bidsetup' }); toast('Bidding is on for this project. Builders see nothing until you send it out.'); })
+        .catch(err => { button.disabled = false; toast(errorText(err)); });
+    } }, icon('file'), b.setup ? 'Turn bidding back on' : 'Turn on bidding');
+  }
+
+  /** What's different from what the builders have. */
+  function bidChanges(b) {
+    const p = state.project, last = b.issued[b.issued.length - 1], out = [], plain = l => [l.id, l.div, l.name, l.scope, l.allowance == null ? '' : l.allowance].join('|');
+    if (!last) return out;
+    if (Date.parse(p.generatedAt) > Date.parse(last.from)) out.push('The model was synced again on ' + friendlyDate(p.generatedAt) + '.');
+    if (((planSet() || {}).stamp || '') !== ((last.plan || {}).stamp || '')) out.push(planSet() ? 'There\'s a newer plan set, ' + planSet().issue + '.' : 'The plan set is gone.');
+    const now = (docs() || []).filter(d => b.setup.docs.includes(d.id)).map(d => d.id + d.stamp).sort().join(), was = last.docs.map(d => d.id + d.stamp).sort().join();
+    if (now !== was) out.push('The documents that go with it changed.');
+    if (b.setup.lines.filter(l => l.on).map(plain).join('\n') !== b.lines.map(plain).join('\n')) out.push('The bid list changed.');
+    if (b.sent && JSON.stringify([b.setup.info, b.setup.show]) !== JSON.stringify([b.sent.info, b.sent.show])) out.push('The details or what they see changed.');
+    return out;
+  }
+
+  /** What a builder will see, on this screen. Nothing is saved or sent from it. */
+  function previewBid(button) {
+    const was = state.project, view = current();
+    button.disabled = true;
+    call('apiBidPreview', BOOT.token, was.folderId).then(p => {
+      if (state.project !== was || current() !== view) return;
+      state.preview = { project: was, stack: state.stack };
+      state.role = 'bidder';
+      setProject(p);
+      state.stack = [{ view: 'rooms' }];
+      render();
+      window.scrollTo(0, 0);
+    }).catch(err => toast(errorText(err))).then(() => { button.disabled = false; });
+  }
+  function endPreview() {
+    const was = state.preview;
+    state.preview = null;
+    state.role = 'team';
+    state.project = was.project;
+    state.stack = was.stack;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function renderBidding(main) {
+    const project = state.project, b = bids(), v = current();
+    if (!b || b.broken || !b.stage) { back(); return; }
+    setHeader('Bidding', projectTitle());
+    const problem = el('div'), info = (b.setup || {}).info || {}, sent = b.issued[b.issued.length - 1], chosen = b.stage === 'chosen';
+    const act = (button, promise, done) => {
+      button.disabled = true;
+      problem.replaceChildren();
+      promise.then(r => { bidsNow(project, r); if (state.project !== project) return; toast(done); if (current() === v) { const y = window.scrollY; render(); window.scrollTo(0, y); } })
+        .catch(err => { button.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); problem.scrollIntoView({ block: 'center' }); });
+    };
+    main.appendChild(problem);
+    const off = () => el('button', { class: 'btn ghost', type: 'button', style: 'display:block;margin-top:24px', onclick: e => {
+      const button = e.currentTarget;
+      if (!confirm('Turn bidding off for ' + projectTitle() + '?' + (sent && !chosen ? ' The builders\' links stop showing the house.' : '') + ' Nothing is deleted. You can turn it back on from the Overview.')) return;
+      button.disabled = true;
+      call('apiSetBidding', BOOT.token, project.folderId, false).then(r => { bidsNow(project, r); if (state.project !== project) return; toast('Bidding is off.'); navTo('rooms'); }).catch(err => { button.disabled = false; toast(errorText(err)); });
+    } }, 'Turn bidding off for this project');
+    if (chosen) main.appendChild(el('div', { class: 'banner done-banner' }, el('strong', null, (b.names[b.chosen] || 'A builder') + ' has the job. '), 'Their link is now this project\'s builder link, and the other builders\' links say that bidding has ended.',
+      el('div', null, el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: e => { if (confirm('Undo choosing ' + b.names[b.chosen] + '? Everyone goes back to bidding, closed to new bids until you open it again.')) act(e.currentTarget, call('apiChooseBid', BOOT.token, project.folderId, ''), 'Undone.'); } }, 'Undo'))));
+
+    // 1: what they're pricing
+    main.appendChild(el('h2', null, 'What they\'re pricing'));
+    if (!b.setup) {
+      main.appendChild(el('p', { class: 'hint' }, 'The bid list is made from what\'s in this design. Check it, add the due date, and choose what goes with it. Builders see nothing until you send it out.'));
+      main.appendChild(el('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'bidsetup' }) }, 'Set up the bid'), off());
+      return;
+    }
+    const changes = bidChanges(b), on = b.setup.lines.filter(l => l.on).length, files = (docs() || []).filter(d => b.setup.docs.includes(d.id)).length;
+    const note = el('textarea', { rows: 2, maxlength: 1000, placeholder: 'e.g. The kitchen island is a foot longer, and the deck is out.' });
+    main.appendChild(el('section', { class: 'panel' },
+      el('div', { class: 'title' }, sent ? (b.rev ? 'Update ' + b.rev : 'The first package') + ', sent out ' + friendlyDate(sent.at) : 'Ready to check and send out', BID_STAGES[b.stage] ? el('span', { class: 'chip ' + BID_STAGES[b.stage][1], style: 'margin-left:8px' }, BID_STAGES[b.stage][0]) : null),
+      el('div', { class: 'meta' }, [info.due ? 'Due ' + bidDue(info) : 'No due date yet', on + ' lines to price', planSet() ? 'plan set ' + planSet().issue : 'no plan set', files ? files + (files === 1 ? ' document' : ' documents') : ''].filter(Boolean).join(', ') + '.'),
+      !planSet() ? el('div', { class: 'meta urgent' }, 'There are no drawings to bid from yet. Tick “Send plan set to the builder” in Ballew Studio Sync, or add a PDF under Documents.') : null,
+      chosen ? null : el('div', { class: 'bannerbtns', style: 'margin-top:12px' }, el('button', { class: 'btn secondary', type: 'button', onclick: () => go({ view: 'bidsetup' }) }, 'Change it'), el('button', { class: 'btn secondary', type: 'button', onclick: e => previewBid(e.currentTarget) }, 'See what builders will see'),
+        sent ? el('button', { class: 'btn secondary', type: 'button', onclick: e => saveBidForm(e.currentTarget, Object.assign({}, b, { info: b.sent.info, at: sent.at, plan: sent.plan }), '') }, 'Download the bid form') : null,
+        sent ? null : el('button', { class: 'btn primary', type: 'button', onclick: e => { if (confirm('Send this out for bid? It shows on each builder\'s link right away. Nobody is emailed until you do that yourself.')) act(e.currentTarget, call('apiIssueBid', BOOT.token, project.folderId, '', b.stamp), 'It\'s out for bid.'); } }, 'Send it out for bid'))));
+    if (sent && !chosen && changes.length) main.appendChild(el('div', { class: 'banner', style: 'margin-top:12px' }, el('strong', null, 'Builders are still pricing what you sent ' + friendlyDate(sent.at) + '. '), 'Since then:', el('ul', { class: 'said' }, changes.map(t => el('li', null, t))),
+      fieldRow('What changed (builders see this)', note), el('button', { class: 'btn primary', type: 'button', onclick: e => {
+        if (!note.value.trim()) { note.focus(); toast('Say what changed first.'); return; }
+        if (confirm('Send this to every builder as update ' + (b.rev + 1) + '? Bids already in are marked as from before it.')) { state.typed = false; act(e.currentTarget, call('apiIssueBid', BOOT.token, project.folderId, note.value.trim(), b.stamp), 'Update ' + (b.rev + 1) + ' is out.'); }
+      } }, 'Send update ' + (b.rev + 1))));
+
+    // 2: what came back
+    const table = el('div'), latest = bidLatest(b);
+    main.append(el('h2', { style: 'margin-top:28px' }, 'Bids'), table);
+    const drawBids = people => {
+      const ids = Array.from(new Set(people.map(p => p.id).concat(latest.map(x => x.id)))), name = id => (people.find(p => p.id === id) || {}).name || b.names[id] || 'A builder';
+      if (!sent) { table.replaceChildren(el('p', { class: 'hint' }, 'They show here once it\'s out for bid.')); return; }
+      if (!ids.length) { table.replaceChildren(el('p', { class: 'hint' }, 'Add the builders below to start.')); return; }
+      const rows = ids.map(id => ({ id: id, name: name(id), list: b.bids[id] || [], live: people.some(p => p.id === id) })).sort((x, y) => (y.list.length ? 1 : 0) - (x.list.length ? 1 : 0) || (x.list.length ? x.list[x.list.length - 1].total - y.list[y.list.length - 1].total : x.name.localeCompare(y.name)));
+      table.replaceChildren(...[latest.length > 1 ? el('button', { class: 'btn primary', type: 'button', style: 'margin-bottom:12px', onclick: () => go({ view: 'bidcompare' }) }, 'Compare them side by side') : null, el('div', { class: 'list' }, rows.map(r => { const x = r.list[r.list.length - 1];
+        return x ? el('button', { class: 'card', type: 'button', onclick: () => go({ view: 'bidone', who: r.id }) }, el('div', { class: 'grow' }, el('div', { class: 'title' }, r.name), el('div', { class: 'meta' }, 'Sent ' + whenText(x.at) + (r.list.length > 1 ? ', after ' + (r.list.length - 1) + ' earlier' : ''))), bidChips(x, b), b.chosen === r.id ? el('span', { class: 'chip approved' }, 'Chosen') : null, el('strong', { class: 'num' }, money(x.total)), el('span', { class: 'chev' }, '›'))
+          : el('div', { class: 'card' }, el('div', { class: 'grow' }, el('div', { class: 'title' }, r.name), el('div', { class: 'meta' }, 'Nothing yet')), chosen || !r.live ? null : el('button', { class: 'btn ghost', type: 'button', style: 'width:auto;margin:0', onclick: () => go({ view: 'bidsend', who: { id: r.id, name: r.name } }) }, 'Add theirs')); }))].filter(Boolean));
+    };
+    drawBids([]);
+
+    // 3: who's bidding
+    if (chosen) { main.appendChild(off()); return; }
+    main.append(el('h2', { style: 'margin-top:28px' }, 'Builders'), el('p', { class: 'hint' }, 'Each gets a link of their own, for this project only. They never see who else is bidding. ' + (sent ? '' : 'You can add them now: until you send it out, their link says it isn\'t ready.')));
+    main.appendChild(peopleBox('bidder', project.folderId, 'Add a builder', 'Company or name', view => { if (table.isConnected && current() === v) drawBids(view.people.filter(p => p.role === 'bidder' && p.folderId === project.folderId && !p.off)); }));
+    if (sent && b.stage === 'out') main.appendChild(el('button', { class: 'btn secondary', type: 'button', style: 'margin-top:14px', onclick: () => go({ view: 'tell', about: { docs: [], roles: ['bidder'], title: 'Email the builders', lead: 'Each builder gets their own email, with a button to their own page. Nothing is emailed until you tap Send.',
+      text: b.rev ? 'There\'s an update to ' + projectTitle() + ': ' + (sent.note || 'see what changed on your page') + '\n\nBids are due ' + bidDue(b.sent.info) + '.' : 'We\'d like your bid on ' + projectTitle() + '. The plans, the preliminary selections and a bid form to fill in are on your page.\n\nBids are due ' + bidDue(b.sent.info) + '. Send the form back there, or your own proposal as a PDF.' } }) }, 'Email them about it'));
+    if (sent) main.appendChild(el('button', { class: 'btn ghost', type: 'button', onclick: e => act(e.currentTarget, call('apiOpenBid', BOOT.token, project.folderId, b.stage === 'closed'), b.stage === 'closed' ? 'Open for bids again.' : 'Closed to new bids.') }, b.stage === 'closed' ? 'Open it for bids again' : 'Close it to new bids'));
+    main.appendChild(off());
+  }
+
+  /** The newest bid from each builder: [{ id, name, bid }], the lowest first. */
+  function bidLatest(b) { return Object.keys(b.bids).filter(k => b.bids[k].length).map(k => ({ id: k, name: b.names[k] || 'A builder', bid: b.bids[k][b.bids[k].length - 1] })).sort((x, y) => x.bid.total - y.bid.total); }
+  function bidChips(x, b) { return [x.late ? el('span', { class: 'chip pending' }, 'Late') : null, x.rev < b.rev ? el('span', { class: 'chip pending' }, 'Before update ' + b.rev) : null]; }
+
+  /** Setting up what goes out: the details, the list, and what goes with it. */
+  function renderBidSetup(main, v) {
+    const project = state.project, b = bids();
+    if (!b || b.broken || !b.stage || b.stage === 'chosen') { back(); return; }
+    setHeader('Set up the bid', projectTitle());
+    const fresh = () => ({ info: { address: project.address || '', type: '', area: '', due: '', time: '5:00 PM', contact: '', intro: BID_INTRO, owner: '' }, lines: BDBid.listFor(project), docs: (docs() || []).filter(d => d.builder).map(d => d.id), show: { pictures: true, walk: false, lumber: false, specs: true, electrical: true, without: [] } });
+    const d = v.draft = v.draft || (b.setup ? JSON.parse(JSON.stringify(b.setup)) : fresh());
+    v.stamp = v.stamp == null ? b.stamp : v.stamp;
+    const touch = () => { state.typed = true; }, problem = el('div');
+    const field = (key, name, more) => { const i = more && more.rows ? el('textarea', more) : el('input', Object.assign({ type: 'text', maxlength: 160, autocomplete: 'off' }, more)); i.value = d.info[key] || ''; i.addEventListener('input', () => { d.info[key] = i.value; touch(); }); return fieldRow(name, i); };
+    main.append(el('h2', null, 'The details'), el('form', { onsubmit: e => e.preventDefault() }, el('div', { class: 'bidtwo' }, field('due', 'Bids are due', { type: 'date' }), field('time', 'By', { maxlength: 20 })), field('address', 'Address'),
+      el('div', { class: 'bidtwo' }, field('type', 'Kind of project', { placeholder: 'e.g. New single-family home', maxlength: 80 }), field('area', 'Size', { placeholder: 'e.g. About 3,800 SF', maxlength: 80 })),
+      field('contact', 'Who to ask, and how', { placeholder: 'Name, phone or email' }), field('intro', 'Notes for the builders', { rows: 4, maxlength: 4000 }), field('owner', 'Not part of this bid (the owners provide it)', { rows: 2, maxlength: 2000, placeholder: 'e.g. Landscaping' })));
+
+    const list = el('div');
+    const row = l => {
+      const box = el('div', { class: 'bidline' + (l.on ? '' : ' off') }), edit = el('div');
+      const tick = el('input', { type: 'checkbox', checked: l.on || null, onchange: () => { l.on = tick.checked; l.set = true; touch(); box.classList.toggle('off', !l.on); tell(); } }), own = !/^(In the design|On every bid|Not seen in the design)$/.test(l.found);
+      const show = () => edit.replaceChildren(el('div', { class: 'meta scope' }, String(l.scope || '').split('\n').filter(Boolean).join('. ')), l.allowance == null ? '' : el('div', { class: 'meta' }, 'Allowance ' + bidCents(l.allowance)));
+      const open = () => {
+        const name = el('input', { type: 'text', value: l.name, maxlength: 80 }), scope = el('textarea', { rows: 5, maxlength: 2500 }), cash = el('input', { type: 'text', inputmode: 'decimal', value: l.allowance == null ? '' : bidCents(l.allowance), placeholder: 'None' });
+        scope.value = l.scope;
+        edit.replaceChildren(fieldRow('Name', name), fieldRow('What it covers, one thing on each line', scope), fieldRow('Allowance: an amount every builder should use', cash), el('div', { class: 'bannerbtns', style: 'margin-top:10px' }, el('button', { class: 'btn secondary', type: 'button', onclick: () => {
+          const amount = BDBid.amountOf(cash.value);
+          if (cash.value.trim() && amount == null) { cash.focus(); toast('Enter the allowance as an amount, such as $12,000.'); return; }
+          if (name.value.trim() !== l.name || scope.value.trim() !== l.scope) { l.name = name.value.trim() || l.name; l.scope = scope.value.trim(); l.edited = true; }
+          l.allowance = amount;
+          touch();
+          title.textContent = l.name;
+          show();
+        } }, 'Done'), own ? el('button', { class: 'btn ghost danger', type: 'button', onclick: () => { d.lines = d.lines.filter(x => x !== l); touch(); draw(); } }, 'Take it off the list') : null));
+        name.focus();
+      };
+      const title = el('strong', null, l.name);
+      show();
+      box.append(el('div', { class: 'bidlinehead' }, el('label', null, tick, title), l.on && l.found === 'Not seen in the design' ? el('span', { class: 'chip pending' }, 'Not in the design') : own ? el('span', { class: 'chip' }, 'Added') : null, el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Edit ' + l.name, onclick: open }, 'Edit')), edit);
+      return box;
+    };
+    const count = el('p', { class: 'hint' }), tell = () => { count.textContent = d.lines.filter(l => l.on).length + ' lines go on the form. Each builder gives one price for each.'; };
+    const draw = () => {
+      tell();
+      const on = d.lines.filter(l => l.on || l.set), off = d.lines.filter(l => !on.includes(l)), name = el('input', { type: 'text', maxlength: 80, placeholder: 'e.g. Elevator', 'aria-label': 'Another line', autocomplete: 'off' }), div = el('select', { 'aria-label': 'Where it goes' }, Object.keys(BDBid.DIVISIONS).sort().map(k => el('option', { value: k, selected: k === '99' }, BDBid.DIVISIONS[k])));
+      list.replaceChildren(...BDBid.byDivision(on).map(g => el('section', { class: 'bidgroup' }, el('h3', null, g.name), g.lines.map(row))),
+        off.length ? el('details', { class: 'decided' }, el('summary', null, 'Not in this design (' + off.length + '). Tick any that should be priced.'), off.map(row)) : '',
+        el('form', { class: 'addperson', onsubmit: e => { e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; } d.lines.push({ id: 'own' + Math.random().toString(36).slice(2, 9), div: div.value, name: n, scope: '', found: 'Added', on: true, allowance: null, set: true, edited: true }); d.lines.sort((x, y) => Number(x.div) - Number(y.div)); touch(); draw(); } }, name, div, el('button', { class: 'btn secondary', type: 'submit' }, 'Add a line')));
+    };
+    main.append(el('h2', { style: 'margin-top:28px' }, 'The bid list'), count, b.setup ? el('button', { class: 'btn ghost', type: 'button', style: 'width:auto', onclick: () => { d.lines = BDBid.listFor(project, d.lines); touch(); draw(); toast('The list follows the design as it is now. Lines you changed stayed as they were.'); } }, icon('refresh'), 'Update it from the design') : '', list);
+    draw();
+
+    const check = (on, name, about, save) => { const i = el('input', { type: 'checkbox', checked: on || null, onchange: () => { save(i.checked); touch(); } }); return el('label', { class: 'fav' }, i, el('span', null, name, about ? el('span', { class: 'meta', style: 'display:block' }, about) : null)); };
+    const plan = planSet(), files = docs() || [], counts = {}, without = d.show.without = d.show.without || [];
+    everyItem().filter(x => !x.room.spec).forEach(({ s }) => { const p = s.package || 'Other'; counts[p] = (counts[p] || 0) + 1; });
+    const order = project.packages || [], packs = Object.keys(counts).sort((x, y) => ((order.indexOf(x) + 1) || 999) - ((order.indexOf(y) + 1) || 999));
+    main.append(el('h2', { style: 'margin-top:28px' }, 'What goes with it'), el('p', { class: 'hint' }, (plan ? 'The plan set, ' + plan.issue + ', always goes. ' : 'There\'s no plan set yet. Send one from Ballew Studio Sync, or add the drawings under Documents. ') + 'The selections go without your prices, notes, or who suggested them.'),
+      packs.length ? el('h3', { class: 'bidhead' }, 'Selections in this design') : '', packs.length ? el('p', { class: 'hint' }, 'Untick what the builders shouldn\'t see. It doesn\'t change the bid list above, and the plan set still shows everything drawn on it.') : '',
+      el('div', { class: 'bidtwo' }, packs.map(p => check(!without.includes(p), p, counts[p] + (counts[p] === 1 ? ' item' : ' items'), on => { d.show.without = d.show.without.filter(x => x !== p).concat(on ? [] : [p]); }))),
+      el('h3', { class: 'bidhead' }, 'Everything else'),
+      el('div', null, files.map(f => check(d.docs.includes(f.id), f.title, 'Document, ' + f.type.toUpperCase(), on => { d.docs = d.docs.filter(x => x !== f.id).concat(on ? [f.id] : []); })),
+        check(d.show.pictures, 'Elevations and 3D pictures of the rooms', '', on => { d.show.pictures = on; }), specs().length ? check(d.show.specs !== false, 'Exterior and construction, with sizes and quantities', '', on => { d.show.specs = on; }) : null,
+        project.electrical ? check(d.show.electrical !== false, 'The electrical plan', '', on => { d.show.electrical = on; }) : null, project.walkthrough ? check(d.show.walk, 'The 3D walk-through', '', on => { d.show.walk = on; }) : null,
+        project.lumber ? check(d.show.lumber, 'Our lumber estimate', 'Off, so each builder does their own takeoff.', on => { d.show.lumber = on; }) : null));
+    const keep = look => () => {
+      save.disabled = see.disabled = true;
+      problem.replaceChildren();
+      call('apiSaveBidSetup', BOOT.token, project.folderId, d, v.stamp).then(r => {
+        bidsNow(project, r);
+        state.typed = false;
+        v.stamp = r.stamp;
+        if (current() !== v) return;
+        save.disabled = see.disabled = false;
+        if (look) { previewBid(see); return; }   // Back from it comes here again
+        toast('Saved.');
+        back();
+      }).catch(err => { save.disabled = see.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
+    };
+    const save = el('button', { class: 'btn primary', type: 'button', onclick: keep(false) }, 'Save'), see = el('button', { class: 'btn secondary', type: 'button', onclick: keep(true) }, 'Save and see what builders will see');
+    main.append(problem, el('div', { class: 'bannerbtns', style: 'margin-top:20px' }, see, save), el('p', { class: 'hint' }, b.issued.length ? 'Builders keep what they have until you send an update.' : 'Builders don\'t see it until you send it out.'));
+  }
+
+  /** One builder's bid: what it says, its PDF, and the ones before it. */
+  function renderBidOne(main, v) {
+    const project = state.project, b = bids(), list = b && !b.broken ? b.bids[v.who] || [] : [], x = list.find(q => q.id === v.id) || list[list.length - 1];
+    if (!x) { back(); return; }
+    const name = b.names[v.who] || 'A builder', newest = x === list[list.length - 1], chosen = b.chosen === v.who, problem = el('div');
+    setHeader(name, 'Bid');
+    const act = (button, promise, done, then) => { button.disabled = true; promise.then(r => { bidsNow(project, r); toast(done); if (current() === v) then(); }).catch(err => { button.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); }); };
+    const said = (label, text) => (text ? el('div', null, el('dt', null, label), el('dd', { class: 'pre' }, text)) : null);
+    const none = b.lines.filter(l => !x.lines[l.id]), sum = BDBid.sumOf(x.lines);
+    main.append(el('section', { class: 'panel' }, el('div', { class: 'bignum' }, bidCents(x.total)), el('div', { class: 'meta' }, 'Sent ' + whenText(x.at) + (x.by ? ', added by ' + x.by : '') + '. For ' + bidRev(x.rev) + '. '), bidChips(x, b), newest ? null : el('span', { class: 'chip' }, 'Replaced by a newer one'),
+      el('dl', { class: 'bidfacts' }, said('Company', x.company), said('License', x.license), said('Contact', [x.contact, x.phone, x.email].filter(Boolean).join(', ')), said('Could start', x.start), said('Weeks to build', x.weeks), said('Good for', x.valid), said('Insured', x.insured ? 'Yes, they ticked it' : x.form ? 'Not ticked' : ''), said('Signed', [x.signed, x.date].filter(Boolean).join(', ')), said('Notes', x.notes), said('Long lead times', x.leads)),
+      el('div', { class: 'bannerbtns', style: 'margin-top:12px' }, el('button', { class: 'btn secondary', type: 'button', onclick: () => go({ view: 'document', bid: x, who: v.who }) }, 'Open the PDF'))), problem);
+    if (Object.keys(x.lines).length) main.append(el('h2', null, 'Prices'), el('div', { class: 'ltwrap' }, el('table', { class: 'ltable' }, BDBid.byDivision(b.lines).map(d => el('tbody', null, el('tr', { class: 'lgroup' }, el('th', { colspan: 2 }, d.name)), d.lines.map(l => el('tr', null, el('td', null, l.name), el('td', { class: 'num' }, bidPrice(x.lines[l.id])))))),
+      el('tbody', null, el('tr', { class: 'lgroup' }, el('th', null, 'The lines add up to'), el('th', { class: 'num' }, bidCents(sum)))))),
+      Math.abs(sum - x.total) >= 1 ? el('p', { class: 'hint' }, 'That\'s ' + bidCents(Math.abs(x.total - sum)) + (x.total > sum ? ' less' : ' more') + ' than their total. Ask what the difference is for.') : '', none.length ? el('p', { class: 'hint' }, 'No price for: ' + none.map(l => l.name).join(', ') + '.') : '');
+    else main.appendChild(el('p', { class: 'hint' }, 'They gave a total only. The PDF may say more.'));
+    if (newest && !b.chosen) main.appendChild(el('button', { class: 'btn primary', type: 'button', style: 'margin-top:16px', onclick: e => {
+      if (confirm('Choose ' + name + '? Their link becomes this project\'s builder link, and the other builders\' links say that bidding has ended. Nobody is emailed. You can undo this.')) act(e.currentTarget, call('apiChooseBid', BOOT.token, project.folderId, v.who), name + ' has the job.', () => navTo('bidding'));
+    } }, 'Choose ' + name));
+    if (list.length > 1) main.append(el('h2', null, 'All their bids'), el('div', { class: 'list' }, list.slice().reverse().map(q => el('button', { class: 'card', type: 'button', disabled: q === x, onclick: () => { v.id = q.id; render(); window.scrollTo(0, 0); } }, el('div', { class: 'grow' }, el('div', { class: 'title' }, bidCents(q.total)), el('div', { class: 'meta' }, 'Sent ' + whenText(q.at))), q === x ? el('span', { class: 'chip' }, 'Showing') : null))));
+    if (!b.chosen) main.appendChild(el('button', { class: 'btn ghost', type: 'button', onclick: () => go({ view: 'bidsend', who: { id: v.who, name: name } }) }, 'Add a newer one from them'));
+    if (!chosen) main.appendChild(el('button', { class: 'btn ghost danger', type: 'button', onclick: e => { if (confirm('Delete this bid from ' + name + '? They won\'t see it any more. The PDF stays in Google Drive\'s trash for 30 days.')) act(e.currentTarget, call('apiDeleteBid', BOOT.token, project.folderId, v.who, x.id), 'Deleted.', () => { v.id = ''; if (list.length > 1) render(); else back(); }); } }, icon('trash'), 'Delete this bid'));
+  }
+  function bidPrice(p) { return !p ? '–' : p.out ? 'Not included' : bidCents(p.price); }
+
+  /** Every builder's newest bid, line by line. */
+  function renderBidCompare(main) {
+    const b = bids(), all = b && !b.broken ? bidLatest(b) : [];
+    if (all.length < 2) { back(); return; }
+    setHeader('Compare the bids', projectTitle());
+    const price = (x, l) => { const p = x.bid.lines[l.id]; return p && !p.out && p.price != null ? p.price : null; }, sumOf = (x, lines) => lines.reduce((n, l) => n + (price(x, l) || 0), 0);
+    const lowest = list => { const got = list.filter(n => n != null && n > 0); return got.length > 1 && Math.min(...got) < Math.max(...got) ? Math.min(...got) : null; };
+    const gaps = x => b.lines.filter(l => price(x, l) == null).length, cells = (values, show, low) => values.map(n => el('td', { class: 'num' + (low != null && n === low ? ' low' : '') }, show(n), low != null && n === low ? el('span', { class: 'sr' }, ', the lowest') : null));
+    const line = (name, get, cls) => (all.some(x => get(x)) ? el('tr', { class: cls || '' }, el('th', { scope: 'row' }, name), all.map(x => el('td', { class: 'num' }, get(x) || '–'))) : null);
+    main.append(el('p', { class: 'hint' }, 'The newest bid from each builder, the lowest total first. Green is the lowest price on a line. Look at what\'s missing before you compare totals: a low one may have left something out.'),
+      el('button', { class: 'btn ghost', type: 'button', style: 'width:auto', onclick: () => { try { saveList(sheet()); } catch (e) { toast('The Excel file couldn\'t be made here.'); } } }, icon('save'), 'Excel'),
+      el('div', { class: 'ltwrap' }, el('table', { class: 'ltable bidtable' }, el('thead', null, el('tr', null, el('th', null, ''), all.map(x => el('th', { class: 'num', scope: 'col' }, el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => go({ view: 'bidone', who: x.id }) }, x.name), bidChips(x.bid, b))))),
+        el('tbody', null, el('tr', { class: 'bidtotal' }, el('th', { scope: 'row' }, 'Total bid'), cells(all.map(x => x.bid.total), bidCents, lowest(all.map(x => x.bid.total)))), line('Lines with no price', x => (gaps(x) ? gaps(x) + ' of ' + b.lines.length : ''), 'gaps'), line('Could start', x => x.bid.start), line('Weeks to build', x => x.bid.weeks), line('Price is good for', x => x.bid.valid)),
+        BDBid.byDivision(b.lines).map(d => el('tbody', null, el('tr', { class: 'lgroup' }, el('th', { scope: 'rowgroup' }, d.name), all.map(x => { const n = sumOf(x, d.lines); return el('th', { class: 'num' }, n ? bidCents(n) : '–'); })),
+          d.lines.map(l => { const values = all.map(x => price(x, l)), low = lowest(values); return el('tr', null, el('th', { scope: 'row' }, l.name, l.allowance == null ? null : el('div', { class: 'meta' }, 'Allowance ' + bidCents(l.allowance))), all.map((x, i) => el('td', { class: 'num' + (low != null && values[i] === low ? ' low' : values[i] == null ? ' gap' : '') }, bidPrice(x.bid.lines[l.id])))); }))),
+        el('tbody', null, el('tr', { class: 'lgroup' }, el('th', { scope: 'row' }, 'The lines add up to'), all.map(x => el('th', { class: 'num' }, bidCents(sumOf(x, b.lines))))), line('In the total, but not on a line', x => { const n = Math.round((x.bid.total - sumOf(x, b.lines)) * 100) / 100; return n >= 1 ? bidCents(n) : n <= -1 ? '−' + bidCents(-n) : ''; }, 'gaps')))));
+    function sheet() {
+      const cols = [{ name: 'Division', width: 26 }, { name: 'Line', width: 34 }].concat(all.map(x => ({ name: x.name, width: 20, num: true }))), pad = (name, get) => ['', name].concat(all.map(x => get(x)));
+      return { title: 'Bids', file: 'Bids', sheets: [{ name: 'Bids', notes: ['The newest bid from each builder. A blank is a line with no price.'], cols: cols,
+        rows: [pad('Total bid', x => x.bid.total), pad('Lines with no price', gaps)].concat(b.lines.map(l => [BDBid.divisionName(l.div), l.name].concat(all.map(x => { const p = x.bid.lines[l.id]; return !p ? '' : p.out ? 'Not included' : p.price; }))),
+          [pad('The lines add up to', x => sumOf(x, b.lines)), pad('Could start', x => x.bid.start), pad('Weeks to build', x => x.bid.weeks), pad('Price is good for', x => x.bid.valid), pad('Notes', x => x.bid.notes), pad('Long lead times', x => x.bid.leads), pad('Sent', x => friendlyDate(x.bid.at) + (x.bid.late ? ' (late)' : '') + (x.bid.rev < b.rev ? ', before update ' + b.rev : ''))]) }] };
+    }
+  }
+
+  /** A bid's PDF, for the screen that shows documents. */
+  function bidFile(v) { const x = v.bid; return { title: bidder() ? 'Your bid' : ((bids() || { names: {} }).names[v.who] || 'Bid'), type: 'pdf', at: x.at, file: x.file.name, note: '', bytes: x.file.bytes, parts: x.file.parts, id: 'bid-' + x.id, stamp: x.id, get: (folderId, n) => picCall('apiBidFile', BOOT.token, folderId, v.who || '', x.id, n).then(data => ({ data: data })) }; }
+
   // ───────────── who's been using it (team) ─────────────
 
   const DONE = {   // what was done: [one, several, in a sentence]
@@ -14490,13 +15309,14 @@ function bdSendToSelections(base, token, toApp) {
     vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
     asked: ['plan question or reply', 'plan questions and replies', 'Wrote on the plans'], devasked: ['electrical question or reply', 'electrical questions and replies', 'Wrote on the electrical plan'], devsettled: ['electrical question settled', 'electrical questions settled', 'Settled an electrical question'], settled: ['plan question settled', 'plan questions settled', 'Settled a plan question'],
     looked: ['look chosen', 'looks chosen', 'Chose the look'], lookset: ['change to the looks', 'changes to the looks', 'Looks:'], concept: ['design option', 'design options', 'Design option:'], favored: ['favorite', 'favorites', 'Marked as favorite'],
+    bidout: ['bidding change', 'bidding changes', 'Bidding:'], bid: ['bid', 'bids', 'Bid from'], unbid: ['bid deleted', 'bids deleted', 'Deleted a bid from'], bidpick: ['builder chosen', 'builders chosen', 'Choosing a builder:'],
     told: ['message emailed', 'messages emailed', 'Emailed'],
     features: ['change to what links show', 'changes to what links show', 'Changed what links show'],
     document: ['document added or changed', 'documents added or changed', 'Added or changed the document'], undocument: ['document deleted', 'documents deleted', 'Deleted the document'], docopen: ['document opened', 'documents opened', 'Opened the document'],
     plans: ['look at the plan set', 'looks at the plan set', 'Opened the plan set'],
     walk: ['walk-through change', 'walk-through changes', 'Changed the 3D walk-through'], people: ['link change', 'link changes', 'Changed a person\'s link'], designed: ['room design', 'room designs', 'Sent a room design'], design: ['designing turned on or off', 'designing turned on or off', 'Changed who can design']
   };
-  const ROLE_NAME = { team: 'Team', owner: 'Owner', builder: 'Builder' };
+  const ROLE_NAME = { team: 'Team', owner: 'Owner', builder: 'Builder', bidder: 'Bidding builder' };
 
   function doneText(e) { return (DONE[e.a] || [0, 0, e.a])[2] + (e.x ? (e.a === 'commented' || e.a === 'asked' || e.a === 'devasked' ? ': “' + e.x + '”' : ' ' + e.x) : '') + (e.m ? ' · ' + e.m.replace(/^\d+[A-Z]?\s+/, '') : ''); }
   function doneCounts(events) {
@@ -14750,6 +15570,9 @@ function bdSendToSelections(base, token, toApp) {
     } catch (e) { /* storage blocked */ }
   }
 
+  /** The same link, now for something else (a bidder who got the job): the page starts again, with what was just kept. */
+  function changedSides() { setTimeout(() => location.reload(), 400); return new Promise(() => {}); }
+
   function start() {
     state.stack = [{ view: 'loading' }];
     render();
@@ -14785,7 +15608,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!old) return fresh.then(r => { landed(r.home, here, asked); }).catch(failed);
       landed(old.home, here, old.asked);
       if (old.home.project) {
-        freshen(old.home.project.folderId, old.text, fresh.then(r => ({ value: r.home.project, text: r.text, asked: asked })));
+        freshen(old.home.project.folderId, old.text, fresh.then(r => (r.home.role !== old.home.role ? changedSides() : { value: r.home.project, text: r.text, asked: asked })));
         return null;
       }
       return fresh.then(r => {
