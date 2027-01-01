@@ -988,7 +988,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8071e8c379.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8cd255bff7.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -1390,7 +1390,7 @@ const BDRules = (() => {
     const ownFaucet = u => u.kind === K.vanity && ![FAUCET_INCLUDED, FAUCET_LEFT_OFF, NO_FAUCET].includes(u.faucet);
     /** A vanity sink that stands on the counter; products say so in their name. */
     const isVessel = u => (u.product ? /Vessel/.test(u.product) : clamp(u.style, 1, 3) > 1);
-    const unit = o => Object.assign({ at: null, kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET, hoodProduct: null, depth: null, inserts: 1 }, o);
+    const unit = o => Object.assign({ at: null, kind: K.base, width: null, layout: 3, style: 1, bowls: 1, panel: false, above: A.cabinet, upperLayout: 2, product: null, faucet: NO_FAUCET, hoodProduct: null, depth: null, inserts: 1, light: true }, o);
     const MADE = {
       [K.sink]: { width: 36, faucet: PLAIN_FAUCET }, [K.cooktop]: { width: 36, above: A.hood }, [K.dishwasher]: { width: 24 }, [K.range]: { width: 30, above: A.hood },
       [K.fridge]: { width: 36 }, [K.tall]: { width: 30, layout: 1, above: A.none }, [K.filler]: { width: 3, above: A.none }, [K.open]: { width: 30, above: A.none },
@@ -2017,8 +2017,11 @@ const BDRules = (() => {
       const cubbies = (z, h, rows) => up('cubbies', x, z, w, ud, h, {
         'Kitchen Width': w, 'Kitchen Depth': ud, 'Kitchen Height': h, 'Rows': rows, 'Columns': clamp(even(w / 14), 1, 4), 'Baskets': u.upperLayout === 2 ? 1 : 0
       });
+      if (hasMirror(u) || hasLight(u)) {
+        if (!oneMirror(st) && !st.oneLight) mirrorPlaces(st, mirrorSpots(st, u, s), P);   // shared ones: sharedMirrors
+        return;
+      }
       switch (u.above) {
-        case A.mirror: if (!oneMirror(st) && !st.oneLight) mirrorPlaces(st, mirrorSpots(st, u, s), P); break;   // shared ones: sharedMirrors
         case A.shelves: case A.shelvesRod: P.push(shelves(st, x, w, ub, u.upperLayout, u.above === A.shelvesRod, s)); break;
         case A.cubbies: cubbies(ub, uh, clamp(even(uh / 15), 1, 4)); break;
         case A.hooks: hooks(u.upperLayout === 2); break;
@@ -2060,47 +2063,55 @@ const BDRules = (() => {
     /** One mirror over neighbouring sinks; medicine cabinets stay one to a sink. */
     const oneMirror = st => st.oneMirror && st.mirrorStyle !== 3;
     const hasMirror = u => u.above === A.mirror && ![K.tall, K.fridge, K.filler].includes(u.kind);
+    /** Whether the room's lights go over a unit: with its mirror, or by a complete vanity's own choice, which needs no mirror. */
+    const hasLight = u => (u.kind === K.vanity ? u.light && (u.above === A.mirror || u.above === A.none) : hasMirror(u));
 
     /** Where a unit's mirrors go: over the unit, or over each sink of a double vanity, clear of each other (and of the sconces between them). */
     function mirrorSpots(st, u, s) {
       if (!isDouble(u)) return [{ x: s.u0, w: s.width, s: s }];
       const mid = s.u0 + s.width / 2, d = sinkOut(s.width);
       let w = Math.floor(2 * Math.min(s.width / 2 - d, d)) + 4;
-      if (clamp(st.lightStyle, 0, 3) === 3) w = Math.min(w, Math.floor(2 * d) - 12);
+      if (clamp(st.lightStyle, 0, 3) === 3 && hasLight(u)) w = Math.min(w, Math.floor(2 * d) - 12);
       return [{ x: mid - d - w / 2, w: w, s: s }, { x: mid + d - w / 2, w: w, s: s }];
     }
 
-    /** The mirrors or medicine cabinets over a group of vanity units, with their lights: one over each, or one over them all. */
+    /** The mirrors or medicine cabinets over a group of vanity units, and the lights, pieces of their own: one over each, or one over them all. */
     function mirrorPlaces(st, g, P) {
       const med = st.mirrorStyle === 3, mh = med ? 30 : 36, z = st.baseHeight + TOP + (st.splash > 0 ? 4 : 0) + 4, light = clamp(st.lightStyle, 0, 3), fix = st.fixture || null;
-      const last = g[g.length - 1], whole = [{ x: g[0].s.u0, w: last.s.u1 - g[0].s.u0, s: g[0].s }], one = oneMirror(st) && g.length > 1;
-      const lamp = (s, u, zz, lw, d, h) => P.push(place('light', u, 0, zz, lw, d, h, s, {}, { product: fix, centered: true, upper: true }));
-      (one ? whole : g).forEach(m => {
-        const mid = m.x + m.w / 2;
-        let mw = Math.max(Math.min(m.w - 6, one ? 120 : 36), 16);
-        if (light === 3) mw = Math.max(Math.min(mw, 2 * (Math.min(mid, st.length - m.x - m.w / 2) - 9)), 12);   // room for a sconce each side
+      const unitOf = q => st.units[q.s.unit], isLit = q => light > 0 && hasLight(unitOf(q)), mirrors = g.filter(q => hasMirror(unitOf(q))), lit = g.filter(isLit);
+      const whole = l => [{ x: l[0].s.u0, w: l[l.length - 1].s.u1 - l[0].s.u0, s: l[0].s }], one = oneMirror(st) && mirrors.length > 1;
+      const lamp = (s, u, zz, w, h) => P.push(place('light', u, 0, zz, w, 5, h, s, fix ? {} : { 'Kitchen Width': w, 'Kitchen Height': h, 'Light Style': light === 1 ? 1 : 2 }, { product: fix, centered: true, upper: true }));
+      const wide = (m, most, beside) => {
+        const mw = Math.max(Math.min(m.w - 6, most), 16);
+        return beside ? Math.max(Math.min(mw, 2 * (Math.min(m.x + m.w / 2, st.length - m.x - m.w / 2) - 9)), 12) : mw;   // room for a sconce each side
+      };
+      const sides = (m, mw) => [m.x + m.w / 2 - mw / 2 - 6, m.x + m.w / 2 + mw / 2 + 6].forEach(u => lamp(m.s, u, z + mh / 2 - 6, 5, 12));
+      (one ? whole(mirrors) : mirrors).forEach(m => {
+        const beside = light === 3 && (one ? mirrors.some(isLit) : isLit(m)), mw = wide(m, one ? 120 : 36, beside);
         P.push(place('mirror', m.x + (m.w - mw) / 2, 0, z, mw, med ? 4.75 : 1, mh, m.s,
-          { 'Kitchen Width': mw, 'Kitchen Height': mh, 'Mirror Style': clamp(st.mirrorStyle, 1, 3), 'Light Style': fix ? 1 : light + 1 }, { upper: true }));
-        if (fix && light === 3) [mid - mw / 2 - 6, mid + mw / 2 + 6].forEach(u => lamp(m.s, u, z + mh / 2 - 6, 5, 5, 12));
+          { 'Kitchen Width': mw, 'Kitchen Height': mh, 'Mirror Style': clamp(st.mirrorStyle, 1, 3), 'Light Style': 1 }, { upper: true }));
+        if (beside) sides(m, mw);
       });
-      if (fix && (light === 1 || light === 2))
-        (st.oneLight ? whole : g).forEach(m => lamp(m.s, m.x + m.w / 2, z + mh + 4, light === 1 ? Math.min(Math.max(m.w - 6, 16), 30) : 6, 5, 5));
+      if (!lit.length) return;
+      if (light === 3) {   // with no mirror of their own, and not behind the one large one
+        lit.filter(q => !hasMirror(unitOf(q)) && !(one && q.s.u0 > mirrors[0].s.u0 && q.s.u0 < mirrors[mirrors.length - 1].s.u0)).forEach(m => sides(m, wide(m, 36, true)));
+        return;
+      }
+      (st.oneLight ? whole(lit) : lit).forEach(m => lamp(m.s, m.x + m.w / 2, z + mh + 4, light === 1 ? Math.min(Math.max(m.w - 6, 16), 30) : 6, 5));
     }
 
     /** One mirror or light over neighbouring sinks, with the drawers between them, up to a tall unit or one with something else above it. */
     function sharedMirrors(st, lay) {
       if (!type(st).vanity || st.separateUppers || (!oneMirror(st) && !st.oneLight)) return;
-      let g = [], pairs = false;
-      const flush = () => { if (g.length) mirrorPlaces(st, g, lay.places); pairs = pairs || g.length > 1; g = []; };
+      let g = [];
+      const flush = () => { if (g.length) mirrorPlaces(st, g, lay.places); g = []; };
       lay.slots.filter(s => s.what === 'Unit').forEach(s => {
         const u = st.units[s.unit];
         if (st.align === 3 && g.length && Math.abs(s.u0 - g[g.length - 1].s.u1) > 6.01) flush();   // they stand apart: not neighbours
-        if (hasMirror(u)) g.push(...mirrorSpots(st, u, s));
+        if (hasMirror(u) || hasLight(u)) g.push(...mirrorSpots(st, u, s));
         else if (u.above !== A.none || isTall(u.kind)) flush();
       });
       flush();
-      if (pairs && !st.fixture && (st.lightStyle === 1 || st.lightStyle === 2) && oneMirror(st) !== st.oneLight)
-        lay.warnings.push('The placeholder light belongs to the mirror. Choose a light fixture to place the lights apart from the mirrors.');
     }
 
     /** A vanity's towel holder: on the wall past its end, or over the counter there. */
@@ -2747,12 +2758,15 @@ const BDRules = (() => {
       const under = u => (Math.round(u.kind) === K.fridge && /Undercounter/i.test(text(u.product)) && list(C.kinds).some(x => isObject(x) && x.id === K.cooler) ? Object.assign({}, u, { kind: K.cooler, style: /Wine/i.test(u.product) ? 2 : 4 }) : u);
       st.units = list(o.units).filter(isObject).slice(0, 40).map(under).filter(u => T.kinds.includes(int(u.kind, -1, 0, KINDS.length - 1))).map(u => {
         const kind = Math.round(u.kind), m = newUnit(kind), of = list(C.kinds).find(x => isObject(x) && x.id === kind);
+        const above = int(u.above, m.above, 0, 12);
         return {
           at: num(u.at, null, 0, 400), depth: num(u.depth, null, 9, 36), kind: kind, width: width(u.width), layout: int(u.layout, m.layout, 1, kind === K.tall ? TALL_LAYOUTS : kind === K.vanity ? VANITY_WIDTHS.length : BASE_LAYOUTS), style: int(u.style, m.style, 1, styles(kind)),
-          bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: int(u.above, m.above, 0, 12), upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
+          bowls: int(u.bowls, m.bowls, 1, 2), panel: bool(u.panel, m.panel), above: above, upperLayout: int(u.upperLayout, m.upperLayout, 1, WALL_LAYOUTS),
           product: choices ? offered(u.product, of && of.products) : text(u.product) || null, hoodProduct: hood(u.hoodProduct),
           // a design from before sinks had inserts doesn't say: the run's sink keeps its own
           inserts: choices && kind !== K.sink ? 1 : choices && !given(u.inserts) ? (cur.units.find(x => x.kind === kind) || { inserts: 1 }).inserts : int(u.inserts, 1, 1, INSERTS),
+          // nor does one from before a complete vanity's light was its own choice: it goes with the mirror, unless the run's was left off
+          light: kind !== K.vanity || bool(u.light, above === A.mirror && (!choices || (cur.units.find(x => x.kind === kind) || { light: true }).light)),
           faucet: choices ? faucet(kind, u.faucet) : kind === K.vanity && (!text(u.faucet) || text(u.faucet) === NO_FAUCET) ? FAUCET_INCLUDED : text(u.faucet) || (T.vanity && kind === K.sink ? PLAIN_FAUCET : NO_FAUCET)
         };
       });
@@ -2843,7 +2857,7 @@ const BDRules = (() => {
         runs: set.walls.map(st => {
           const o = pick(st, WHOLE.filter(k => (!VANITY.includes(k) || type(st).vanity) && (!BUILTIN.includes(k) || type(st).builtin) && (k !== 'islandDepth' || st.room === 'builtin')).concat('length', 'gapL', 'gapR', 'separateUppers', type(st).vanity ? 'align' : []));
           if (type(st).vanity) o.vanityFaucets = true;   // its sinks say which faucet they have
-          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet', 'at', 'hoodProduct', 'depth', 'inserts']));
+          o.units = st.units.map(u => pick(u, ['kind', 'width', 'layout', 'style', 'bowls', 'panel', 'above', 'upperLayout', 'product', 'faucet', 'at', 'hoodProduct', 'depth', 'inserts', 'light']));
           o.uppers = st.uppers.map(u => pick(u, ['kind', 'width', 'layout', 'depth', 'product']));
           if (isFree(st)) Object.assign(o, pick(st, ['run', 'back', 'overhang', 'waterfall', 'offset']), st.spot ? { spot: st.spot.slice() } : {});
           ['cornerL', 'cornerR'].forEach(k => { o[k] = pick(st[k], ['type', 'width', 'legB', 'blind', 'upper', 'depth', 'depthB', 'upperWidth', 'upperLegB']); });
@@ -2853,7 +2867,7 @@ const BDRules = (() => {
     }
 
     return {
-      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, FAUCET_INCLUDED: FAUCET_INCLUDED, FAUCET_LEFT_OFF: FAUCET_LEFT_OFF, ownFaucet: ownFaucet, takesFinish: takesFinish, takesInserts: takesInserts, MICRO_DRAWER: MICRO_DRAWER, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
+      K: K, A: A, UP: UP, PLAIN_FAUCET: PLAIN_FAUCET, NO_FAUCET: NO_FAUCET, FAUCET_INCLUDED: FAUCET_INCLUDED, FAUCET_LEFT_OFF: FAUCET_LEFT_OFF, ownFaucet: ownFaucet, hasLight: hasLight, takesFinish: takesFinish, takesInserts: takesInserts, MICRO_DRAWER: MICRO_DRAWER, hoodH: hoodH, hoodStyle: hoodStyle, ROOMS: ROOMS, newUnit: newUnit, aboveChoices: aboveChoices, isTrash: isTrash, hasDepth: hasDepth, deepOf: deepOf, usualDepth: (st, u) => deepOf(st, Object.assign({}, u, { depth: null })), setTv: setTv, tvBeside: tvBeside, toSpots: toSpots, TOILET_SIDE: TOILET_SIDE, onlyVanities: onlyVanities, makeTrash: makeTrash, unitWidth: unitWidth, vanitySize: vanitySize, isDouble: isDouble, sinkOut: sinkOut, onlyVanities: onlyVanities, isTall: isTall, isFree: isFree, wallsOnly: wallsOnly, span: span, turned: turned, compute: compute,
       computeSet: computeSet, uppersFromBases: uppersFromBases, jointCorner: jointCorner, setJointOwner: setJointOwner, runName: runName, peninsulaEnds: peninsulaEnds,
       addPeninsula: addPeninsula, addIsland: addIsland, flipIsland: flipIsland, removeRun: removeRun, footprint: footprint, open: open, save: save
     };
@@ -3325,10 +3339,6 @@ const BDDraw = (() => {
       if (p.fam === 'sink' || p.fam === 'cooktop' || p.fam === 'vsink') return line(a, z0 + 0.3, b, z0 + 0.3, INK, 2.5);
       if (p.fam === 'mirror') {
         box(a, z0, b, z1, '#cdd7de');
-        const lamp = (u, z, wide, high) => box(u, z, u + wide, z + high, LAMP), kind = p.p['Light Style'] || 1;
-        if (kind === 2) lamp(m - 12, z1 + 3, 24, 5);
-        if (kind === 3) lamp(m - 2.5, z1 + 3, 5, 7);
-        if (kind === 4) { lamp(a - 8, (z0 + z1) / 2 - 3.5, 5, 7); lamp(b + 3, (z0 + z1) / 2 - 3.5, 5, 7); }
         return;
       }
       if (p.fam === 'vanity') return vanity(p, a, b);
@@ -9498,8 +9508,9 @@ function bdSendToSelections(base, token, toApp) {
       const u = st.units[q.unit], kind = kinds.find(k => k.id === u.kind), name = R.isTrash(u) ? 'Trash pull-out' : kind ? kind.name : (kinds.length ? '' : 'Unit');
       const how = u.kind === K.base ? at(C.baseLayouts, front(u, q.unit) - 1) : u.kind === K.tall ? at(C.tallLayouts, front(u, q.unit) - 1) : u.product ? plain(u.product) : at((C.styles || {})[u.kind], u.style - 1);
       const inserts = R.takesInserts(u) && u.inserts > 1 ? 'inserts: ' + at(C.sinkInserts, u.inserts - 1).toLowerCase() : '';
+      const light = u.kind !== K.vanity || !C.vanityLights || st.separateUppers ? '' : R.hasLight(u) && st.lightStyle ? (st.fixture ? 'light: ' + st.fixture.replace(/^Light - /, '') : at(C.lights, st.lightStyle).toLowerCase()) : 'no light';
       const faucet = u.kind === K.vanity && C.vanityFaucets && !R.ownFaucet(u) ? (u.faucet === R.FAUCET_LEFT_OFF ? 'no faucet' : 'faucet included') : (u.kind === K.sink && C.faucetFinishes) || R.ownFaucet(u) ? (u.faucet === R.NO_FAUCET ? 'no faucet' : (u.faucet === R.PLAIN_FAUCET ? 'faucet not chosen yet' : 'faucet: ' + plain(u.faucet)) + ', ' + plain(st.faucetMaterial).replace('Faucet ', '').toLowerCase()) : '';
-      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', u.depth && R.hasDepth(st, u) ? fmt(u.depth) + ' deep' : '', how.replace(/ \(\d+ base\)$/, ''), inserts, R.isDouble(u) ? 'two sinks' : '', faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit)]);
+      return card((q.unit + 1) + '. ' + name, [fmt(q.u1 - q.u0) + ' wide', u.depth && R.hasDepth(st, u) ? fmt(u.depth) + ' deep' : '', how.replace(/ \(\d+ base\)$/, ''), inserts, R.isDouble(u) ? 'two sinks' : '', faucet, u.panel && (u.kind === K.dishwasher || u.kind === K.fridge) ? 'with a cabinet front' : '', over(kind, u, q.unit), light]);
     });
     ['L', 'R'].forEach(side => {
       const c = st['corner' + side];
@@ -9547,9 +9558,9 @@ function bdSendToSelections(base, token, toApp) {
 
     /** One mirror and one light for two sinks side by side, or one for each: [mirrors, lights], null where there's no choice. Asked under a sink's mirror and with the whole room. */
     function overSinks() {
-      const st = set().walls[0], sinks = !room.vanity ? 0 : Math.max(...set().walls.map(x => x.units.reduce((t, u) => t + (u.above === A.mirror ? (R.isDouble(u) ? 2 : 1) : 0), 0)));   // on one wall
-      return [sinks > 1 && st.mirrorStyle !== 3 ? b.label('Mirrors over two sinks', b.choose(['One over each sink', 'One large mirror'], st.oneMirror ? 1 : 0, i => all('oneMirror', i === 1))) : null,
-        sinks > 1 && (st.lightStyle === 1 || st.lightStyle === 2) ? b.label('Lights over two sinks', b.choose(['One over each sink', 'One in the middle'], st.oneLight ? 1 : 0, i => all('oneLight', i === 1))) : null];
+      const st = set().walls[0], most = has => (!room.vanity ? 0 : Math.max(...set().walls.map(x => x.units.reduce((t, u) => t + (has(u) ? (R.isDouble(u) ? 2 : 1) : 0), 0))));   // on one wall
+      return [most(u => u.above === A.mirror) > 1 && st.mirrorStyle !== 3 ? b.label('Mirrors over two sinks', b.choose(['One over each sink', 'One large mirror'], st.oneMirror ? 1 : 0, i => all('oneMirror', i === 1))) : null,
+        most(R.hasLight) > 1 && (st.lightStyle === 1 || st.lightStyle === 2) ? b.label('Lights over two sinks', b.choose(['One over each sink', 'One in the middle'], st.oneLight ? 1 : 0, i => all('oneLight', i === 1))) : null];
     }
 
     // ---- the row of buttons
@@ -9619,13 +9630,28 @@ function bdSendToSelections(base, token, toApp) {
         u.kind === K.vanity ? hint((u.faucet === R.FAUCET_INCLUDED ? 'One piece, with its own finish, top, sink and faucet.' : 'One piece, with its own finish, top and sink.') + ' It needs no fillers at the ends.') : null,
         u.kind === K.vanity && R.onlyVanities(st) ? grid(b.label('On this wall', b.choose(['Centered', 'At the left', 'At the right', 'At a set distance'], st.align, i => { if (i === 3) { R.toSpots(st, lay()); k.sel = st.units.indexOf(u); } else st.align = i; })),
           b.label('From the left end of the wall', b.length('at' + b.w() + '.' + at, slot ? slot.u0 : 0, 0, Math.max(st.length - wide, 0), x => { if (st.align !== 3) { R.toSpots(st, lay()); k.sel = st.units.indexOf(u); } u.at = x; }))) : null,
-        above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = above[i].id === A.tv ? R.tvBeside(st, at) : 2; u.above = above[i].id; })),
+        above.length ? grid(b.label('Above it', b.choose(above.map(x => x.name), above.indexOf(now), i => { if ((above[i].layouts || []).join() !== (now.layouts || []).join()) u.upperLayout = above[i].id === A.tv ? R.tvBeside(st, at) : 2; u.above = above[i].id; if (!C.vanityLights) u.light = u.above === A.mirror; })),
           now && u.above === A.hood && !free && (now.layouts || []).length ? hoodPick(now.layouts, st, u.upperLayout, u.hoodProduct, (n, p) => { u.upperLayout = n; u.hoodProduct = p; }) : now && !cabinet && u.kind !== K.fridge && !free && (now.layouts || []).length ? b.label(now.name, b.choose(now.layouts, Math.min(u.upperLayout, now.layouts.length) - 1, i => { if (u.above === A.tv) R.setTv(st, at, i + 1); else u.upperLayout = i + 1; })) : null) : null,
         u.above === A.tv ? hint('Units side by side with a TV over them share one, centered over them.') : null,
-        u.above === A.mirror && !st.separateUppers && overSinks().some(Boolean) ? grid(...overSinks()) : null,
+        u.kind === K.vanity && C.vanityLights && !st.separateUppers ? grid(...overVanity(u)) : null,
+        (u.above === A.mirror || R.hasLight(u)) && !st.separateUppers && overSinks().some(Boolean) ? grid(...overSinks()) : null,
         cabinet && !free ? uppersPictured(u.upperLayout, i => { u.upperLayout = i; }) : null,
         st.separateUppers && !free && over.length > 1 && u.kind !== K.fridge ? hint('What hangs above is set under Uppers.') : null];
     }
+
+    /** A complete vanity's mirror and its light, each there or not on its own. Their kinds are the whole room's. */
+    function overVanity(u) {
+      const st = set().walls[0], lit = R.hasLight(u) && st.lightStyle > 0, lights = fixtures(st);
+      return [u.above === A.mirror && (C.mirrors || []).length ? b.label('Mirror (the same all over the room)', b.choose(C.mirrors, st.mirrorStyle - 1, i => all('mirrorStyle', i + 1))) : null,
+        (u.above === A.mirror || u.above === A.none) && (C.lights || []).length ? b.label('Light', b.choose(C.lights, lit ? st.lightStyle : 0, i => {
+          if (i && !st.lightStyle) set().walls.forEach(w => w.units.forEach(x => { if (x.kind === K.vanity) x.light = false; }));   // the room had none: only this one gets one
+          u.light = i > 0;
+          if (i) all('lightStyle', i);
+        })) : null,
+        lit && lights.length ? fixturePick(st, lights) : null];
+    }
+    const fixtures = st => (C.fixtures || []).concat(st.fixture && !(C.fixtures || []).includes(st.fixture) ? [st.fixture] : []);   // one no longer offered stays
+    const fixturePick = (st, lights) => b.label('Light fixture', b.choose(['Not chosen yet'].concat(lights), st.fixture ? lights.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? lights[i - 1] : '')));
 
     /** The hoods: the library's own kinds, then the product ones. */
     function hoodPick(kinds, st, layout, product, to) {
@@ -9756,7 +9782,7 @@ function bdSendToSelections(base, token, toApp) {
     function whole() {
       const st = set().walls[0], pick = (text, list, at, to) => ((list || []).length ? b.label(text, b.choose(list, at, to)) : null), counters = set().walls.length && !(room.builtin && set().walls[0].room === 'mudroom' && !b.lays().some(l => l.counters.length));
       const shared = overSinks();
-      const lights = (C.fixtures || []).concat(st.fixture && !(C.fixtures || []).includes(st.fixture) ? [st.fixture] : []);   // one no longer offered stays
+      const lights = fixtures(st);
       const seats = room.builtin && room.kinds.includes(K.bench);   // a pantry has nothing to sit on or pull out
       const inches = v => fmt(v), details = el('details', { class: 'ddetails', open: k.details, ontoggle: e => { k.details = e.target.open; } }, el('summary', null, 'How it\'s built'),
         grid(pick('Doors sit', C.constructions, st.construction - 1, i => all('construction', i + 1)), b.label('Filler at side walls', valued([0, 1.5, 3], st.wallFiller, v => (v ? inches(v) : 'None'), v => all('wallFiller', v)))),
@@ -9779,7 +9805,7 @@ function bdSendToSelections(base, token, toApp) {
           shared[0],
           room.vanity ? pick('Lights', C.lights, st.lightStyle, i => all('lightStyle', i)) : null,
           shared[1],
-          room.vanity && st.lightStyle && lights.length ? b.label('Light fixture', b.choose(['Not chosen yet'].concat(lights), st.fixture ? lights.indexOf(st.fixture) + 1 : 0, i => all('fixture', i ? lights[i - 1] : ''))) : null,
+          room.vanity && st.lightStyle && lights.length ? fixturePick(st, lights) : null,
           room.vanity ? pick('Towels', C.towels, st.towel, i => all('towel', i)) : null, room.vanity && st.towel ? b.label('Towels go', b.choose(['At the left end', 'At the right end'], st.towelRight ? 1 : 0, i => all('towelRight', i === 1))) : null),
         seats ? b.check('Show boards, racks and rods pulled out', st.showOpen, on => all('showOpen', on)) : null,
         b.check('Crown moulding', st.crown, on => all('crown', on)), st.crown ? grid(b.label('Crown', named(profiles('Cove & Crown', st.crownProfile), st.crownProfile, t => t, v => all('crownProfile', v)))) : null,
@@ -14531,7 +14557,7 @@ function bdSendToSelections(base, token, toApp) {
         (team || p.canDesign) && 'Cafe and ZLINE appliances come in several finishes. Pick one on any of them and every Cafe and ZLINE appliance in the room changes with it.',
         (team || p.canDesign) && 'Ruvati workstation sinks can show what lies in them: a cutting board, colander, drying rack, mixing bowl board, or everything the sink comes with. Pick the sink under Model, then choose under Inserts. A note tells you when the cabinet is too narrow for the sink.',
         (team || p.canDesign) && 'For a trash pull-out, choose it under What it is. It comes with a drawer on top; Doors and drawers has one without.',
-        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top and sink. Its faucet can come with it, be left off, or be one you pick, with the same choices as a sink base. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and mirrors and lights go above. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
+        (team || p.canDesign) && 'In a bathroom or powder room, a Complete vanity is one piece with its top and sink. Its faucet can come with it, be left off, or be one you pick, with the same choices as a sink base. Pick a style and size. It\'s centered on the wall unless you set how far it goes from the left end, and its mirror and its light go above as two items: have both, either one or neither. A toilet on the same wall shows with the 30" it needs. For two sinks, choose one large mirror or one light under Above it.',
         (team || p.canDesign) && 'A built-in can be a wet bar, bookcase, desk or entertainment center. Above a base cabinet, pick a bookcase that stands on the counter, or a TV. Units side by side set to a TV share one, centered over them.',
         (team || p.canDesign) && 'For a basement bar, add an island or a peninsula to a built-in. It can have seating or a raised bar at the back, and a sink or an undercounter refrigerator. An island has its own depth, so the wall behind it can stay shallow.',
         (team || p.canDesign) && 'When a room has more than one design, such as a kitchen and a wet bar in one open room, each has its own name after the room\'s. The name is set in Revit.',
