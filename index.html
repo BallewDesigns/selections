@@ -960,6 +960,7 @@
   .bidmine { border-top: 1px solid var(--line); padding-top: 14px; }
   .bidscope h3, .bidgroup h3, .bidprices h3 { font: 600 13px/1.4 var(--sans); color: var(--muted); margin: 18px 0 4px; }
   .bidscope details { border-top: 1px solid var(--line); } .bidscope summary { padding: 10px 2px; min-height: 44px; cursor: pointer; font-weight: 500; } .bidscope .chip { margin-left: 8px; } .bidscope ul { margin: 0 0 12px; padding-left: 22px; color: var(--soft-ink); font-size: 15px; }
+  .rfiq { font: 500 18px/1.4 var(--serif); margin: 4px 0 10px; } .rfi { margin: 12px 0; } .rfia { border-left: 3px solid var(--line); padding-left: 14px; margin: 0 0 10px; } .rfia p { margin: 2px 0 0; }
   .bidhead { font: 600 15px/1.4 var(--sans); margin: 20px 0 0; }
   .bidtwo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
   .bidprice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); } .bidprice .grow { flex: 1 1 150px; } .bidprice .cash { width: 130px; margin: 0; text-align: right; } .bidprice label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; } .bidprice label input { width: auto; margin: 0; }
@@ -987,7 +988,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-7e6792972e.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-8071e8c379.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -4570,7 +4571,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   // The project's main screens, always one tap apart.
-  const NAV_VIEWS = /^(rooms|bidding|looks|concepts|planset|documents|moods|packages|schedule|vendors|specs|lumber)$/;
+  const NAV_VIEWS = /^(rooms|bidding|rfis|looks|concepts|planset|documents|moods|packages|schedule|vendors|specs|lumber)$/;
   function navBar(view) {
     if (earlyOnly() || (view === 'rooms' && designFirst()) || (bidder() && !(state.project.bid || {}).lines)) return null;   // the designs are the whole page
     const items = [['rooms', 'Overview'], ['packages', 'Packages']];
@@ -4584,6 +4585,7 @@ function bdSendToSelections(base, token, toApp) {
     if (vendorLines().length || state.role === 'team') items.push(['vendors', looking() ? 'Suppliers' : 'Where to shop']);
     if (lumber()) items.push(['lumber', 'Lumber']);
     if (bids() && bids().stage) items.push(['bidding', 'Bidding']);
+    if (bidder()) items.splice(1, 0, ['rfis', 'RFIs']);
     const bar = el('nav', { class: 'nav', 'aria-label': 'This project' }, items.map(([to, text]) =>
       el('button', { type: 'button', 'aria-current': to === view ? 'page' : null, onclick: () => navTo(to) }, text)));
     requestAnimationFrame(() => { const on = bar.querySelector('[aria-current]'); if (on) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 40); });
@@ -4598,7 +4600,7 @@ function bdSendToSelections(base, token, toApp) {
   }
 
   /** Forms and short notes keep a readable width on a computer; everything else uses the wider page. */
-  const NARROW = /^(docedit|bidsetup|bidsend|bidding|bidone|lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
+  const NARROW = /^(docedit|rfis|bidsetup|bidsend|bidding|bidone|lookedit|lookparts|lookbook|conceptedit|loading|error|link|form|combine|acrossname|sent|handed|share|people|features|help|mymail|tell|planpin|install|appinstall|phase|leads|import|vendoredit|walksetup|specedit)$/;
 
   /** The builder's link: everything to look at, nothing to change but questions on the plans. (The server refuses changes too.) */
   function looking() { return state.role === 'builder' || state.role === 'bidder'; }
@@ -4653,6 +4655,7 @@ function bdSendToSelections(base, token, toApp) {
       case 'bidding': return renderBidding(main);
       case 'bidsetup': return renderBidSetup(main, v);
       case 'bidsend': return renderBidSend(main, v);
+      case 'rfis': return renderRfis(main, v);
       case 'bidone': return renderBidOne(main, v);
       case 'bidcompare': return renderBidCompare(main);
       case 'docedit': return renderDocEdit(main, v);
@@ -14481,6 +14484,7 @@ function bdSendToSelections(base, token, toApp) {
       ['Getting started', ['Your link is your way in, for this project only. There\'s no password, so keep it private.', 'The due date, who to ask, and everything you need to price the house are on this page.', 'If Ballew Designs sends an update, it\'s in a box at the top. Tap Refresh to be sure you have the latest.']],
       ['Plans and documents', ['Tap Open the plans, then a sheet. Use + and − to zoom, and Prev and Next to go through them.', 'Download the PDF to print the set or do your takeoff in your own program.', 'Anything else that goes with the bid, such as engineering, is under Documents.']],
       ['Selections', ['Selected means it\'s decided. Preliminary is what the design is based on, and may still change. Where nothing is picked yet, price what you\'d expect and say what you assumed.', 'Under Lists to keep, Excel saves every item with its quantity. Quantities come from the model, without waste, so check them against the drawings.']],
+      ['Asking a question (RFI)', ['Tap RFIs, write your question and send it. Only Ballew Designs sees it until it\'s answered.', 'Then every builder on the project sees the question and the answer. Nobody is told who asked, so leave your company\'s name out of it.', 'Look there again before you send your bid. New answers are marked.']],
       ['Your bid', ['Tap Download the bid form. It\'s a PDF you can type in, with a line for each trade in this house.', 'Give one price for each line, or tick Not included. Save the file.', 'Tap Send your bid and choose the file. The prices are read from it, so you only check them.', 'Your own proposal works too: choose its PDF and type the total.', 'You can send a newer bid until bidding closes. Only Ballew Designs sees what you send.']]
     ];
     if (earlyOnly() && !team) return [
@@ -14558,7 +14562,7 @@ function bdSendToSelections(base, token, toApp) {
       (team || vendorLines().length > 0) && [looking() ? 'Suppliers' : 'Where to shop', ['Lists the showrooms and suppliers for this project, with who to ask for and their phone numbers.']],
       has('schedule') && !looking() && ['Schedule', ['Shows when each pick is due, so nothing holds up the builder.']],
       team && ['Getting bids from builders', ['Bidding is off until you need it. Open the project and tap “Turn on bidding” on the Overview. It has its own page from then on, and can be turned off at the bottom of it. Nothing is deleted.', 'The list to price is made from what\'s in the design. Tick, reword or add lines, set the due date, and choose which selections, documents and pictures go with it.', '“See what builders will see” shows their page before anything goes out. Then tap “Send it out for bid”.', 'Add each builder there, and copy their link or email them. Each has their own, and never sees who else is bidding. Owners don\'t see any of it.',
-        'They download the bid form, fill it in and send it back, or send their own PDF. For one that came by email, tap “Add theirs”.', '“Compare them side by side” shows every price on every line, and what each one left out. Excel keeps a copy.', 'They keep pricing what you sent, even while you go on designing. If something matters to the price, say what changed and send an update.', '“Choose” makes that builder\'s link the project\'s builder link. The others say that bidding has ended. You can undo it.']],
+        'They download the bid form, fill it in and send it back, or send their own PDF. For one that came by email, tap “Add theirs”.', 'Under RFIs, builders ask questions. Once you answer one, every builder sees the question and the answer, without who asked. Take out anything that gives it away first. Tick the box to email it to them too.', '“Compare them side by side” shows every price on every line, and what each one left out. Excel keeps a copy.', 'They keep pricing what you sent, even while you go on designing. If something matters to the price, say what changed and send an update.', '“Choose” makes that builder\'s link the project\'s builder link. The others say that bidding has ended. You can undo it.']],
       team && ['Setting up a project', ['In Revit, run Ballew Studio Sync. The project then shows up here.', 'Open the project and tap Links to make a link for each owner and builder.', 'Under Links, “What owners and builders see” turns parts of the page on or off.',
         '“See what they see” opens the page exactly as that person gets it.', 'To send drawings, tick “Send plan set to the builder” in Ballew Studio Sync. The set before it is kept for comparing.']],
       team && ['Running Ballew Studio Sync', ['Save your model first. If Enscape is open, close it before you start: it can crash Revit while a sync runs.',
@@ -14919,6 +14923,7 @@ function bdSendToSelections(base, token, toApp) {
     const left = el('div', { class: 'homemain' }), side = el('aside', { class: 'homeside' });
     const plans = planBand();
     if (plans) main.appendChild(plans);
+    main.appendChild(rfiCard());
     main.appendChild(el('div', { class: 'home' }, left, side));
     if (info.intro) left.append(el('h2', { class: 'section' }, 'Notes from Ballew Designs'), el('p', { class: 'pre' }, info.intro));
     if (info.owner) left.append(el('h2', { class: 'section' }, 'Not part of this bid'), el('p', { class: 'pre' }, info.owner));
@@ -15031,18 +15036,119 @@ function bdSendToSelections(base, token, toApp) {
     if (v.file) draw();
   }
 
+  // ── questions (RFIs), for both sides ──
+
+  function rfis() { return (bidder() ? (state.project.bid || {}).rfis : (bids() || {}).rfis) || []; }
+  function rfiAt(r) { return r.changedAt || r.answeredAt || ''; }
+  const rfiSeen = () => 'bd-rfis:' + state.project.folderId;
+  /** Answers since this builder last looked at them, on this device. */
+  function rfiNews() {
+    let seen = '';
+    try { seen = localStorage.getItem(rfiSeen()) || ''; } catch (e) { /* private mode */ }
+    return state.preview ? [] : rfis().filter(r => r.n && rfiAt(r) > seen).map(r => r.id);
+  }
+  function rfiCard() {
+    const all = rfis(), done = all.filter(r => r.n).length, wait = all.length - done, news = bidder() ? rfiNews().length : 0;
+    const about = bidder() ? (all.length ? [done ? done + ' answered' : '', wait ? wait + ' of yours waiting for an answer' : ''].filter(Boolean).join(', ') + '.' : 'Ask about anything that isn\'t clear. Answers show here for every builder.')
+      : all.length ? [wait ? wait + ' to answer' : '', done ? done + ' answered' : ''].filter(Boolean).join(', ') + '.' : 'No questions from the builders yet.';
+    return el('button', { class: 'card sched', type: 'button', style: 'margin:12px 0', onclick: () => go({ view: 'rfis' }) }, cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'RFIs'), el('div', { class: 'meta' }, about)),
+      news ? el('span', { class: 'chip sent' }, news + ' new') : !bidder() && wait ? el('span', { class: 'chip sent' }, 'Needs an answer') : null, el('span', { class: 'chev' }, '›'));
+  }
+
+  function renderRfis(main, v) {
+    const project = state.project, team = state.role === 'team', b = team ? bids() : project.bid;
+    if (!b || b.broken || (team ? !b.stage || !b.issued.length : !bidder() || !b.lines)) { back(); return; }
+    setHeader('RFIs', projectTitle());
+    if (!team) visitingBanner(main);
+    const all = rfis(), wait = all.filter(r => !r.n), done = all.filter(r => r.n).sort((x, y) => y.n - x.n), open = team ? /^(out|closed)$/.test(b.stage) : b.stage === 'out' && !state.preview;
+    if (!team && !state.preview) {
+      v.news = v.news || rfiNews();
+      try { localStorage.setItem(rfiSeen(), all.reduce((m, r) => (rfiAt(r) > m ? rfiAt(r) : m), localStorage.getItem(rfiSeen()) || '')); } catch (e) { /* private mode: they stay marked as new */ }
+    }
+    const again = () => { if (state.project !== project || current() !== v) return; const y = window.scrollY; render(); window.scrollTo(0, y); };
+    const keep = r => { if (team) b.rfis = r.rfis; else b.rfis = r; };
+    const words = (r, asked) => [el('div', { class: 'eyebrow' }, [r.n ? 'RFI ' + r.n : 'Waiting for an answer', r.about].filter(Boolean).join(' · ')), el('p', { class: 'pre rfiq' }, asked ? r.asked : r.q || r.asked)];
+    main.appendChild(el('p', { class: 'hint' }, team ? 'A question is between that builder and your team until you answer it. Then every builder on this project sees the question and the answer, never who asked.'
+      : 'Once a question is answered, every builder on this project sees the question and the answer. Nobody is told who asked, so leave your company\'s name out of it.'));
+
+    /** The team's form: an answer to r, a change to one, or (no r) a question of their own. */
+    const answer = (r, box) => {
+      const q = el('textarea', { rows: 3, maxlength: 2000 }), a = el('textarea', { rows: 4, maxlength: 4000 }), mail = el('input', { type: 'checkbox' }), problem = el('div'), warn = el('div', { class: 'meta urgent' });
+      q.value = r ? r.q || r.asked : '';
+      a.value = (r && r.a) || '';
+      const look = () => { const name = r && r.name ? r.name.toLowerCase() : '', first = name.split(/\s+/)[0], text = (q.value + ' ' + a.value).toLowerCase(); warn.textContent = name && (text.includes(name) || (first.length > 3 && new RegExp('\\b' + first.replace(/[^a-z0-9]/g, '.') + '\\b').test(text))) ? 'This may say who asked. Take “' + r.name + '” out so the other builders can\'t tell.' : ''; };
+      [q, a].forEach(i => i.addEventListener('input', () => { state.typed = true; look(); }));
+      const send = el('button', { class: 'btn primary', type: 'submit' }, r && r.n ? 'Save the change' : 'Send to every builder');
+      box.replaceChildren(el('form', { class: 'panel', onsubmit: e => {
+        e.preventDefault();
+        problem.replaceChildren();
+        const empty = [q, a].find(i => !i.value.trim());
+        if (empty) { empty.focus(); problem.replaceChildren(el('div', { class: 'error' }, empty === q ? 'Write the question first.' : 'Write the answer first.')); return; }
+        send.disabled = true;
+        call('apiAnswerRfi', BOOT.token, project.folderId, r ? r.id : '', q.value.trim(), a.value.trim(), mail.checked, r ? r.stamp || '' : '').then(x => {
+          keep(x);
+          state.typed = false;
+          toast('Every builder can see it now.' + (mail.checked ? (x.told ? ' ' + x.told + (x.told === 1 ? ' builder gets' : ' builders get') + ' an email within 15 minutes.' : ' No emails went: no builder here gets them.') : ''));
+          again();
+        }).catch(err => { send.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
+      } }, r && !r.n ? el('div', { class: 'eyebrow' }, 'From ' + r.name + ', ' + whenText(r.at) + (r.about ? ' · ' + r.about : '')) : null,
+        fieldRow('Question, as every builder sees it', q), warn, fieldRow('Answer', a), el('label', { class: 'fav' }, mail, el('span', null, 'Also email it to the builders', el('span', { class: 'meta', style: 'display:block' }, 'Each gets their own email. Only builders with an email on their link.'))), problem,
+        el('div', { class: 'bannerbtns', style: 'margin-top:12px' }, send, el('button', { class: 'btn ghost', type: 'button', onclick: () => { state.typed = false; again(); } }, 'Cancel'))));
+      look();
+      (r ? a : q).focus();
+    };
+
+    if (!team && open) {
+      const q = el('textarea', { rows: 3, maxlength: 2000, placeholder: 'e.g. Is the pantry shelving painted or stained?' }), on = el('select', null, el('option', { value: '' }, 'Anything else'), BDBid.byDivision(b.lines).map(d => el('optgroup', { label: d.name }, d.lines.map(l => el('option', { value: l.id }, l.name))))), problem = el('div');
+      q.addEventListener('input', () => { state.typed = true; });
+      const send = el('button', { class: 'btn primary', type: 'submit' }, 'Send the question');
+      main.appendChild(el('form', { class: 'panel', onsubmit: e => {
+        e.preventDefault();
+        problem.replaceChildren();
+        if (!q.value.trim()) { q.focus(); problem.replaceChildren(el('div', { class: 'error' }, 'Write your question first.')); return; }
+        send.disabled = true;
+        call('apiAskRfi', BOOT.token, project.folderId, q.value.trim(), on.value).then(r => { keep(r); state.typed = false; toast('Sent to Ballew Designs.'); again(); })
+          .catch(err => { send.disabled = false; problem.replaceChildren(el('div', { class: 'error' }, errorText(err))); });
+      } }, fieldRow('Your question', q), fieldRow('What it\'s about', on), problem, send));
+    } else if (!team && b.stage === 'closed') main.appendChild(el('div', { class: 'banner' }, 'Bidding has closed, so there are no new questions. Contact Ballew Designs if something still isn\'t clear.'));
+
+    const remove = r => el('button', { class: 'btn ghost danger', type: 'button', onclick: e => {
+      const button = e.currentTarget;
+      if (!confirm(r.n ? 'Delete RFI ' + r.n + '? Every builder stops seeing it.' : 'Delete this question? ' + r.name + ' stops seeing it too.')) return;
+      button.disabled = true;
+      call('apiDeleteRfi', BOOT.token, project.folderId, r.id).then(x => { keep(x); toast('Deleted.'); again(); }).catch(err => { button.disabled = false; toast(errorText(err)); });
+    } }, 'Delete');
+    if (team) {
+      if (wait.length) main.appendChild(el('h2', null, 'To answer'));
+      wait.forEach(r => { const box = el('div', { class: 'rfi' }); box.appendChild(el('section', { class: 'panel' }, el('div', { class: 'eyebrow' }, 'From ' + r.name + ', ' + whenText(r.at) + (r.about ? ' · ' + r.about : '')), el('p', { class: 'pre rfiq' }, r.asked),
+        el('div', { class: 'bannerbtns' }, open ? el('button', { class: 'btn primary', type: 'button', onclick: () => answer(r, box) }, 'Answer it') : null, remove(r)))); main.appendChild(box); });
+      if (open) { const box = el('div'); box.appendChild(el('button', { class: 'btn secondary', type: 'button', style: 'margin-top:12px', onclick: () => answer(null, box) }, 'Add a question and answer yourself')); main.appendChild(box); }
+    } else if (wait.length) main.append(el('h2', null, 'Yours, waiting for an answer'), ...wait.map(r => el('section', { class: 'panel rfi' }, el('div', { class: 'eyebrow' }, ['Sent ' + whenText(r.at), r.about].filter(Boolean).join(' · ')), el('p', { class: 'pre rfiq' }, r.q))));
+    main.appendChild(el('h2', null, 'Answered'));
+    if (!done.length) main.appendChild(el('p', { class: 'hint' }, 'Nothing yet.'));
+    done.forEach(r => {
+      const box = el('div', { class: 'rfi' });
+      box.appendChild(el('section', { class: 'panel' }, words(r), el('div', { class: 'rfia' }, el('div', { class: 'eyebrow' }, 'Answer'), el('p', { class: 'pre' }, r.a)),
+        el('div', { class: 'meta' }, (r.changedAt ? 'Answer changed ' + whenText(r.changedAt) : 'Answered ' + whenText(r.answeredAt)) + (team ? ' by ' + r.by + (r.name ? '. Asked by ' + r.name + ', which builders don\'t see.' : '. Added by your team.') : r.mine ? '. You asked this.' : '.')),
+        !team && (v.news || []).includes(r.id) ? el('span', { class: 'chip sent' }, 'New') : null,
+        team ? el('div', { class: 'bannerbtns' }, open ? el('button', { class: 'btn ghost', type: 'button', onclick: () => answer(r, box) }, 'Change it') : null, remove(r)) : null));
+      main.appendChild(box);
+    });
+  }
+
   // ── the team's side ──
 
   function bidCard() {
     const b = bids();
     if (!b) return null;
-    if (b.broken) return el('div', { class: 'card' }, cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Bidding'), el('div', { class: 'meta urgent' }, 'The bids file in Google Drive can\'t be read. Restore an earlier version of bids.json, in Selections, _Web.')));
+    if (b.broken) return el('div', { class: 'card' }, cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Bidding'), el('div', { class: 'meta urgent' }, 'The bids file in Google Drive can\'t be read. Restore an earlier version of bids.json or rfis.json, in Selections, _Web.')));
     if (!b.stage) return null;   // off: see bidSwitch
     const full = !early() || state.project.stage.full, n = Object.keys(b.bids).filter(k => b.bids[k].length).length, info = (b.sent && b.sent.info) || {};
     const about = !full ? 'Run a full Ballew Studio Sync first, so there\'s a list to price.' : b.stage === 'chosen' ? (b.names[b.chosen] || 'A builder') + ' was chosen.'
       : b.stage === 'out' || b.stage === 'closed' ? (n ? n + (n === 1 ? ' bid in' : ' bids in') : 'No bids yet') + (b.stage === 'closed' ? '. Closed to new bids.' : bidPast(info) ? '. They were due ' + friendlyDate(info.due) + '.' : ', due ' + friendlyDate(info.due) + '.')
         : b.stage === 'setup' ? 'Started, and not sent to builders yet.' : 'Share the plans and preliminary selections with several builders, and compare their prices.';
-    const words = [cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Bidding'), el('div', { class: 'meta' }, about)), BID_STAGES[b.stage] ? el('span', { class: 'chip ' + BID_STAGES[b.stage][1] }, BID_STAGES[b.stage][0]) : null];
+    const ask = b.stage === 'out' || b.stage === 'closed' ? rfis().filter(r => !r.n).length : 0;
+    const words = [cardIcon('file'), el('div', { class: 'grow' }, el('div', { class: 'title' }, 'Bidding'), el('div', { class: 'meta' }, about), ask ? el('div', { class: 'meta urgent' }, ask + (ask === 1 ? ' RFI to answer' : ' RFIs to answer')) : null), BID_STAGES[b.stage] ? el('span', { class: 'chip ' + BID_STAGES[b.stage][1] }, BID_STAGES[b.stage][0]) : null];
     return full ? el('button', { class: 'card sched', type: 'button', onclick: () => go({ view: 'bidding' }) }, words, el('span', { class: 'chev' }, '›')) : el('div', { class: 'card sched' }, words);
   }
 
@@ -15137,6 +15243,8 @@ function bdSendToSelections(base, token, toApp) {
         if (!note.value.trim()) { note.focus(); toast('Say what changed first.'); return; }
         if (confirm('Send this to every builder as update ' + (b.rev + 1) + '? Bids already in are marked as from before it.')) { state.typed = false; act(e.currentTarget, call('apiIssueBid', BOOT.token, project.folderId, note.value.trim(), b.stamp), 'Update ' + (b.rev + 1) + ' is out.'); }
       } }, 'Send update ' + (b.rev + 1))));
+
+    if (sent) main.append(el('h2', { style: 'margin-top:28px' }, 'Questions from the builders'), rfiCard());
 
     // 2: what came back
     const table = el('div'), latest = bidLatest(b);
@@ -15309,6 +15417,7 @@ function bdSendToSelections(base, token, toApp) {
     vendors: ['showroom change', 'showroom changes', 'Changed the showrooms'], cover: ['cover picture', 'cover pictures', 'Changed the cover picture'],
     asked: ['plan question or reply', 'plan questions and replies', 'Wrote on the plans'], devasked: ['electrical question or reply', 'electrical questions and replies', 'Wrote on the electrical plan'], devsettled: ['electrical question settled', 'electrical questions settled', 'Settled an electrical question'], settled: ['plan question settled', 'plan questions settled', 'Settled a plan question'],
     looked: ['look chosen', 'looks chosen', 'Chose the look'], lookset: ['change to the looks', 'changes to the looks', 'Looks:'], concept: ['design option', 'design options', 'Design option:'], favored: ['favorite', 'favorites', 'Marked as favorite'],
+    rfi: ['RFI', 'RFIs', 'Asked:'], rfiset: ['RFI answer', 'RFI answers', 'RFI answers:'],
     bidout: ['bidding change', 'bidding changes', 'Bidding:'], bid: ['bid', 'bids', 'Bid from'], unbid: ['bid deleted', 'bids deleted', 'Deleted a bid from'], bidpick: ['builder chosen', 'builders chosen', 'Choosing a builder:'],
     told: ['message emailed', 'messages emailed', 'Emailed'],
     features: ['change to what links show', 'changes to what links show', 'Changed what links show'],
