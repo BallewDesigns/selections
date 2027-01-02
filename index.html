@@ -685,6 +685,8 @@
   .btn.vbtn { width: auto; padding: 8px 12px; font-size: 14px; background: #f1eee8; color: var(--brand); border: 1px solid #d6cec0; text-decoration: none; }
   .seeat { margin: -4px 0 12px; font-size: 14px; }
   .btn.ghost.linkbtn { padding: 0; font-size: 14px; font-weight: 600; width: auto; }
+  .revitname { color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: -4px 0 10px; }
+  .revitname span { min-width: 0; overflow-wrap: anywhere; }
   details.cats summary { cursor: pointer; font-size: 14px; color: var(--brand); padding: 6px 0; }
   .catgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; padding: 4px 0 8px; }
   .catpick { font-size: 14px; font-weight: normal; margin: 0; display: flex; align-items: center; gap: 6px; color: var(--ink); }
@@ -988,7 +990,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-128e025766.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-65e15c976e.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3538,7 +3540,7 @@ window.BDBid = (() => {
     { id: 'other', div: '99', name: 'Other items', pkg: ['Miscellaneous'], scope: ['As listed'] }
   ];
 
-  const plainLabel = s => String(s.label || '').replace(/ ×\d+$/, '').trim();
+  const plainLabel = s => String(s.label || '').replace(/ ×\d+$/, '').replace(/ \(\d+ cabinets\)$/, ' cabinets').trim();
   const amount = (n, unit) => { const q = unit === 'EA' || n >= 100 ? Math.round(n) : Math.round(n * 10) / 10; return q ? q.toLocaleString('en-US') + (unit && unit !== 'EA' ? ' ' + unit : '') : ''; };
 
   /** "Floor — Hex tile, 245 SF": the same things added up, the largest groups first, and how many kinds were left out. */
@@ -7777,7 +7779,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!found.get(s)) found.set(s, own);
     });
     const fresh = newItemsPending(room.name).map(o => ({ o: o, piece: claim(p => p.id === 'new:' + o.id) }));
-    items.forEach(s => { if (!found.get(s)) found.set(s, claim(p => isItem(p) && plain(p.label) === plain(noPrices(s.label)))); });
+    items.forEach(s => { if (!found.get(s)) found.set(s, claim(p => isItem(p) && (plain(p.label) === plain(noPrices(s.label)) || (!!s.model && plain(p.label) === plain(noPrices(s.model)))))); });
 
     items.forEach(s => {
       const piece = found.get(s), from = followsHouse(s) ? houseOf(s) : s;   // a whole-house pick's options are on the whole-house item
@@ -7791,7 +7793,7 @@ function bdSendToSelections(base, token, toApp) {
       const paint = o ? optionPaint(o) : itemPaint(from), about = paint && !o ? 'SW ' + paint.code + ' ' + [paint.name, paint.sheen].filter(Boolean).join(', ') : '';
       cards.push({
         id: piece ? piece.id : 'item:' + ((s.keys || [])[0] || s.id), piece: piece, type: tried >= 0 ? 'option' : 'selection', ref: tried >= 0 ? o.id : s.id,
-        label: noPrices(paint || itemPaint(s) ? itemName(s).replace(/ — SW \d{4}.*$/, ' paint') : s.label), desc: noPrices(done ? selectedText(from) || (o && optionTitle(o)) || 'Decided' : o ? optionTitle(o) : about || noOptionsText()),
+        label: noPrices(paint || itemPaint(s) ? itemName(s).replace(/ — SW \d{4}.*$/, s.model ? '' : ' paint') : s.label), desc: noPrices(done ? selectedText(from) || (o && optionTitle(o)) || 'Decided' : o ? optionTitle(o) : about || noOptionsText()),
         price: moodPrice(o, s), paint: paint, sel: PAINTED.test(s.package) && !done ? from.id : '',
         status: moodStatus(from), image: (o && o.image) || '', color: (paint && paint.hex) || (piece && piece.color) || '', round: s.package === 'Paint', options: options, at: at
       });
@@ -8674,15 +8676,15 @@ function bdSendToSelections(base, token, toApp) {
     const picks = everyItem().filter(x => !x.room.spec)   // the exterior picks are on their own sheet, with sizes
       .sort((a, b) => rank(a.s.package) - rank(b.s.package) || String(a.s.package).localeCompare(String(b.s.package)));
     const sheets = [{
-      name: 'Selections', notes: bidder() ? ['For pricing. Preliminary products are what the design is based on and may still change. Where nothing is picked yet, a product named under Item is only a stand-in from the model.', 'Quantities are from the model, without waste. Check them against the drawings.'] : ['Don\'t order anything marked Not picked yet: a product named under Item is only a stand-in from the model until something is Selected.',
+      name: 'Selections', notes: bidder() ? ['For pricing. Preliminary products are what the design is based on and may still change. Where nothing is picked yet, a product named under Item or In Revit is only a stand-in from the model.', 'Quantities are from the model, without waste. Check them against the drawings.'] : ['Don\'t order anything marked Not picked yet: a product named under Item or In Revit is only a stand-in from the model until something is Selected.',
         'Quantities are from the model, without waste. Check them before ordering.'],
       cols: [{ name: 'Package', width: 20 }, { name: 'Item', width: 38 }, { name: 'Where', width: 26 }, { name: 'Status', width: 18 }, { name: 'Selected', width: 34 },
         { name: 'Manufacturer', width: 18, print: false }, { name: 'Product', width: 28, print: false }, { name: 'Finish', width: 18 }, { name: 'Size', width: 16 },
-        { name: 'Supplier', width: 18 }, { name: 'Qty', width: 8, num: true }, { name: 'Unit', width: 7 }, { name: 'Link', width: 40, print: false }],
+        { name: 'Supplier', width: 18 }, { name: 'Qty', width: 8, num: true }, { name: 'Unit', width: 7 }, { name: 'Link', width: 40, print: false }, { name: 'In Revit', width: 40, print: false }],
       rows: picks.map(({ s, room }) => {
         const d = pickDetails(s);
         return [s.package || 'Other', s.label + (s.parts ? ' (' + partsText(s) + ')' : ''), whereText(s, room), pickStatus(s), d.picked, d.manufacturer, d.product, d.finish, d.size,
-          d.supplier, s.unit === 'EA' ? Math.round(s.quantity || 0) || '' : each(s.quantity), s.unit || '', d.link];
+          d.supplier, s.unit === 'EA' ? Math.round(s.quantity || 0) || '' : each(s.quantity), s.unit || '', d.link, s.model || ''];
       })
     }];
     const lines = ['Exterior', 'Construction'].flatMap(section => specSystems(section).flatMap(sys => sys.lines));
@@ -9046,7 +9048,7 @@ function bdSendToSelections(base, token, toApp) {
   // "Light" on one side covers a pendant on the other; shower trim is sold as a faucet as often as not.
   const FIT_SAME = { Light: /^(Pendant|Chandelier|Sconce|Ceiling fan)$/, Shower: /^Faucet$/, Vanity: /^Cabinet$/ };
   function fitSame(a, b) { return a === b || !!(FIT_SAME[a] && FIT_SAME[a].test(b)) || !!(FIT_SAME[b] && FIT_SAME[b].test(a)); }
-  function fitsKind(s, kind) { const k = fitWords(s.label, true); return !!(k && kind && fitSame(k[1], kind[1])); }
+  function fitsKind(s, kind) { const k = fitWords(aboutItem(s), true); return !!(k && kind && fitSame(k[1], kind[1])); }
 
   /** The project's own package for that kind: by name, else wherever its items of that kind are. Null when it has neither. */
   function fitPackage(kind) {
@@ -9076,8 +9078,8 @@ function bdSendToSelections(base, token, toApp) {
     }
     const found = here && here.id && findSelection(here.id), s = found && found.selection;
     if (s && stage(s) !== 'done') {
-      const its = fitWords(s.label, true);   // a bare model number says nothing, and could be anything
-      const bare = !its && /^[A-Z0-9][A-Z0-9 .\/-]{4,}$/.test(s.label) && /\d/.test(s.label);
+      const its = fitWords(aboutItem(s), true);   // a bare model number says nothing, and could be anything
+      const bare = !its && /^[A-Z0-9][A-Z0-9 .\/-]{4,}$/.test(aboutItem(s)) && /\d/.test(aboutItem(s));
       if (!kind || bare || (its ? fitSame(its[1], kind[1]) : s.package === name)) { jumpToHere(here); return; }
     }
     state.stack.push({ view: 'packages' });
@@ -10107,6 +10109,7 @@ function bdSendToSelections(base, token, toApp) {
     const st = stage(selection);
 
     main.appendChild(el('div', { class: 'hint' }, [selection.package, selection.parts ? selection.parts.length + ' items in one selection' : selection.spread || qty(selection)].filter(Boolean).join(' · '), ' ', chip(selection.prelim ? 'Preliminary' : selection.status)));
+    nameLines(selection).forEach(x => main.appendChild(x));
     const allowance = estAllowance(selection);
     if (allowance) main.appendChild(allowance);
     const waitingCombine = combinePending(selection);
@@ -10126,7 +10129,7 @@ function bdSendToSelections(base, token, toApp) {
         onclick: () => go({ view: 'plan', level: room.level, room: room.name, item: selection.id })
       }, icon('map'), 'Where does this go?'));
     }
-    if (!room.house && !looking() && canShare(selection) && (/ — /.test(selection.label) || sameKind(selection).length > 1)) {
+    if (!room.house && !looking() && canShare(selection) && (/ — /.test(revitName(selection)) || sameKind(selection).length > 1)) {
       main.appendChild(el('button', {
         class: 'btn ghost planbtn acrossbtn', onclick: () => go({ view: 'across', pkg: selection.package, from: selection.id, ids: new Set([selection.id]) })
       }, icon('link'), 'Same product in other rooms…'));
@@ -10243,6 +10246,40 @@ function bdSendToSelections(base, token, toApp) {
     if (state.role === 'team' && !state.capture) main.appendChild(itemHistory(selection));
   }
 
+  /** Under an item's name: what Revit calls it (the team and the builder; it's no use to owners), and the team's Rename. */
+  function nameLines(s) {
+    const team = state.role === 'team' && !state.capture, lines = [];
+    const model = s.model && state.role !== 'owner' ? el('span', null, 'In Revit: ' + s.model) : null;
+    const can = team && !s.parts && !s.shared && !s.spec && !isAdded(s) && (s.keys || []).length;
+    if (model || can) lines.push(el('div', { class: 'meta revitname' }, model, can ? el('button', { class: 'btn ghost linkbtn', type: 'button', onclick: () => { state.naming = state.naming === s.id ? null : s.id; render(); } }, 'Rename') : null));
+    if (!can || state.naming !== s.id) return lines;
+    const input = el('input', { type: 'text', id: 'itemName', maxlength: 80, value: s.label, placeholder: 'e.g. Shower Floor Tile' });
+    const save = name => ev => saveName(s, name(), ev.currentTarget);
+    const button = el('button', { class: 'btn primary', type: 'button', onclick: save(() => input.value.trim()) }, 'Save name');
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); button.click(); } });
+    lines.push(el('div', { class: 'banner naming' }, fieldRow('Name', input),
+      el('p', { class: 'hint' }, 'Everyone with a link sees this name. Nothing changes in Revit, and it stays after a sync.'),
+      el('div', { class: 'bannerbtns' }, button, s.named ? el('button', { class: 'btn ghost', type: 'button', onclick: save(() => '') }, 'Use the automatic name') : null,
+        el('button', { class: 'btn ghost', type: 'button', onclick: () => { state.naming = null; render(); } }, 'Cancel'))));
+    setTimeout(() => { if (document.activeElement !== input && input.isConnected) { input.focus(); input.select(); } }, 0);
+    return lines;
+  }
+
+  function saveName(s, name, button) {
+    if (name === s.label) { state.naming = null; render(); return; }
+    if (!name && !s.named) { toast('Type a name first.'); return; }
+    button.disabled = true;
+    call('apiNameItem', BOOT.token, state.project.folderId, s.id, name, myName()).then(r => {
+      allRooms().forEach(room => (room.selections || []).forEach(x => {
+        const now = r.names[x.id];
+        if (now) { x.label = now.label; x.model = now.model || undefined; x.named = now.named || undefined; }
+      }));
+      state.naming = null;
+      toast(name ? 'Renamed.' : 'Back to the automatic name.');
+      render();
+    }).catch(err => { button.disabled = false; toast(errorText(err)); });
+  }
+
   /**
    * Combine ticked items in a room into one selection (ordered as one): a name, the items, and what it means.
    * Sent to the inbox; the team's are applied at the next Ballew Studio Sync, the owners' reviewed there.
@@ -10276,8 +10313,15 @@ function bdSendToSelections(base, token, toApp) {
   // The wood floor in nine rooms, picked once. The team or the owners tick which rooms' items are the same; from the next
   // Ballew Studio Sync they're one item under Whole house, and approving an option fills every room.
 
+  /** Revit's own name for an item. Its label is the plain one owners read (Names.gs): what compares or sorts out items goes by this. */
+  function revitName(s) { return s.model || s.label; }
+  /** The words that say what an item is: Revit's name, after a name the team typed. */
+  function aboutItem(s) { return s.named ? s.label + ' ' + revitName(s) : revitName(s); }
+
   /** The item without its count: 'Sconce Vanity ×2' and 'Sconce Vanity' are the same thing. */
-  function kindName(s) { return s.label.replace(/ ×\d+$/, ''); }
+  function kindName(s) { return revitName(s).replace(/ ×\d+$/, ''); }
+  /** What to call several of a kind: the name they share on the page, else Revit's. */
+  function kindTitle(items) { const names = new Set(items.map(s => s.label.replace(/ ×\d+$| \(\d+ cabinets\)$/, ''))); return names.size === 1 ? [...names][0] : kindName(items[0]); }
   function kindKey(s) { return (s.package || '') + '|' + (s.type || '') + '|' + kindName(s); }
 
   /** Can be ticked: a single item picked by room (not in another set, not the whole house's) that isn't ordered yet. */
@@ -10375,10 +10419,11 @@ function bdSendToSelections(base, token, toApp) {
       });
       // What it was opened from, then what's ticked, then what's in the most rooms.
       kinds.forEach(k => { k.first = k.items.some(x => x.s.id === v.from) ? 2 : k.items.some(x => v.ids.has(x.s.id)) ? 1 : 0; });
-      kinds.sort((a, b) => b.first - a.first || b.items.length - a.items.length || a.name.localeCompare(b.name));
+      kinds.forEach(k => { k.title = kindTitle(k.items.map(x => x.s)); });
+      kinds.sort((a, b) => b.first - a.first || b.items.length - a.items.length || a.title.localeCompare(b.title));
       body.replaceChildren(...kinds.map(k => {
-        // Two sizes of one family share a name: add the Revit type.
-        const size = kinds.some(x => x !== k && x.name === k.name) && k.type.includes(':') ? ', ' + k.type.split(':').slice(1).join(':').trim() : '';
+        // Two that share a name: add the Revit type's size, or the material.
+        const size = !kinds.some(x => x !== k && x.title === k.title) ? '' : k.type.includes(':') ? ', ' + k.type.split(':').slice(1).join(':').trim() : k.type && k.title !== k.name ? ', ' + k.type : '';
         const count = el('span', { class: 'pkgcount' });
         redraw.push(() => {
           const n = k.items.filter(x => v.ids.has(x.s.id)).length;
@@ -10386,7 +10431,7 @@ function bdSendToSelections(base, token, toApp) {
           count.classList.toggle('ok', n > 0);
         });
         return el('details', { class: 'pkg', open: kinds.length === 1 || k.first > 0 },
-          el('summary', null, el('span', { class: 'pkgname' }, k.name + size), count),
+          el('summary', null, el('span', { class: 'pkgname' }, k.title + size), count),
           byFloor(k.items).map(f => el('div', { class: 'acrossfloor' },
             el('div', { class: 'acrosshead' }, el('span', { class: 'eyebrow' }, f.name), f.items.length > 1 ? tickAll(f) : null),
             el('div', { class: 'list cols' }, f.items.map(tickRow)))));
@@ -10411,8 +10456,8 @@ function bdSendToSelections(base, token, toApp) {
       const box = el('input', { type: 'checkbox' });
       box.addEventListener('change', () => { if (box.checked) v.ids.add(s.id); else v.ids.delete(s.id); refresh(); });
       // Two floors in one room (tile over part of it, or one modeled on top of the other): say what else is there.
-      const surface = (s.label.match(/^(Floor|Ceiling) — /) || [''])[0];
-      const others = surface ? (room.selections || []).filter(x => x !== s && x.label.startsWith(surface)).map(x => x.label.slice(surface.length)) : [];
+      const surface = (revitName(s).match(/^(Floor|Ceiling) — /) || [''])[0];
+      const others = surface ? (room.selections || []).filter(x => x !== s && revitName(x).startsWith(surface)).map(x => (x.model ? x.label : x.label.slice(surface.length))) : [];
       const row = el('label', { class: 'card item pick' }, box,
         el('div', { class: 'grow' },
           el('div', { class: 'title' }, roomTitle(room.name)),
@@ -10667,7 +10712,7 @@ function bdSendToSelections(base, token, toApp) {
   function phases() { const s = sched(); return (s && s.phases) || []; }
 
   function groupOf(s) {
-    const pkg = String((s && s.package) || ''), label = String((s && s.label) || '');
+    const pkg = String((s && s.package) || ''), label = s && s.label ? aboutItem(s) : '';
     return GROUPS.find(g => g.pkg.test(pkg) && (!g.item || g.item.test(label)));
   }
 
@@ -11613,7 +11658,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** Everything said about an item, for matching it to a line: its name, Revit type, room and floor. */
   function estItemText(s, room) {
-    return [s.label, s.type, s.item, room && !room.house ? room.name + ' ' + (room.level || '') : '', (s.rooms || []).map(r => r.name).join(' '),
+    return [s.label, s.model, s.type, s.item, room && !room.house ? room.name + ' ' + (room.level || '') : '', (s.rooms || []).map(r => r.name).join(' '),
       s.level || ''].join(' ');
   }
 
@@ -11679,7 +11724,7 @@ function bdSendToSelections(base, token, toApp) {
       if (!lines.length) return;
       if (all.length === 1) { lines[0].rest = true; free.forEach(({ s }) => estTick(lines[0], s, true)); return; }
       const words = t => ' ' + String(t || '').toLowerCase().replace(/\b1st\b/g, 'first').replace(/\b2nd\b/g, 'second').replace(/[^a-z0-9]+/g, ' ') + ' ';
-      const own = free.map(({ s }) => words([s.label, s.type, s.item].join(' ')));
+      const own = free.map(({ s }) => words([s.label, s.model, s.type, s.item].join(' ')));
       const place = free.map(({ s, room }) => words(estItemText(s, room)));
       const has = (t, w) => (EST_SAME[w] || [w]).some(x => t.includes(x.length < 4 ? ' ' + x : x));
       const shared = w => free.length >= 4 && place.filter(t => has(t, w)).length >= free.length * 0.7;
@@ -12378,8 +12423,8 @@ function bdSendToSelections(base, token, toApp) {
 
   /** "Wall — SW 7008 Alabaster, Satin" for a painted surface's long Revit name; any other item's label as it is. */
   function itemName(s) {
-    const m = /^(.+?) — .*sherwin/i.exec(s.label || ''), paint = m ? itemPaint(s) : null;
-    return paint ? m[1] + ' — SW ' + paint.code + ' ' + [paint.name, paint.sheen].filter(Boolean).join(', ') : s.label;
+    const m = s.named ? null : /^(.+?) — .*sherwin/i.exec(revitName(s) || ''), paint = m ? itemPaint(s) : null;
+    return paint ? (s.model ? s.label : m[1]) + ' — SW ' + paint.code + ' ' + [paint.name, paint.sheen].filter(Boolean).join(', ') : s.label;
   }
 
   /** The color to show for an item: its pick or first option, else what's in Revit. '' when none of them is a known color. */
@@ -12659,12 +12704,12 @@ function bdSendToSelections(base, token, toApp) {
     // Appliances are often a bare model number in Revit ("PRD486WDHU", under Furniture), so those come right after items of the same kind.
     const kind = quoteKind({ title: (o && o.item) || name }), pkg = o ? o.package : added.package;
     const rank = s => {
-      const k = quoteKind({ title: s.label });
-      return kind && k && k[1] === kind[1] ? 0 : pkg && s.package === pkg ? 1 : /^[A-Z0-9][A-Z0-9 .\/-]{4,}$/.test(s.label) && /\d/.test(s.label) ? 2 : s.unit === 'EA' ? 3 : 4;
+      const k = quoteKind({ title: aboutItem(s) });
+      return kind && k && k[1] === kind[1] ? 0 : pkg && s.package === pkg ? 1 : /^[A-Z0-9][A-Z0-9 .\/-]{4,}$/.test(aboutItem(s)) && /\d/.test(aboutItem(s)) ? 2 : s.unit === 'EA' ? 3 : 4;
     };
     const draw = () => {
       const r = state.project.rooms.find(x => x.name === v.room), words = (v.find || '').toLowerCase().split(/\s+/).filter(Boolean);
-      const items = ((r && r.selections) || []).filter(s => canTake(s) && s !== now && words.every(w => (s.label + ' ' + s.package + ' ' + (s.type || '')).toLowerCase().includes(w)));
+      const items = ((r && r.selections) || []).filter(s => canTake(s) && s !== now && words.every(w => (s.label + ' ' + (s.model || '') + ' ' + s.package + ' ' + (s.type || '')).toLowerCase().includes(w)));
       list.replaceChildren(...items.map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([s]) => {
         const n = compareList(s).length;
         const where = r && whereViews({ level: r.level, room: r.name, item: s.id }).length
@@ -12972,7 +13017,7 @@ function bdSendToSelections(base, token, toApp) {
   /** The room's one item of that kind, or null when there isn't exactly one. */
   function quoteItem(room, kind) {
     if (!room || !kind) return null;
-    const hits = (room.selections || []).filter(s => s.package === kind[2] && (quoteKind({ title: s.label }) || [])[1] === kind[1]);
+    const hits = (room.selections || []).filter(s => s.package === kind[2] && (quoteKind({ title: aboutItem(s) }) || [])[1] === kind[1]);
     return hits.length === 1 ? hits[0] : null;
   }
 
@@ -14540,6 +14585,9 @@ function bdSendToSelections(base, token, toApp) {
         dots && 'Where dots are close together on an elevation, zoom in and they spread out.',
         dots && 'On an item\'s Elevation tab, “Everything on this wall” shows what else goes there.',
         around && 'In a 360° view, drag to look around, and use + and − to zoom. It shows the house as designed, not the products that were picked.'].filter(Boolean)],
+      team && ['Names owners understand', ['Each item has a plain name, such as Shower Floor Tile or Bath Vanity, worked out from what it is and its room. Revit\'s own name is under it, for your team and the builder.',
+        'To change one, open the item and tap Rename. Everyone sees the new name, and it stays after a sync. “Use the automatic name” puts it back.', 'In a bath with two floor tiles, the smaller one is taken to be the shower\'s. Check those.',
+        'A name typed on a whole-house pick also shows in the rooms that follow it. If something is deleted and placed again in Revit, type its name again.']],
       !looking() && ['Picking a product', ['Open the item, then add an option with a link, a photo or a description.', 'Ballew Designs reviews it. Nothing changes in the drawings until then.', 'Open an item with several options to compare them side by side.']],
       has('plans', !!p.planSet) && ['The plan set', [(looking() ? 'The Plans box is the first thing on the Overview.' : 'The Plans box is under the house picture on the Overview.') + ' Tap Open the plans, then tap a sheet.', 'Use + and − to zoom, or tap the drawing. Prev and Next go through the sheets.', 'Download the PDF to print it or keep it on your device.', 'The name of the set and the date it was sent are at the top.' + (owner ? '' : ' Always build from the current one.'),
         team && 'Owners see the set you send the builder, once the project is past early design. To change that, turn off “Plan set” for them under “What owners and builders see”.'].filter(Boolean)],
@@ -15443,6 +15491,7 @@ function bdSendToSelections(base, token, toApp) {
   const DONE = {   // what was done: [one, several, in a sentence]
     added: ['option added', 'options added', 'Added'], changed: ['option changed', 'options changed', 'Changed'], removed: ['option removed', 'options removed', 'Removed'],
     assigned: ['item assigned', 'items assigned', 'Assigned'], commented: ['comment', 'comments', 'Commented'], uncommented: ['comment deleted', 'comments deleted', 'Deleted a comment'],
+    named: ['item renamed', 'items renamed', 'Renamed it'],
     scope: ['whole-house change', 'whole-house changes', 'Set it to be'], combined: ['set combined', 'sets combined', 'Combined items as'], separated: ['set separated', 'sets separated', 'Separated items'],
     install: ['installation price', 'installation prices', 'Set an installation price'], priority: ['priority set', 'priorities set', 'Set the priority to'],
     spec: ['exterior line changed', 'exterior lines changed', 'Changed the line'], board: ['mood board', 'mood boards', 'Arranged the mood board'],
