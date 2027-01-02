@@ -988,7 +988,7 @@
   <script>
   /*
    * The Ballew Studio app's start-up: the link (kept on this device after the first visit), any product
-   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-4979834cde.
+   * sent by the browser button or the phone's Share menu, offline start and updates. Built v1-128e025766.
    */
   (function () {
     var LINK_KEY = 'bdSelectionsLink', TEAM_KEY = 'bdSelectionsTeamLink', BEFORE_KEY = 'bdSelectionsLinkBefore';
@@ -3962,6 +3962,7 @@ function bdSendToSelections(base, token, toApp) {
     file: 'M6.5 3.5h7.5l4.5 4.5v12.5h-12zM14 3.5V8h4.5M12.5 17.5v-6M9.8 14l2.7-2.7 2.7 2.7',
     refresh: 'M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.8 3.8v4h-4',
     calendar: 'M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4',
+    roller: 'M4.5 4h12.5v5H4.5zM17 6.5h3V12h-8.5v3M10 15h3v5.5h-3z',
     wall: 'M3.5 5h17v14h-17zM3.5 9.7h17M3.5 14.3h17M9 5v4.7M15 5v4.7M12 9.7v4.6M6.5 9.7v4.6M17.5 9.7v4.6M9 14.3V19M15 14.3V19',
     chat: 'M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7l-4.5 3.8v-3.8H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 9.3h8M8 12.6h5',
     store: 'M5 4h14l2 5.5H3zM3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M4.5 12.3V20h15v-7.7M9.5 20v-4.5h5V20',
@@ -6223,7 +6224,7 @@ function bdSendToSelections(base, token, toApp) {
 
   /** The kinds of item marked in a 360° view: [package, its icon, its short name]. Any other package goes with "Other". */
   const PANO_KINDS = [['Lighting', 'bulb', 'Lights'], ['Electrical', 'outlet', 'Outlets and switches'], ['Plumbing Fixtures', 'faucet', 'Plumbing'], ['Appliances', 'range', 'Appliances'], ['Cabinets', 'cabinet', 'Cabinets'],
-    ['Countertops', 'counter', 'Countertops'], ['Doors & Hardware', 'door', 'Doors'], ['Windows', 'window', 'Windows'], ['Window Treatments', 'curtain', 'Window treatments'], ['Mirrors & Accessories', 'mirror', 'Mirrors and accessories'],
+    ['Countertops', 'counter', 'Countertops'], ['Tile', 'wall', 'Tile'], ['Flooring', 'boards', 'Flooring'], ['Paint', 'roller', 'Paint'], ['Doors & Hardware', 'door', 'Doors'], ['Windows', 'window', 'Windows'], ['Window Treatments', 'curtain', 'Window treatments'], ['Mirrors & Accessories', 'mirror', 'Mirrors and accessories'],
     ['Fireplace', 'flame', 'Fireplace'], ['Stairs & Railings', 'stairs', 'Stairs'], ['Furniture', 'sofa', 'Furniture'], ['', 'tag', 'Other']];
   function panoKind(s) { return PANO_KINDS.find(k => k[0] === s.package) || PANO_KINDS[PANO_KINDS.length - 1]; }
 
@@ -14533,7 +14534,7 @@ function bdSendToSelections(base, token, toApp) {
       ['Finding your way around', ['Overview lists every room by floor. Tap a room to see its picks, 3D views and elevations. Tap a picture to make it bigger.', 'Packages shows the same items by kind, such as tile, plumbing or lighting, for the whole house.',
         looking() ? '“Not picked yet” means it isn\'t decided, so don\'t order it.' : '“To pick” still needs a choice. “Waiting” means Ballew Designs is reviewing it.']],
       (dots || around) && ['Dots on the pictures', [
-        (dots && around ? 'Elevations and 360° views have' : dots ? 'Elevations have' : '360° views have') + ' a dot on each item. Open the picture from its room and tap a dot to see what goes there, then Open for the item itself.',
+        (dots && around ? 'Elevations and 360° views have' : dots ? 'Elevations have' : '360° views have') + ' a dot on each item, and one for each tile, floor and paint. Open the picture from its room and tap a dot to see what goes there, then Open for the item itself.',
         'The color says how far along it is: blue is ' + (looking() ? 'not picked yet' : 'still to pick') + ', amber is waiting, and green is decided.',
         'The buttons above the picture show one kind at a time, such as Lights or Cabinets. Hide items takes the dots off.',
         dots && 'Where dots are close together on an elevation, zoom in and they spread out.',
